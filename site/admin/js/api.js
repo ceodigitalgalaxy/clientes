@@ -2,12 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=d6edbeaab5";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=d6edbeaab5";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=d6edbeaab5";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, todayBR, monthDue } from "./domain/finance.js?v=d6edbeaab5";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=d6edbeaab5";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=d6edbeaab5";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=e272ad83d0";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=e272ad83d0";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=e272ad83d0";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=e272ad83d0";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=e272ad83d0";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=e272ad83d0";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -423,6 +423,18 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
         throw new ApiError(409, "Este parcelamento já foi enviado.");
       }
     }),
+    /** Parcelas com datas e valores escolhidos à mão */
+    finCreateInstallmentsCustom: guard(async (data, requestId, { categories = [] } = {}) => {
+      const value = requireValid(validateCustomInstallments(data, { categories }));
+      const rid = requireRequestId(requestId);
+      try { return await store.finRpc("fin_create_installments_custom", { ...value, p_request: rid }); }
+      catch (error) {
+        if (error?.code !== "23505") throw error;
+        const existing = await store.finInstallmentByRequest(rid).catch(() => null);
+        if (existing) return existing.id;
+        throw new ApiError(409, "Este parcelamento já foi enviado.");
+      }
+    }),
     finInstallmentEntries: guard((groupId) => store.finEntries({ installment_group_id: requireId(groupId) })),
     finInstallmentsEdit: guard(({ group, from, amount, description, category_id, due_day }) => {
       const cents = amount == null || amount === "" ? null : parseMoney(amount);
@@ -779,6 +791,20 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
     createClient: guard((data) => store.createClient(requireValid(validateClient(data)))),
     updateClient: guard((id, data) => store.updateClient(id, requireValid(validateClient(data)))),
     deleteClient: guard((id) => store.deleteClient(id)),
+    /** Exclusão definitiva (só administrador): apaga no banco com tudo o que depende e depois os arquivos */
+    adminDelete: guard(async (kind, ids = []) => {
+      if (!["cliente", "conteudo", "anuncio", "demanda", "lancamento", "parcelamento", "recorrencia"].includes(kind)) throw new ApiError(422, "Tipo inválido.");
+      const valid = [...new Set(ids)].filter(isUuid);
+      if (!valid.length) throw new ApiError(422, "Nada selecionado.");
+      if (valid.length > 500) throw new ApiError(422, "Exclua no máximo 500 de cada vez.");
+      const out = await store.finRpc("admin_delete", { p_kind: kind, p_ids: valid });
+      const byBucket = {};
+      for (const f of out?.files || []) if (f?.bucket && f?.path) (byBucket[f.bucket] ||= []).push(f.path);
+      for (const [bucket, paths] of Object.entries(byBucket)) {
+        for (let i = 0; i < paths.length; i += 100) await storage.remove(bucket, paths.slice(i, i + 100)).catch(() => {});
+      }
+      return Number(out?.deleted) || 0;
+    }),
     listContents: guard((filters = {}) => store.listContents(validateContentFilters(filters))),
     getContent: guard((id) => store.getContent(id)),
     createContent: guard((data) => store.createContent(requireValid(validateContent(data)))),

@@ -12,7 +12,7 @@
    português.
    ========================================================================== */
 
-import { FINANCE_ERRORS } from "../domain/finance.js?v=d6edbeaab5";
+import { FINANCE_ERRORS } from "../domain/finance.js?v=e272ad83d0";
 
 export class StoreError extends Error {
   constructor(status, message, code) {
@@ -43,6 +43,8 @@ export const AD_ERRORS = {
   transicao_invalida: "Esta ação não vale para o status atual do anúncio. Atualize a página.",
   anuncio_nao_encontrado: "Anúncio não encontrado. Ele pode ter sido excluído.",
   sem_permissao: "Seu usuário não tem permissão para fazer isso.",
+  selecao_invalida: "Seleção inválida. Marque de 1 a 500 itens.",
+  tipo_invalido: "Não dá para excluir esse tipo de registro.",
   sem_permissao_aprovacao: "Seu usuário não pode mudar o status de aprovação. Peça a um administrador.",
   sem_permissao_arquivar: "Só quem criou a demanda ou um administrador pode arquivá-la.",
   subtarefa_de_subtarefa: "Uma subtarefa não pode ter outra subtarefa dentro.",

@@ -1,8 +1,8 @@
 /* Janelas do painel: abrir/fechar com a mesma animação do portal,
    confirmação antes de excluir e erros de formulário campo a campo. */
 
-import { reduceMotion, esc } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
+import { reduceMotion, esc } from "../../../js/lib/dom.js?v=e272ad83d0";
+import { icon } from "../../../js/lib/icons.js?v=e272ad83d0";
 
 export function closeDialog(dialog) {
   if (!dialog.open) return;

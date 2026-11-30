@@ -165,6 +165,15 @@ export function createAdsMemory({ clients, members, now, tick }) {
       const ad = a && ads.get(a.ad_id);
       return Boolean(m && ad && ad.client_id === m.clientId && ad.first_submitted_at && CLIENT_STATUS.includes(ad.status) && clients.get(ad.client_id)?.active);
     },
+    /** Exclusão definitiva (admin_delete): devolve os arquivos para apagar */
+    peekAd(id) { return ads.get(id) || null; },
+    hardDeleteAds(ids) {
+      const set = new Set(ids); const files = []; let n = 0;
+      for (const [k, a] of assets) if (set.has(a.ad_id)) { if (a.storage_path) files.push({ bucket: "ad-media", path: a.storage_path }); assets.delete(k); }
+      for (const id of set) if (ads.delete(id)) n += 1;
+      return { n, files };
+    },
+    adIdsOfClients(clientIds) { const set = new Set(clientIds); return [...ads.values()].filter((a) => set.has(a.client_id)).map((a) => a.id); },
     hasAds(clientId) { return [...ads.values()].some((a) => a.client_id === clientId); }
   };
 }

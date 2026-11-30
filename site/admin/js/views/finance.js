@@ -8,18 +8,19 @@
    - Nada é apagado: lançamento é cancelado e recebimento/pagamento é estornado,
      sempre com motivo, e tudo fica no histórico. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
-import { stateBlock, loadingRows } from "../ui/states.js?v=d6edbeaab5";
+import { $, esc, on } from "../../../js/lib/dom.js?v=e272ad83d0";
+import { icon } from "../../../js/lib/icons.js?v=e272ad83d0";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=e272ad83d0";
+import { stateBlock, loadingRows } from "../ui/states.js?v=e272ad83d0";
+import { createBulk } from "../ui/bulk.js?v=e272ad83d0";
 import {
   STATUS, statusLabel, METHODS, ACCOUNT_KINDS, REVENUE_KINDS, formatMoney, moneyInput, todayBR, monthRange, shiftMonth, monthLabel, monthTitle, shortDate,
   validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, entryTotals, newRequestId,
   GOAL_KINDS, GOAL_BASIS, validateGoal, goalReading, meiReading, percent,
   validateContract, monthlyRows, monthlyTotals, contractCovers,
-  validateInstallments, installmentPreview, installmentLabel, isOpenEntry, projection, toCsv, centsForSheet, monthDue, daysBetween, whatsappLink, chargeMessage, parseMoney
-} from "../domain/finance.js?v=d6edbeaab5";
-import { STAGE_LABEL } from "../domain/crm.js?v=d6edbeaab5";
+  validateInstallments, installmentPreview, scheduleFrom, validateCustomInstallments, installmentLabel, isOpenEntry, projection, toCsv, centsForSheet, monthDue, daysBetween, whatsappLink, chargeMessage, parseMoney
+} from "../domain/finance.js?v=e272ad83d0";
+import { STAGE_LABEL } from "../domain/crm.js?v=e272ad83d0";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const AUDIT_ACTIONS = { criou: "criou", alterou: "alterou", cancelou: "cancelou", estornou: "estornou" };
@@ -29,9 +30,27 @@ const AUDIT_TABLES = { fin_entries: "o lançamento", fin_settlements: "um recebi
 const ROUTE_TAB = { financeiro: "visao", entradas: "lancamentos", despesas: "lancamentos", parcelamentos: "parcelas", pagamentos: "calendario", contratos: "mensalidades", relatorios: "relatorios" };
 const ROUTE_TITLE = { financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos", pagamentos: "Calendário de pagamentos", contratos: "Contratos e serviços", relatorios: "Relatórios" };
 
-export function setupFinance({ api, state, toast, confirm, navigate }) {
+export function setupFinance({ api, state, toast, confirm, navigate, del }) {
   const view = $("#view-financeiro");
   const list = $("#fin-list");
+  // Exclusão definitiva: marcar vários lançamentos e excluir de uma vez (só administrador)
+  const fbulk = createBulk({ host: list, scope: "fin", noun: ["lançamento", "lançamentos"], canDelete: () => manages(), onDelete: (ids) => deleteEntries(ids) });
+  async function deleteEntries(ids, after = null) {
+    const pool = [...st.rows, ...(pc?.rows || []), ...(pi?.entries || []), ...(ms?.entries || [])];
+    const chosen = ids.map((id) => pool.find((r) => r.id === id) || (st.open?.id === id ? st.open : null)).filter(Boolean);
+    const names = chosen.length ? chosen.map((r) => `${r.description}${installmentLabel(r) ? ` ${installmentLabel(r)}` : ""} (${shortDate(r.due_date)})`) : ids.map(() => "lançamento");
+    const paid = chosen.filter((r) => r.settled_cents > 0).length;
+    const ok = await del.confirmDelete({ one: "lançamento", many: "lançamentos", names,
+      extra: paid ? `${paid === 1 ? "1 deles tem" : `${paid} deles têm`} pagamento registrado: o pagamento é apagado junto e sai do saldo das contas.` : "" });
+    if (!ok) return false;
+    try {
+      const n = await api.adminDelete("lancamento", ids);
+      toast(n === 1 ? "Lançamento excluído" : `${n} lançamentos excluídos`, "success");
+      if (drawer.open) closeDialog(drawer);
+      if (after) await after(); else await afterChange();
+      return true;
+    } catch (error) { toast(error.message, "error"); return false; }
+  }
   const sums = $("#fin-sums");
   const filtersForm = $("#fin-filters");
   const drawer = $("#fin-drawer");
@@ -232,7 +251,7 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
     const partial = r.status !== "cancelado" && r.settled_cents > 0 && r.open_cents > 0;
     const canPay = manages() && isOpenEntry(r) && r.open_cents > 0;
     return `
-      <li class="fin-row2"><button class="fin-row${r.status === "cancelado" ? " is-cancelled" : ""}" type="button" data-fin-open="${esc(r.id)}">
+      <li class="fin-row2" data-pick-row>${fbulk.box(r.id, r.description)}<button class="fin-row${r.status === "cancelado" ? " is-cancelled" : ""}" type="button" data-fin-open="${esc(r.id)}">
         <span class="fin-row__date">${esc(date)}</span>
         <span class="fin-row__main"><span class="fin-row__title">${esc(r.description)}</span>${meta ? `<span class="fin-row__meta">${esc(meta)}</span>` : ""}</span>
         ${chip(r)}
@@ -306,7 +325,8 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
       });
       return;
     }
-    list.innerHTML = `<ul class="fin-rows" aria-label="Lançamentos de ${esc(monthLabel(st.month))}">${rows.map(rowHtml).join("")}</ul>`;
+    list.innerHTML = `${manages() ? `<label class="pick-all">${fbulk.all()}<span>Marcar todos (${rows.length})</span></label>` : ""}<ul class="fin-rows" aria-label="Lançamentos de ${esc(monthLabel(st.month))}">${rows.map(rowHtml).join("")}</ul>`;
+    fbulk.sync(rows.map((r) => r.id));
   }
 
   /* ---------- Contas ---------- */
@@ -376,7 +396,8 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
         <span class="fin-mrow__amount">${esc(formatMoney(value))}${partial ? `<small>falta ${esc(formatMoney(r.entry.open_cents))}</small>` : ""}</span>
         <span class="fin-mrow__actions">
           ${canReceive ? `<button class="btn btn--ghost btn--sm" type="button" data-monthly-receive="${esc(r.entry.id)}">${icon("check")}<span>Recebeu</span></button>` : ""}
-          ${manages() ? `<button class="icon-btn" type="button" data-contract-edit="${esc(c.id)}" aria-label="Editar mensalidade de ${esc(clientName(c.client_id))}" title="Editar mensalidade">${icon("edit")}</button>` : ""}
+          ${manages() ? `<button class="icon-btn" type="button" data-contract-edit="${esc(c.id)}" aria-label="Editar mensalidade de ${esc(clientName(c.client_id))}" title="Editar mensalidade">${icon("edit")}</button>
+          <button class="icon-btn icon-btn--danger" type="button" data-contract-delete="${esc(c.id)}" aria-label="Excluir mensalidade de ${esc(clientName(c.client_id))}" title="Excluir mensalidade">${icon("trash")}</button>` : ""}
         </span>
       </li>`;
   }
@@ -738,7 +759,8 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
       ${manages() && open.length ? `<div class="drawer__actions drawer__actions--top">
         <button class="btn btn--ghost btn--sm" type="button" data-inst-edit-next>${icon("edit")}<span>Editar parcelas</span></button>
         <button class="btn btn--ghost btn--sm" type="button" data-inst-payoff>${icon("check")}<span>Quitar antecipadamente</span></button>
-        <button class="btn btn--ghost btn--sm btn--danger-text" type="button" data-inst-cancel>${icon("trash")}<span>Excluir parcelas</span></button></div>` : ""}
+        </div>` : ""}
+      ${manages() ? `<div class="drawer__actions"><button class="btn btn--ghost btn--sm btn--danger-text" type="button" data-inst-delete>${icon("trash")}<span>Excluir parcelamento</span></button></div>` : ""}
       <ol class="inst-rows">${pi.entries.map((e) => `<li class="inst-row inst-row--${esc(e.status)}">
         <button class="inst-row__main" type="button" data-fin-open-entry="${esc(e.id)}"><b>${e.installment_number}/${e.installment_total}</b><span>${esc(shortDate(e.due_date))}</span><span>${esc(formatMoney(e.amount_cents))}</span>${chip(e)}</button>
         ${manages() && isOpenEntry(e) ? `<button class="btn btn--ghost btn--sm" type="button" data-inst-pay="${esc(e.id)}">${icon("check")}<span>${g.direction === "receita" ? "Recebido" : "Pago"}</span></button>` : ""}
@@ -778,6 +800,19 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
         f("account_id", "Conta", select("account_id", activeAccounts(), st.accounts.find((a) => a.active)?.id || "", "Escolha…")),
         f("method", "Forma", select("method", Object.entries(METHODS), "pix", "Não informar"), { optional: true })].join("")
     });
+  });
+  on(drawer, "click", "[data-inst-delete]", async () => {
+    const g = pi.open; if (!g) return;
+    const ok = await del.confirmDelete({ one: "parcelamento", many: "parcelamentos", names: [`${g.description} (${g.installments_count}x, ${formatMoney(g.total_cents)})`],
+      extra: `Todas as ${g.installments_count} parcelas somem${g.settled_cents ? `, inclusive ${formatMoney(g.settled_cents)} já registrados como pagos` : ""}.` });
+    if (!ok) return;
+    try {
+      await api.adminDelete("parcelamento", [g.id]);
+      toast("Parcelamento excluído", "success");
+      closeDialog(drawer); pi.open = null;
+      await afterChange();
+      if (st.tab === "parcelas") await loadInstallments();
+    } catch (error) { toast(error.message, "error"); }
   });
   on(drawer, "click", "[data-inst-cancel]", () => {
     const g = pi.open; if (!g) return;
@@ -857,7 +892,7 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
           <span class="fin-mrow__meta">${esc([k.counterparty, category(k.category_id)?.name, `todo dia ${k.due_day}`, METHODS[k.method], k.end_month ? `até ${monthLabel(k.end_month.slice(0, 7))}` : "sem data para acabar"].filter(Boolean).join(" · "))}</span></button>
         <span class="fin-chip fin-chip--${k.paused ? "muted" : contractCovers(k, month) ? "info" : "muted"}">${k.paused ? "Pausada" : contractCovers(k, month) ? "Ativa" : "Fora do período"}</span>
         <span class="fin-mrow__amount">${esc(formatMoney(k.amount_cents))}/mês</span>
-        <span class="fin-mrow__actions">${manages() ? `<button class="icon-btn" type="button" data-rec-edit="${esc(k.id)}" aria-label="Editar ${esc(k.description)}" title="Editar">${icon("edit")}</button>` : ""}</span></li>`).join("")}</ul>`
+        <span class="fin-mrow__actions">${manages() ? `<button class="icon-btn" type="button" data-rec-edit="${esc(k.id)}" aria-label="Editar ${esc(k.description)}" title="Editar">${icon("edit")}</button><button class="icon-btn icon-btn--danger" type="button" data-contract-delete="${esc(k.id)}" aria-label="Excluir ${esc(k.description)}" title="Excluir">${icon("trash")}</button>` : ""}</span></li>`).join("")}</ul>`
         : `<p class="fin-goals__empty">Nenhuma despesa recorrente. Cadastre assinaturas e custos fixos (ferramentas, contador, aluguel).</p>`}
       <section class="crm-services-table" aria-label="Serviços por cliente"><h2 class="detail__title">Serviços por cliente</h2>
         ${servicesRows.length ? `<div class="table-wrap"><table class="crm-table"><thead><tr><th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col">Serviços</th><th scope="col" class="num">Mensal</th></tr></thead><tbody>
@@ -886,6 +921,19 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
     });
   }
   on(recRoot, "click", "[data-rec-new]", () => manages() && recurringForm());
+  on(document, "click", "[data-contract-delete]", async (event, b) => {
+    const k = ms.contracts.find((x) => x.id === b.dataset.contractDelete);
+    if (!k || !manages()) return;
+    const name = k.direction === "despesa" ? k.description : `Mensalidade de ${clientName(k.client_id)}`;
+    const ok = await del.confirmDelete({ one: k.direction === "despesa" ? "recorrência" : "mensalidade", many: "recorrências", names: [`${name} (${formatMoney(k.amount_cents)}/mês)`],
+      extra: "Os meses ainda sem pagamento somem; os já pagos continuam no histórico como lançamentos avulsos." });
+    if (!ok) return;
+    try {
+      await api.adminDelete("recorrencia", [k.id]);
+      toast(k.direction === "despesa" ? "Recorrência excluída" : "Mensalidade excluída", "success");
+      await afterChange();
+    } catch (error) { toast(error.message, "error"); }
+  });
   on(recRoot, "click", "[data-rec-edit]", (event, b) => { const k = ms.contracts.find((x) => x.id === b.dataset.recEdit); if (k && manages()) recurringForm(k); });
 
   /* ---------- Relatórios ---------- */
@@ -1000,7 +1048,7 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
       ${manages() && live ? `<div class="drawer__actions drawer__actions--top">
         ${e.open_cents > 0 ? `<button class="btn btn--primary btn--sm" type="button" data-fin-settle="${esc(e.id)}">${icon("check")}<span>${esc(word.verb)}</span></button>` : ""}
         <button class="btn btn--ghost btn--sm" type="button" data-fin-edit="${esc(e.id)}">${icon("edit")}<span>Editar</span></button>
-        ${active.length ? "" : `<button class="btn btn--ghost btn--sm btn--danger-text" type="button" data-fin-cancel="${esc(e.id)}">${icon("close")}<span>Cancelar lançamento</span></button>`}
+        <button class="btn btn--ghost btn--sm btn--danger-text" type="button" data-fin-delete="${esc(e.id)}">${icon("trash")}<span>Excluir</span></button>
       </div>` : ""}
       <section class="task-box props" aria-label="Detalhes">
         ${prop("calendar", "Vencimento", esc(shortDate(e.due_date)))}
@@ -1124,21 +1172,37 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
       mode.entryKind = kind;
       preview();
     };
+    // Parcelas editáveis: o painel sugere as datas (todo mês) e os valores; você troca o que quiser
     const preview = () => {
       const box = form.querySelector("[data-preview]");
       if (mode.entryKind !== "parcelado") { box.hidden = true; return; }
       const d = Object.fromEntries(new FormData(form));
-      const rows = installmentPreview({ ...d, first_due: d.due_date });
-      box.hidden = !rows.length;
-      if (!rows.length) return;
-      const total = rows.reduce((t, r) => t + r.cents, 0);
-      const show = rows.length > 6 ? [...rows.slice(0, 3), null, ...rows.slice(-2)] : rows;
-      box.innerHTML = `<div class="fin-preview"><p class="fin-preview__title">${rows.length} parcelas · total ${esc(formatMoney(total))}</p><ul>${show.map((r) => (r ? `<li><span>Parcela ${r.number}/${r.total}</span><span>${esc(shortDate(r.due))}</span><b>${esc(formatMoney(r.cents))}</b></li>` : '<li class="fin-preview__gap">…</li>')).join("")}</ul></div>`;
+      mode.schedule = scheduleFrom({ ...d, first_due: d.due_date });
+      drawSchedule(box);
     };
     form.querySelectorAll("[name=kind], [name=mode]").forEach((r) => r.addEventListener("change", sync));
     ["amount", "count", "due_date"].forEach((n) => form.elements[n]?.addEventListener("input", preview));
     sync();
   }
+
+  /** Lista de parcelas com data e valor editáveis (lançamento parcelado) */
+  function drawSchedule(box) {
+    const rows = mode.schedule || [];
+    box.hidden = !rows.length;
+    if (!rows.length) { box.innerHTML = ""; return; }
+    const total = rows.reduce((t, r) => t + (r.amount_cents || 0), 0);
+    box.innerHTML = `<div class="fin-preview fin-sched"><p class="fin-preview__title">${rows.length} parcelas · total ${esc(formatMoney(total))} <span class="field__optional">· troque a data ou o valor de qualquer parcela</span></p>
+      <ol class="sched">${rows.map((r, i) => `<li class="sched__row"><span class="sched__n">${i + 1}/${rows.length}</span>
+        <input class="field__input" type="date" value="${esc(r.due_date)}" data-sched-date="${i}" aria-label="Data da parcela ${i + 1}">
+        <span class="input-row"><span class="field__suffix">R$</span><input class="field__input" inputmode="decimal" value="${esc(moneyInput(r.amount_cents))}" data-sched-amount="${i}" aria-label="Valor da parcela ${i + 1}"></span></li>`).join("")}</ol>
+      <p class="field__error" data-field-error="schedule" hidden></p></div>`;
+  }
+  form.addEventListener("change", (event) => {
+    const t = event.target;
+    if (!mode?.schedule) return;
+    if (t.dataset.schedDate) mode.schedule[Number(t.dataset.schedDate)].due_date = t.value;
+    else if (t.dataset.schedAmount) { mode.schedule[Number(t.dataset.schedAmount)].amount_cents = parseMoney(t.value); drawSchedule(form.querySelector("[data-preview]")); }
+  });
 
   function settleForm(e) {
     const isRev = e.direction === "receita";
@@ -1203,9 +1267,11 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
       const input = { ...d, direction: mode.direction, first_due: d.due_date };
       errors = validateInstallments(input, { categories: st.categories }).errors;
       if (errors.first_due) { errors.due_date = errors.first_due; delete errors.first_due; }
+      const custom = { ...d, direction: mode.direction, items: mode.schedule || [] };
+      if (!Object.keys(errors).length) errors = validateCustomInstallments(custom, { categories: st.categories }).errors;
       run = async () => {
-        await api.finCreateInstallments(input, mode.requestId, { categories: st.categories });
-        toast(`Parcelamento lançado: ${d.count} parcelas`);
+        await api.finCreateInstallmentsCustom(custom, mode.requestId, { categories: st.categories });
+        toast(`Parcelamento lançado: ${custom.items.length} parcelas`);
         return null;
       };
     } else if (mode.kind === "entry" && mode.entryKind === "recorrente") {
@@ -1309,6 +1375,7 @@ export function setupFinance({ api, state, toast, confirm, navigate }) {
   on(list, "click", "[data-fin-quickpay]", async (event, b) => { const e = st.rows.find((x) => x.id === b.dataset.finQuickpay); if (e && await quickPay(e, b)) await afterChange(null); });
   on(drawer, "click", "[data-fin-settle]", () => drawer._entry && settleForm(drawer._entry));
   on(drawer, "click", "[data-fin-edit]", () => drawer._entry && entryForm(drawer._entry.direction, drawer._entry));
+  on(drawer, "click", "[data-fin-delete]", (event, b) => deleteEntries([b.dataset.finDelete]));
   on(drawer, "click", "[data-fin-cancel]", () => {
     const e = drawer._entry;
     if (e) reasonForm("cancel", { entry: e }, "Cancelar lançamento", `${e.description} · ${formatMoney(e.amount_cents)}. Ele continua no histórico, marcado como cancelado.`, "Cancelar lançamento");

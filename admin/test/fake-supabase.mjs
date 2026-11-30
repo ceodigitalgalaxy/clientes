@@ -134,6 +134,30 @@ export function createFakeSupabase({ store, publishableKey }) {
 
   async function rpc(name, body, user) {
     if (name === "fin_generate_monthly") return finance.generateMonthly(body, user);
+    if (name === "admin_delete") {
+      if (!isAdmin(user)) return raise("sem_permissao");
+      const ids = Array.isArray(body?.p_ids) ? body.p_ids : [];
+      if (!ids.length || ids.length > 500) return raise("selecao_invalida");
+      const kind = body.p_kind;
+      let deleted = 0; let files = [];
+      const dropContents = (list) => {
+        files = files.concat(list.flatMap((id) => (store.assetsOf ? store.assetsOf(id) : []).filter((a) => a.storage_path).map((a) => ({ bucket: "content-media", path: a.storage_path }))));
+        return store.hardDeleteContents(list);
+      };
+      if (kind === "conteudo") deleted = dropContents(ids);
+      else if (kind === "anuncio") { const r = store.hardDeleteAds(ids); deleted = r.n; files = r.files; }
+      else if (kind === "demanda") deleted = tasks.remove(ids);
+      else if (["lancamento", "parcelamento", "recorrencia"].includes(kind)) deleted = finance.hardDelete(kind, ids, user);
+      else if (kind === "cliente") {
+        dropContents(store.contentIdsOfClients(ids));
+        files = files.concat(store.hardDeleteAds(store.adIdsOfClients(ids)).files);
+        tasks.removeForClients(ids);
+        finance.hardDelete("cliente", ids, user);
+        for (const cid of ids) { for (let i = clientNotes.length - 1; i >= 0; i -= 1) if (clientNotes[i].client_id === cid) clientNotes.splice(i, 1); for (let i = clientFiles.length - 1; i >= 0; i -= 1) if (clientFiles[i].client_id === cid) { files.push({ bucket: "client-files", path: clientFiles[i].path }); clientFiles.splice(i, 1); } }
+        deleted = store.hardDeleteClients(ids);
+      } else return raise("tipo_invalido");
+      return { deleted, files };
+    }
     if (finance.rpcs[name]) return finance.rpcs[name](body || {}, user);
     if (name === "edit_deliver" || name === "edit_review") {
       if (!active(user)) return raise("sem_permissao");

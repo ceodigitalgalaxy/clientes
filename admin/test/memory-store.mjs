@@ -302,6 +302,14 @@ export function createMemoryStore() {
       Object.assign(c, syncStatus(next, c), { version: c.version + (changed ? 1 : 0), updated_at: now() });
       return { ...c };
     },
+    /** Exclusão definitiva (admin_delete): conteúdos e arquivos */
+    hardDeleteContents(ids) {
+      const set = new Set(ids); let n = 0;
+      for (const id of set) if (contents.delete(id)) { n += 1; assignees.delete(id); }
+      return n;
+    },
+    contentIdsOfClients(clientIds) { const set = new Set(clientIds); return [...contents.values()].filter((c) => set.has(c.client_id)).map((c) => c.id); },
+    hardDeleteClients(ids) { let n = 0; for (const id of ids) if (clients.delete(id)) n += 1; return n; },
     async deleteContent(id) { await this.tick(); if (!contents.delete(id)) throw new StoreError(404, "Registro não encontrado.", "PGRST116"); assignees.delete(id); },
     /* Portal do cliente: o mesmo que as funções portal_profile() e portal_contents() */
     addMember(userId, clientId, username) {

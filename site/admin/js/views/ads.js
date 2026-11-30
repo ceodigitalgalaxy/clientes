@@ -11,16 +11,16 @@
    Endereço: #/anuncios?status=...&client_id=...
    ========================================================================== */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
-import { stampLabel } from "../../../js/lib/dates.js?v=d6edbeaab5";
-import { renderMedia, mediaFallback, mediaCover, coverHtml, embedCoverHtml, wireMediaFallbacks } from "../../../js/ui/media.js?v=d6edbeaab5";
-import { wireCarousel } from "../../../js/ui/preview.js?v=d6edbeaab5";
-import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "../../../js/ui/ad-preview.js?v=d6edbeaab5";
-import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=d6edbeaab5";
-import { AD_STAGES, AD_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, platformLabel, adCanSend, adSendBlock, validateAdFilters } from "../domain/rules.js?v=d6edbeaab5";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
-import { stateBlock, loadingCards, button } from "../ui/states.js?v=d6edbeaab5";
+import { $, esc, on } from "../../../js/lib/dom.js?v=e272ad83d0";
+import { icon } from "../../../js/lib/icons.js?v=e272ad83d0";
+import { stampLabel } from "../../../js/lib/dates.js?v=e272ad83d0";
+import { renderMedia, mediaFallback, mediaCover, coverHtml, embedCoverHtml, wireMediaFallbacks } from "../../../js/ui/media.js?v=e272ad83d0";
+import { wireCarousel } from "../../../js/ui/preview.js?v=e272ad83d0";
+import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "../../../js/ui/ad-preview.js?v=e272ad83d0";
+import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=e272ad83d0";
+import { AD_STAGES, AD_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, platformLabel, adCanSend, adSendBlock, validateAdFilters } from "../domain/rules.js?v=e272ad83d0";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=e272ad83d0";
+import { stateBlock, loadingCards, button } from "../ui/states.js?v=e272ad83d0";
 
 const ACCEPT = UPLOAD_LIMITS.mediaTypes.join(",");
 const EDITABLE = ["rascunho", "alteracoes_solicitadas"];
@@ -50,7 +50,7 @@ function cardCover(ad) {
     </span>`;
 }
 
-export function setupAds({ api, state, toast, confirm, navigate }) {
+export function setupAds({ api, state, toast, confirm, navigate, del }) {
   const view = $("#view-anuncios");
   const list = $("#ads-list");
   const count = $("#ads-count");
@@ -73,6 +73,7 @@ export function setupAds({ api, state, toast, confirm, navigate }) {
   let loadToken = 0;
   let changeNote = { id: null, text: "" };
   const picked = new Set();     // anúncios marcados para ação em massa
+  const openGroups = new Set(); // clientes abertos na lista (o resto fica recolhido)
   const bulk = $("#ads-bulk");
   const bulkAll = view.querySelector("[data-ads-all]");
   let bulkBusy = false;   // "O que mudou nesta versão" (não se perde ao redesenhar)
@@ -128,7 +129,7 @@ export function setupAds({ api, state, toast, confirm, navigate }) {
     bulkAll.textContent = all ? "Desmarcar todos" : `Selecionar todos (${shown.length})`;
     list.querySelectorAll("[data-ad-pick]").forEach((box) => {
       box.checked = picked.has(box.dataset.adPick);
-      box.closest(".ad-card").classList.toggle("is-picked", box.checked);
+      box.closest("[data-ad-row]")?.classList.toggle("is-picked", box.checked);
     });
   }
 
@@ -148,20 +149,38 @@ export function setupAds({ api, state, toast, confirm, navigate }) {
         : stateBlock({ iconName: "megaphone", title: "Nenhum anúncio cadastrado ainda", text: "Cadastre um anúncio, envie o criativo e mande para o cliente aprovar.", actions: button("new-ad", "Novo anúncio", { primary: true, iconName: "sparkle" }) });
       return;
     }
-    list.innerHTML = shown.map((ad) => `
-      <article class="ad-card${ad.status === "alteracoes_solicitadas" ? " needs-attention" : ""}${picked.has(ad.id) ? " is-picked" : ""}">
-        <label class="ad-card__pick" title="Selecionar"><input type="checkbox" data-ad-pick="${esc(ad.id)}" aria-label="Selecionar ${esc(ad.title)}" ${picked.has(ad.id) ? "checked" : ""}></label>
-        <button class="ad-card__open" type="button" data-open-ad="${esc(ad.id)}" aria-label="Abrir ${esc(ad.title)}">
-          ${cardCover(ad)}
-          <span class="ad-card__body">
-            <span class="ad-card__top"><span class="ad-card__badges">${adStatusBadge(ad.status)}${ad.creative_stage === "referencia" ? '<span class="stage-badge">Referência</span>' : ""}</span>${ad.status === "alteracoes_solicitadas" ? `<span class="attention-dot" title="Precisa de atenção"></span>` : ""}</span>
-            <span class="ad-card__title">${esc(ad.title)}</span>
-            <span class="ad-card__meta">${esc(clientName(ad.client_id))}</span>
-            <span class="ad-card__meta">${esc([platformLabel(ad), AD_FORMATS[ad.format]?.label, ad.version > 1 ? `versão ${ad.version}` : ""].filter(Boolean).join(" · "))}</span>
-            <span class="ad-card__date">${ad.submitted_at ? `Enviado em ${esc(dateLabel(ad.submitted_at))}` : `Criado em ${esc(dateLabel(ad.created_at))}`}</span>
-          </span>
-        </button>
-      </article>`).join("");
+    // Agrupado por cliente, cada um recolhido (abre o que você clicar)
+    const groups = new Map();
+    for (const ad of shown) { if (!groups.has(ad.client_id)) groups.set(ad.client_id, []); groups.get(ad.client_id).push(ad); }
+    const ordered = [...groups.entries()].sort((a, b) => clientName(a[0]).localeCompare(clientName(b[0]), "pt-BR"));
+    const single = ordered.length === 1;
+    const COUNT_ORDER = ["alteracoes_solicitadas", "rascunho", "aguardando_aprovacao", "aprovado", "arquivado"];
+    const COUNT_WORDS = { alteracoes_solicitadas: ["com alteração", "com alterações"], rascunho: ["rascunho", "rascunhos"], aguardando_aprovacao: ["aguardando o cliente", "aguardando o cliente"], aprovado: ["aprovado", "aprovados"], arquivado: ["arquivado", "arquivados"] };
+    list.innerHTML = ordered.map(([clientId, items]) => {
+      const c = clientOf(clientId);
+      const counts = COUNT_ORDER.map((k) => [k, items.filter((a) => a.status === k).length]).filter(([, n]) => n);
+      // Abertos: cliente escolhido, aba de status escolhida ou algo pedindo ajuste; o resto fica recolhido
+      const isOpen = single || Boolean(filters.status) || openGroups.has(clientId) || items.some((a) => a.status === "alteracoes_solicitadas");
+      return `<details class="adg" data-adg="${esc(clientId)}"${isOpen ? " open" : ""}>
+        <summary class="adg__head">
+          <span class="avatar avatar--sm">${esc((c?.name || "?").slice(0, 2).toUpperCase())}</span>
+          <span class="adg__name"><b>${esc(clientName(clientId))}</b><small>${items.length} ${items.length === 1 ? "anúncio" : "anúncios"}</small></span>
+          <span class="adg__counts">${counts.map(([k, n]) => `<span class="adg__count adg__count--${AD_STATUS[k].tone}" title="${esc(AD_STATUS[k].label)}">${n} ${esc(COUNT_WORDS[k][n === 1 ? 0 : 1])}</span>`).join("")}</span>
+          <span class="adg__chev" aria-hidden="true">${icon("chevronDown")}</span>
+        </summary>
+        <ul class="adg__rows">${items.map((ad) => `
+          <li class="adrow${ad.status === "alteracoes_solicitadas" ? " needs-attention" : ""}${picked.has(ad.id) ? " is-picked" : ""}" data-ad-row>
+            <label class="pick" title="Selecionar"><input type="checkbox" data-ad-pick="${esc(ad.id)}" aria-label="Selecionar ${esc(ad.title)}" ${picked.has(ad.id) ? "checked" : ""}></label>
+            <button class="adrow__main" type="button" data-open-ad="${esc(ad.id)}">
+              <span class="adrow__title">${esc(ad.title)}</span>
+              <span class="adrow__meta">${esc([platformLabel(ad), AD_FORMATS[ad.format]?.label, ad.creative_stage === "referencia" ? "referência" : "", ad.version > 1 ? `versão ${ad.version}` : ""].filter(Boolean).join(" · "))}</span>
+            </button>
+            <span class="adrow__status">${adStatusBadge(ad.status)}</span>
+            <span class="adrow__date">${esc(ad.submitted_at ? dateLabel(ad.submitted_at) : dateLabel(ad.created_at))}</span>
+            ${state.can.admin ? `<button class="icon-btn icon-btn--danger" type="button" data-ad-del="${esc(ad.id)}" aria-label="Excluir ${esc(ad.title)}" title="Excluir">${icon("trash")}</button>` : ""}
+          </li>`).join("")}</ul>
+      </details>`;
+    }).join("");
   }
 
   function renderAttention(all = ads) {
@@ -208,6 +227,25 @@ export function setupAds({ api, state, toast, confirm, navigate }) {
   on(view, "click", '[data-action="go-clients"]', () => navigate("clientes"));
   on(document, "click", '[data-action="new-ad"]', () => openForm());
   on(list, "click", "[data-open-ad]", (event, b) => openDetails(b.dataset.openAd));
+  list.addEventListener("toggle", (event) => { const d = event.target; if (d.matches?.("[data-adg]")) { if (d.open) openGroups.add(d.dataset.adg); else openGroups.delete(d.dataset.adg); } }, true);
+
+  /* ---------- Excluir de vez (um ou vários; duas confirmações) ---------- */
+  async function deleteAds(chosen) {
+    if (!chosen.length || !state.can.admin) return false;
+    const sent = chosen.filter((a) => a.first_submitted_at).length;
+    const ok = await del.confirmDelete({ one: "anúncio", many: "anúncios", names: chosen.map((a) => a.title),
+      extra: `Vão junto os criativos, as versões e o histórico.${sent ? ` ${sent === 1 ? "1 já foi enviado" : `${sent} já foram enviados`} ao cliente e some${sent === 1 ? "" : "m"} do portal.` : ""}` });
+    if (!ok) return false;
+    try {
+      const n = await api.adminDelete("anuncio", chosen.map((a) => a.id));
+      toast(n === 1 ? "Anúncio excluído" : `${n} anúncios excluídos`, "success");
+      chosen.forEach((a) => picked.delete(a.id));
+      if (drawer.open && chosen.some((a) => a.id === current?.id)) closeDialog(drawer);
+      await load(filters);
+      return true;
+    } catch (error) { toast(error.message, "error"); return false; }
+  }
+  on(list, "click", "[data-ad-del]", (event, b) => { const ad = ads.find((a) => a.id === b.dataset.adDel); if (ad) deleteAds([ad]); });
 
   /* ---------- Ações em massa ---------- */
   async function bulkStage(stage, chosen, button) {
@@ -249,6 +287,7 @@ export function setupAds({ api, state, toast, confirm, navigate }) {
     const action = bulk.querySelector("[data-ads-bulk-action]").value;
     const chosen = ads.filter((a) => picked.has(a.id));
     if (action.startsWith("stage:")) { await bulkStage(action.slice(6), chosen, button); return; }
+    if (action === "excluir") { bulkBusy = true; try { await deleteAds(chosen); } finally { bulkBusy = false; syncBulk(); } return; }
     // Quem pode receber a ação (o banco confere de novo cada um)
     const ok = action === "enviar"
       ? chosen.filter((a) => EDITABLE.includes(a.status) && adCanSend(a))
@@ -437,7 +476,7 @@ export function setupAds({ api, state, toast, confirm, navigate }) {
       <div class="ad-actions">
         ${editable ? `<button class="btn btn--sm btn--ghost" type="button" data-ad-edit>${icon("edit")}<span>Editar textos</span></button>` : ""}
         ${buttons}
-        ${!ad.first_submitted_at ? `<button class="link-btn link-btn--danger" type="button" data-ad-delete>Excluir rascunho</button>` : ""}
+        ${state.can.admin ? `<button class="link-btn link-btn--danger" type="button" data-ad-delete>Excluir anúncio</button>` : ""}
       </div>
       ${creativeSection(ad)}
       <section class="detail"><div class="detail__head"><h3 class="detail__title">Como o cliente vai ver</h3></div>
@@ -468,16 +507,7 @@ export function setupAds({ api, state, toast, confirm, navigate }) {
   on(drawer, "click", "[data-ad-edit]", () => openForm(current));
   drawer.addEventListener("input", (event) => { if (event.target.matches?.("[data-ad-message]")) changeNote = { id: current.id, text: event.target.value }; });
 
-  on(drawer, "click", "[data-ad-delete]", async () => {
-    const ok = await confirm({ title: "Excluir este rascunho?", text: "O anúncio e os arquivos do criativo serão apagados. Isso não pode ser desfeito.", confirmLabel: "Excluir" });
-    if (!ok) return;
-    try {
-      await api.deleteAd(current);
-      closeDialog(drawer);
-      toast("Rascunho excluído");
-      await load(filters);
-    } catch (error) { toast(error.message, "error"); }
-  });
+  on(drawer, "click", "[data-ad-delete]", () => { if (current) deleteAds([current]); });
 
   const CONFIRMS = {
     enviar: (ad) => ({ title: ad.first_submitted_at ? `Enviar a versão ${ad.version + 1} para aprovação?` : "Enviar para o cliente aprovar?", text: `${clientName(ad.client_id)} passa a ver o anúncio na aba "Anúncios" do portal e pode aprovar ou pedir alterações.${ad.creative_stage === "referencia" ? " Vai como REFERÊNCIA: o cliente aprova a ideia; a arte final vai depois, como nova versão." : ""}`, confirmLabel: "Enviar" }),

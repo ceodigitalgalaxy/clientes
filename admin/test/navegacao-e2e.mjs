@@ -52,7 +52,7 @@ async function newPage(user, pass, name) {
 }
 const visibleView = (p) => p.evaluate(() => document.querySelector("[data-view]:not([hidden])")?.dataset.view);
 const hashRoute = (p) => p.evaluate(() => location.hash.replace(/^#\/?/, "").split("?")[0]);
-const ROUTES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios", clientes: "Clientes",
+const ROUTES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios a subir", clientes: "Clientes",
   importar: "Importar por planilha", financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos", pagamentos: "Calendário de pagamentos",
   contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", configuracoes: "Configurações" };
 // Partes do financeiro dividem a mesma seção (data-view="financeiro")
@@ -69,7 +69,8 @@ await step("Cada seção abre pelo endereço direto (recarregando): título da a
     await admin.waitForFunction((r) => document.querySelector(`[data-view="${r}"]`) && !document.querySelector(`[data-view="${r}"]`).hidden, view);
     assert.equal(await visibleView(admin), view);
     assert.equal(await admin.title(), `${title} · Painel da agência`, route);
-    if (route !== "importar") assert.equal(await admin.getAttribute(`.sidebar [data-route="${route}"]`, "aria-current"), "page", `menu marcado em ${route}`);
+    // Anúncios ficam dentro de Demandas (aba "Anúncios a subir"): o menu marca Demandas
+    if (route !== "importar") assert.equal(await admin.getAttribute(`.sidebar [data-route="${route === "anuncios" ? "gestao" : route}"]`, "aria-current"), "page", `menu marcado em ${route}`);
     if (!["inicio"].includes(route)) assert.equal((await admin.textContent(`[data-view="${view}"] .view__title`)).trim(), title, `título da página em ${route}`);
   }
 });

@@ -301,6 +301,7 @@ PLAYWRIGHT=$P node admin/test/financeiro-e2e.mjs # financeiro: lançar, parcial,
 PLAYWRIGHT=$P node admin/test/metas-e2e.mjs      # metas: MEI, faturamento, teto por categoria, clientes, meta do ano, repetir mês, sócio, sem acesso
 PLAYWRIGHT=$P node admin/test/mensalidades-e2e.mjs # mensalidades: cadastrar (as cobranças entram sozinhas), sem duplicar, recebeu, reajuste, pausar, sócio, sem acesso
 PLAYWRIGHT=$P node admin/test/painel-e2e.mjs      # painel novo: menu lateral, CRM (cadastro com mensalidade, Kanban, ficha, histórico, arquivo), parcelado, recorrente, Dashboard, avisos com WhatsApp, calendário, tema, sócio, sem acesso, celular
+PLAYWRIGHT=$P node admin/test/otimizacao-e2e.mjs  # exclusão definitiva com 2 confirmações (lançamentos, parcelamento, mensalidade, anúncio, demandas, cliente), cliente parcelado com datas livres, à vista, demandas rápidas com modelos e lista, anúncios por cliente
 PGHOST=/tmp PGPORT=5499 admin/test/sql/rodar.sh   # (opcional, precisa de PostgreSQL 16 local) aplica TODAS as migrações e confere CRM, parcelas, recorrências e permissões
 PLAYWRIGHT=$P SHOTS=pasta node admin/test/painel-shots.mjs   # só capturas do painel novo (claro, escuro e celular), com dados de teste
 PLAYWRIGHT=$P node admin/test/busca-e2e.mjs       # busca rápida (Ctrl+K): demandas, conteúdos, clientes e seções; teclado; permissões; celular

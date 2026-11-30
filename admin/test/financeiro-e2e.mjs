@@ -141,11 +141,11 @@ await step("Recebimento parcial: status muda, falta o resto; passar do saldo é 
   await admin.waitForSelector("#fin-modal:not([open])", { state: "attached" });
   await admin.waitForFunction(() => /Falta\s*R\$ 1\.000,10/.test(document.querySelector("#fin-body .fin-money")?.textContent || ""));
   assert.match(await admin.textContent("#fin-badges"), /Recebido em parte/);
-  assert.equal(await admin.locator("[data-fin-cancel]").count(), 0, "com recebimento ativo não dá para cancelar");
+  assert.equal(await admin.locator("[data-fin-delete]").count(), 1, "administrador pode excluir de vez (com duas confirmações)");
   await shot(admin, "fin-detalhe");
 });
 
-await step("Estorno pede motivo, volta o valor e fica no histórico; depois o lançamento pode ser cancelado", async () => {
+await step("Estorno pede motivo, volta o valor e fica no histórico; depois o lançamento pode ser excluído de vez", async () => {
   await admin.click("[data-fin-void]");
   await admin.waitForSelector("#fin-modal[open]");
   await admin.click("#fin-modal [type=submit]");
@@ -158,15 +158,14 @@ await step("Estorno pede motivo, volta o valor e fica no histórico; depois o la
   await admin.click("[data-fin-history-toggle] summary");
   await admin.waitForFunction(() => /estornou/.test(document.querySelector("[data-fin-audit]")?.textContent || ""));
   assert.match(await admin.textContent("[data-fin-audit]"), /Bruna Admin/);
-  await admin.click("[data-fin-cancel]");
-  await admin.fill(fieldIn("reason"), "Cliente pausou o contrato");
-  await admin.click("#fin-modal [type=submit]");
-  await admin.waitForFunction(() => /Cancelado/.test(document.querySelector("#fin-badges")?.textContent || ""));
-  assert.equal(await admin.locator("#fin-body [data-fin-edit]").count(), 0, "cancelado não se edita");
-  assert.equal(fake.finance.entries.length, 2, "nada foi apagado");
-  await admin.click('#fin-drawer [data-action="close-drawer"]');
+  const before = fake.finance.entries.length;
+  await admin.click("[data-fin-delete]");
+  await admin.click('#confirm-modal [data-confirm="ok"]');
+  await admin.fill("#bulk-delete-modal [name=word]", "EXCLUIR");
+  await admin.click("[data-bulk-delete-ok]");
   await admin.waitForSelector("#fin-drawer:not([open])", { state: "attached" });
-  assert.doesNotMatch(await admin.textContent(".fin-sum--in"), /1\.500,10/, "cancelado sai dos totais");
+  assert.equal(fake.finance.entries.length, before - 1, "apagado de vez");
+  assert.doesNotMatch(await admin.textContent(".fin-sum--in"), /1\.500,10/, "sai dos totais");
 });
 
 await step("Filtros pelo endereço sobrevivem ao recarregar; filtro inválido é ignorado", async () => {
@@ -219,7 +218,7 @@ await step("Sócio (só consulta): vê o menu, a lista e os totais, sem nenhum b
 });
 
 await step("Sócio pulando a tela: o banco recusa criar, alterar, estornar e apagar", async () => {
-  const e = fake.finance.entries[1];
+  const e = fake.finance.entries[0]   // a receita foi excluída antes; sobrou a despesa;
   const s = fake.finance.settlements[0];
   const created = await callAs(socio, "fin_entries", { method: "POST", body: JSON.stringify({ direction: "despesa", description: "x", amount_cents: 100, category_id: e.category_id, competence_date: e.competence_date, due_date: e.due_date, request_id: crypto.randomUUID() }) });
   assert.ok(created.status >= 400, `criar: ${created.status}`);
@@ -262,7 +261,7 @@ await step("Equipe: administrador libera a consulta do financeiro para a Ana (e 
   await admin.click("#member-modal [type=submit]");
   await admin.waitForSelector('.member-card:has-text("Ana Designer"):has-text("consulta o financeiro")');
   const r = await callAs(ana, "fin_entries_view?select=id");
-  assert.equal(JSON.parse(r.body).length, 2);
+  assert.equal(JSON.parse(r.body).length, 1);
   // Ao virar administrador, o seletor some (administrador sempre gerencia)
   await admin.click('.member-card:has-text("Ana Designer") [data-member-edit]');
   await admin.check('#member-modal [name="role"][value="admin"]');
@@ -286,7 +285,7 @@ await step("Celular: lista legível, filtros recolhidos e nada rola para o lado"
 
 await step("Tudo ficou na trilha de auditoria, com quem fez", async () => {
   const actions = fake.finance.audit.map((a) => `${a.table_name}:${a.action}`);
-  for (const want of ["fin_entries:criou", "fin_settlements:criou", "fin_settlements:estornou", "fin_entries:cancelou", "fin_accounts:alterou"]) assert.ok(actions.includes(want), want);
+  for (const want of ["fin_entries:criou", "fin_settlements:criou", "fin_settlements:estornou", "fin_entries:excluiu", "fin_accounts:alterou"]) assert.ok(actions.includes(want), want);
   assert.ok(fake.finance.audit.every((a) => a.actor_name === "Bruna Admin"));
   assert.equal(today.length, 10);
 });

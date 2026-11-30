@@ -5,14 +5,14 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
-import { stampLabel } from "../../../js/lib/dates.js?v=d6edbeaab5";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=d6edbeaab5";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
-import { kebab } from "../ui/menu.js?v=d6edbeaab5";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=d6edbeaab5";
-import { seesClient, personName, clientDotClass } from "./contents.js?v=d6edbeaab5";
+import { $, esc, on } from "../../../js/lib/dom.js?v=e272ad83d0";
+import { icon } from "../../../js/lib/icons.js?v=e272ad83d0";
+import { stampLabel } from "../../../js/lib/dates.js?v=e272ad83d0";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=e272ad83d0";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=e272ad83d0";
+import { kebab } from "../ui/menu.js?v=e272ad83d0";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=e272ad83d0";
+import { seesClient, personName, clientDotClass } from "./contents.js?v=e272ad83d0";
 
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
@@ -41,7 +41,7 @@ const lastEditor = () => { try { return localStorage.getItem(LAST_EDITOR) || "";
  * board: { tasks(), columns(), labels(), projects(), upsert(task), remove(id), reload() }
  * openContent(id): abre o conteúdo do calendário
  */
-export function setupTaskPanel({ api, state, toast, confirm, board, openContent }) {
+export function setupTaskPanel({ api, state, toast, confirm, del, board, openContent }) {
   const drawer = $("#task-drawer");
   const body = $("#task-body");
   const tools = $("#task-tools");
@@ -650,9 +650,9 @@ export function setupTaskPanel({ api, state, toast, confirm, board, openContent 
     }
     if (act === "delete") {
       const subs = board.tasks().filter((x) => x.parent_id === t.id).length;
-      const ok = await confirm({ title: `Excluir "${t.title}" de vez?`, text: `Some para toda a equipe junto com ${subs ? `${subs} ${subs === 1 ? "subtarefa" : "subtarefas"}, ` : ""}responsáveis, etiquetas e histórico. Prefira arquivar se puder precisar depois. Não dá para desfazer.`, confirmLabel: "Excluir de vez" });
-      if (!ok) return;
-      try { await api.deleteTask(t.id); board.remove(t.id); closeDialog(drawer); toast("Demanda excluída"); } catch (error) { toast(error.message, "error"); }
+      const ok = await confirm({ title: `Excluir "${t.title}" de vez?`, text: `Some para toda a equipe junto com ${subs ? `${subs} ${subs === 1 ? "subtarefa" : "subtarefas"}, ` : ""}responsáveis, etiquetas e histórico. Prefira arquivar se puder precisar depois. Não dá para desfazer.`, confirmLabel: "Continuar" });
+      if (!ok || !(await del.typed(`Você vai excluir "${t.title}" de vez. Não dá para desfazer.`))) return;
+      try { await api.adminDelete("demanda", [t.id]); board.remove(t.id); closeDialog(drawer); toast("Demanda excluída"); } catch (error) { toast(error.message, "error"); }
     }
   });
   /* ---------- Subtarefas ---------- */

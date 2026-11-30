@@ -315,7 +315,73 @@ export function createFakeFinance({ h }) {
       settled_cents: rows.reduce((t, v) => t + v.settled_cents, 0), remaining_cents: rows.filter((v) => v.status !== "cancelado").reduce((t, v) => t + v.open_cents, 0),
       next_due_date: pending[0] || null, overdue_count: rows.filter((v) => v.status === "vencido").length };
   }
-  const rpcs = { fin_generate_until: generateUntil, fin_contract_apply: contractApply, fin_create_installments: createInstallments,
+  // Parcelas com datas e valores escolhidos
+  function createInstallmentsCustom(b, user) {
+    if (!manages(user)) return raise("sem_permissao");
+    if (!b.p_request) return raise("pedido_sem_id");
+    const items = Array.isArray(b.p_items) ? b.p_items : null;
+    if (!items || items.length < 2 || items.length > 120) return raise("parcelas_invalidas");
+    for (const it of items) {
+      if (!validDate(it.due_date)) return raise("data_invalida");
+      if (!Number.isSafeInteger(Number(it.amount_cents)) || Number(it.amount_cents) < 1) return raise("valor_invalido");
+    }
+    if (groups.some((g) => g.request_id === b.p_request)) return conflict();
+    const sorted = [...items].sort((x, y) => (x.due_date < y.due_date ? -1 : x.due_date > y.due_date ? 1 : 0));
+    const total = sorted.reduce((t, it) => t + Number(it.amount_cents), 0);
+    if (total > 100000000000) return raise("valor_invalido");
+    const cat = categories.find((c) => c.id === b.p_category);
+    if (!cat || cat.direction !== b.p_direction) return raise("categoria_de_outro_tipo");
+    if (b.p_client && b.p_direction !== "receita") return checkErr();
+    const count = sorted.length;
+    const g = { id: randomUUID(), direction: b.p_direction, description: String(b.p_description || "").trim(), total_cents: total, installments_count: count, first_due_date: sorted[0].due_date,
+      category_id: b.p_category, client_id: b.p_client || null, counterparty: (b.p_counterparty || "").trim() || null, request_id: b.p_request, created_by: user.id, created_at: now() };
+    if (!g.description) return checkErr();
+    const rows = sorted.map((it, i) => ({ id: randomUUID(), direction: g.direction, description: g.description, amount_cents: Number(it.amount_cents), category_id: g.category_id, account_id: b.p_account || null,
+      client_id: g.client_id, revenue_kind: g.direction === "receita" ? "avulsa" : null, counterparty: g.counterparty, competence_date: `${it.due_date.slice(0, 7)}-01`, due_date: it.due_date,
+      confirmed: true, invoice_number: null, notes: (b.p_notes || "").trim() || null, cancelled_at: null, cancelled_by: null, cancel_reason: null, request_id: randomUUID(),
+      contract_id: null, method: b.p_method || null, installment_group_id: g.id, installment_number: i + 1, installment_total: count, version: 1, created_by: user.id, created_at: now(), updated_at: now() }));
+    for (const e of rows) { const problem = guardEntry(e, null, user); if (problem) return problem; }
+    groups.push(g); log("fin_installment_groups", g.id, "criou", user, null, { ...g });
+    for (const e of rows) { entries.push(e); log("fin_entries", e.id, "criou", user, null, { ...e }); }
+    return g.id;
+  }
+
+  // Exclusão definitiva (admin_delete): devolve quantos registros principais sumiram
+  const removeWhere = (arr, test) => { let n = 0; for (let i = arr.length - 1; i >= 0; i -= 1) if (test(arr[i])) { arr.splice(i, 1); n += 1; } return n; };
+  function deleteEntries(ids, user) {
+    const set = new Set(ids);
+    for (const s of settlements.filter((x) => set.has(x.entry_id))) log("fin_settlements", s.id, "excluiu", user, { ...s }, null);
+    removeWhere(settlements, (x) => set.has(x.entry_id));
+    const touched = new Set(entries.filter((e) => set.has(e.id) && e.installment_group_id).map((e) => e.installment_group_id));
+    for (const e of entries.filter((x) => set.has(x.id))) log("fin_entries", e.id, "excluiu", user, { ...e }, null);
+    const n = removeWhere(entries, (e) => set.has(e.id));
+    removeWhere(groups, (g) => touched.has(g.id) && !entries.some((e) => e.installment_group_id === g.id));
+    return n;
+  }
+  function hardDelete(kind, ids, user) {
+    const set = new Set(ids);
+    if (kind === "lancamento") return deleteEntries(ids, user);
+    if (kind === "parcelamento") {
+      deleteEntries(entries.filter((e) => set.has(e.installment_group_id)).map((e) => e.id), user);
+      return removeWhere(groups, (g) => set.has(g.id));
+    }
+    if (kind === "recorrencia") {
+      deleteEntries(entries.filter((e) => set.has(e.contract_id) && !settlements.some((s) => s.entry_id === e.id && !s.voided_at)).map((e) => e.id), user);
+      for (const e of entries) if (set.has(e.contract_id)) e.contract_id = null;
+      return removeWhere(contracts, (k) => set.has(k.id));
+    }
+    if (kind === "cliente") {
+      const ks = new Set(contracts.filter((k) => set.has(k.client_id)).map((k) => k.id));
+      const gs = new Set(groups.filter((g) => set.has(g.client_id)).map((g) => g.id));
+      deleteEntries(entries.filter((e) => set.has(e.client_id) || ks.has(e.contract_id) || gs.has(e.installment_group_id)).map((e) => e.id), user);
+      removeWhere(contracts, (k) => ks.has(k.id));
+      removeWhere(groups, (g) => gs.has(g.id));
+      return 0;
+    }
+    return 0;
+  }
+
+  const rpcs = { fin_create_installments_custom: createInstallmentsCustom, fin_generate_until: generateUntil, fin_contract_apply: contractApply, fin_create_installments: createInstallments,
     fin_installments_edit: installmentsEdit, fin_installments_settle: installmentsSettle, fin_installments_cancel: installmentsCancel };
 
   function route(method, table, params, body, user) {
@@ -504,7 +570,7 @@ export function createFakeFinance({ h }) {
     return json(405, { message: "Method not allowed" });
   }
 
-  return { route, tables: ["fin_settings", "fin_accounts", "fin_account_balances", "fin_categories", "fin_entries", "fin_entries_view", "fin_settlements", "fin_audit", "fin_goals", "fin_goal_progress", "fin_year_revenue", "fin_contracts",
+  return { hardDelete, route, tables: ["fin_settings", "fin_accounts", "fin_account_balances", "fin_categories", "fin_entries", "fin_entries_view", "fin_settlements", "fin_audit", "fin_goals", "fin_goal_progress", "fin_year_revenue", "fin_contracts",
     "fin_installment_groups", "fin_installment_summary"],
     generateMonthly, rpcs, groups, entries, settlements, accounts, categories, audit, settings, goals, contracts };
 }

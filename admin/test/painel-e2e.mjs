@@ -211,12 +211,13 @@ await step("Despesa parcelada e \"Excluir parcelas\" cancela as em aberto (com m
   assert.equal(group.total_cents, 600000);
   await go(admin, "#/parcelamentos");
   await admin.click(`[data-inst-open="${group.id}"]`);
-  await admin.click("[data-inst-cancel]");
-  await admin.fill('#fin-modal [name="reason"]', "Compra desfeita");
-  await admin.click("#fin-modal [type=submit]");
-  await admin.waitForFunction(() => !document.querySelector("#fin-modal").open);
-  assert.equal(F.entries.filter((e) => e.installment_group_id === group.id && e.cancelled_at).length, 12);
-  await admin.keyboard.press("Escape");
+  await admin.click("[data-inst-delete]");
+  await admin.click('#confirm-modal [data-confirm="ok"]');
+  await admin.fill("#bulk-delete-modal [name=word]", "EXCLUIR");
+  await admin.click("[data-bulk-delete-ok]");
+  await admin.waitForFunction(() => !document.querySelector("#fin-drawer").open);
+  assert.equal(F.entries.filter((e) => e.installment_group_id === group.id).length, 0, "parcelas apagadas de vez");
+  assert.equal(F.groups.some((g) => g.id === group.id), false);
 });
 
 await step("Despesa recorrente: lança o mês atual e o próximo; aparece em Contratos", async () => {
