@@ -7,7 +7,8 @@
    Sem dependências: roda no navegador e no Node.
    ========================================================================== */
 
-import { APPROVAL_STATUS, PRODUCTION_STATUS, statusFromPair, pairFromStatus } from "../../../js/domain/approvals.js?v=282cf0daa2";
+import { APPROVAL_STATUS, PRODUCTION_STATUS, statusFromPair, pairFromStatus } from "../../../js/domain/approvals.js?v=d6edbeaab5";
+import { validateCrm } from "./crm.js?v=d6edbeaab5";
 export { APPROVAL_STATUS, PRODUCTION_STATUS, statusFromPair, pairFromStatus };
 
 /** Situação no calendário (coluna antiga "status", calculada da aprovação + produção) */
@@ -111,6 +112,13 @@ export function validateClient(input = {}) {
   if (value.contact_email && !EMAIL.test(value.contact_email)) errors.contact_email = "Informe um e-mail válido.";
   if (value.notes && value.notes.length > LIMITS.clientNotes) errors.notes = `Use até ${LIMITS.clientNotes} caracteres.`;
 
+  // Campos do CRM (etapa, contatos, serviços): só quando o formulário novo envia
+  if (input.stage !== undefined) {
+    const crm = validateCrm(input);
+    Object.assign(value, crm.value);
+    Object.assign(errors, crm.errors);
+    delete value.active;   // a etapa decide (encerrado = inativo), no banco
+  }
   return { value, errors };
 }
 
@@ -242,11 +250,11 @@ export function validateMember(input = {}) {
 }
 
 /* Regras de usuário e senha: as mesmas do portal do cliente (site/js/domain/accounts.js) */
-export { USERNAME_LIMITS, PASSWORD_LIMITS, normalizeUsername, parseUsername, loginEmail, usernameFromEmail, accountKind, passwordProblem } from "../../../js/domain/accounts.js?v=282cf0daa2";
+export { USERNAME_LIMITS, PASSWORD_LIMITS, normalizeUsername, parseUsername, loginEmail, usernameFromEmail, accountKind, passwordProblem } from "../../../js/domain/accounts.js?v=d6edbeaab5";
 
 /* ---------- Anúncios ---------- */
-export { AD_STAGES, AD_STATUS, AD_CLIENT_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, AD_LIMITS, AD_EVENTS, platformLabel, adCanSend, adSendBlock } from "../../../js/domain/ads.js?v=282cf0daa2";
-import { AD_STAGES as STAGES_OF_ADS, AD_STATUS as STATUS_OF_ADS, AD_PLATFORMS as PLATFORMS_OF_ADS, AD_OBJECTIVES as OBJECTIVES_OF_ADS, AD_FORMATS as FORMATS_OF_ADS, AD_LIMITS as L } from "../../../js/domain/ads.js?v=282cf0daa2";
+export { AD_STAGES, AD_STATUS, AD_CLIENT_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, AD_LIMITS, AD_EVENTS, platformLabel, adCanSend, adSendBlock } from "../../../js/domain/ads.js?v=d6edbeaab5";
+import { AD_STAGES as STAGES_OF_ADS, AD_STATUS as STATUS_OF_ADS, AD_PLATFORMS as PLATFORMS_OF_ADS, AD_OBJECTIVES as OBJECTIVES_OF_ADS, AD_FORMATS as FORMATS_OF_ADS, AD_LIMITS as L } from "../../../js/domain/ads.js?v=d6edbeaab5";
 
 const isHttpUrl = (value) => { try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; } };
 

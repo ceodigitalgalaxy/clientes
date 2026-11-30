@@ -299,6 +299,7 @@ await step("Celular: Minhas demandas cabe na tela", async () => {
   await phone.goto(`${ORIGIN}/admin/`);
   await signIn(phone, "ana.design", password);
   await phone.waitForSelector(".kpis .kpi__n");
+  await phone.click("[data-sidebar-open]");
   await phone.click('.admin-nav [data-route="demandas"]');
   await phone.waitForSelector("#task-list .task-card");
   const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

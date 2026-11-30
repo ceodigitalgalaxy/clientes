@@ -3,10 +3,10 @@
    navegador). A senha aparece só uma vez, para a equipe copiar e enviar; ela
    não fica guardada no painel. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=282cf0daa2";
-import { icon } from "../../../js/lib/icons.js?v=282cf0daa2";
-import { slugify, passwordProblem, USERNAME_LIMITS } from "../domain/rules.js?v=282cf0daa2";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=282cf0daa2";
+import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
+import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
+import { slugify, passwordProblem, USERNAME_LIMITS } from "../domain/rules.js?v=d6edbeaab5";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
 
 const PORTAL_URL = "https://clientes.digitalgalaxy.com.br";
 // Sem letras e números parecidos (l, I, 1, O, 0): mais fácil de digitar
@@ -119,7 +119,8 @@ export function setupAccess({ api, state, toast, confirm, onChanged }) {
     }
   });
 
-  const list = $("#clients-list");
+  // Botões do bloco "Acesso ao portal" (na ficha do cliente)
+  const list = document;
   on(list, "click", "[data-portal-create]", (event, btn) => {
     const target = state.clients.find((c) => c.id === btn.dataset.portalCreate);
     if (target) open("create", target);

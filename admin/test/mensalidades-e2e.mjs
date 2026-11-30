@@ -75,7 +75,8 @@ const admin = await newPage({ viewport: { width: 1366, height: 900 } }, "admdg-t
 
 await step("Sem mensalidades: convite para cadastrar e lista de clientes ativos sem mensalidade", async () => {
   await goMonthly(admin);
-  assert.equal(await admin.getAttribute('[data-fin-tab="mensalidades"]', "aria-selected"), "true");
+  await admin.waitForFunction(() => location.hash.startsWith("#/contratos"), null);
+  assert.equal((await admin.textContent("[data-fin-title]")).trim(), "Contratos e serviços");
   assert.match(await admin.textContent("#fin-monthly"), /Nenhuma mensalidade cadastrada/);
   assert.match(await admin.textContent(".fin-without"), /Clientes ativos sem mensalidade \(3\)/);
 });
@@ -96,7 +97,8 @@ await step("Cadastrar mensalidades (pela lista de clientes sem mensalidade e pel
   await row(admin, "Estúdio Luz Fotografia").waitFor();
   assert.equal(fake.finance.contracts.length, 2);
   assert.match(await admin.textContent(".fin-without"), /\(1\)/);
-  assert.match(await row(admin, "Padaria Central Ltda").textContent(), /Não lançada/);
+  // Lançadas sozinhas ao cadastrar (mês atual e o próximo)
+  assert.match(await row(admin, "Padaria Central Ltda").textContent(), /A receber/);
   assert.match(await admin.textContent(".fin-sum--res"), /R\$ 2\.400,00/);
 });
 
@@ -113,18 +115,16 @@ await step("Validação: valor e dia do vencimento", async () => {
   await admin.waitForSelector("#fin-modal:not([open])", { state: "attached" });
 });
 
-await step("Lançar o mês com um clique: vira receita recorrente, sem duplicar se clicar de novo", async () => {
-  assert.match(await admin.textContent(".fin-generate"), /2 mensalidades ainda não lançadas/);
-  await admin.click("[data-monthly-generate]");
-  await admin.waitForFunction(() => !document.querySelector(".fin-generate"));
-  assert.equal(fake.finance.entries.length, 2);
+await step("Cobranças entram sozinhas (mês atual e o próximo) como receita recorrente, sem duplicar", async () => {
+  assert.equal(await admin.locator(".fin-generate").count(), 0, "nada para lançar à mão");
+  assert.equal(fake.finance.entries.length, 3, "Padaria: este mês e o próximo; Estúdio: só este (termina este mês)");
   assert.ok(fake.finance.entries.every((e) => e.revenue_kind === "recorrente" && e.contract_id && e.client_id));
   const pad = fake.finance.entries.find((e) => e.client_id === padaria.id);
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
   assert.equal(pad.due_date, `${month}-${lastDay}`, "dia 31 vira o último dia do mês");
   const again = await callAs(admin, "rpc/fin_generate_monthly", { method: "POST", body: JSON.stringify({ p_month: `${month}-01` }) });
   assert.equal(again.body, "0", "lançar de novo não duplica");
-  assert.equal(fake.finance.entries.length, 2);
+  assert.equal(fake.finance.entries.length, 3);
   await shot(admin, "mensalidades");
 });
 
@@ -155,15 +155,13 @@ await step("Reajuste vale só para os meses ainda não lançados; mensalidade qu
   await row(admin, "Padaria Central Ltda").locator("[data-contract-edit]").click();
   await admin.fill(F("amount"), "1.650,00");
   await save(admin);
-  assert.equal(fake.finance.entries.find((e) => e.client_id === padaria.id).amount_cents, 150000, "mês já lançado não muda");
+  assert.equal(fake.finance.entries.find((e) => e.client_id === padaria.id && e.competence_date === `${month}-01`).amount_cents, 150000, "mês já pago não muda");
   await admin.click('[data-fin-month="1"]');
   await admin.waitForFunction((m) => location.hash.includes(`mes=${m}`), next);
   await admin.waitForSelector('#fin-monthly[aria-busy="false"]');
   await row(admin, "Padaria Central Ltda").waitFor();
   assert.equal(await row(admin, "Estúdio Luz Fotografia").count(), 0, "terminou no mês anterior");
-  await admin.click("[data-monthly-generate]");
-  await admin.waitForFunction(() => !document.querySelector(".fin-generate"));
-  assert.equal(fake.finance.entries.find((e) => e.client_id === padaria.id && e.competence_date === `${next}-01`).amount_cents, 165000);
+  assert.equal(fake.finance.entries.find((e) => e.client_id === padaria.id && e.competence_date === `${next}-01`).amount_cents, 165000, "mês seguinte, ainda em aberto, acompanha o reajuste");
 });
 
 await step("Pausar: não lança nos meses seguintes e aparece como pausada", async () => {
@@ -173,6 +171,9 @@ await step("Pausar: não lança nos meses seguintes e aparece como pausada", asy
   await admin.click('[data-fin-month="1"]');
   await admin.waitForSelector('#fin-monthly[aria-busy="false"]');
   await admin.waitForFunction(() => /Pausadas neste mês: Padaria/.test(document.querySelector("#fin-monthly")?.textContent || ""));
+  const nextEntry = fake.finance.entries.find((e) => e.client_id === padaria.id && e.competence_date === `${next}-01`);
+  assert.equal(nextEntry.cancel_reason, "Recorrência pausada", "o mês seguinte, ainda em aberto, é cancelado (fica no histórico)");
+  assert.ok(fake.finance.entries.find((e) => e.client_id === padaria.id && e.competence_date === `${shiftMonth(month, 2)}-01`) === undefined, "não lança mais");
   assert.equal(await admin.locator(".fin-generate").count(), 0);
 });
 

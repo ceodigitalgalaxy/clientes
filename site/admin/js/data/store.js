@@ -12,7 +12,7 @@
    português.
    ========================================================================== */
 
-import { FINANCE_ERRORS } from "../domain/finance.js?v=282cf0daa2";
+import { FINANCE_ERRORS } from "../domain/finance.js?v=d6edbeaab5";
 
 export class StoreError extends Error {
   constructor(status, message, code) {
@@ -22,13 +22,13 @@ export class StoreError extends Error {
   }
 }
 
-const CLIENT_FIELDS = "id,name,slug,segment,contact_name,contact_email,notes,active,logo_path,created_at,updated_at";
+const CLIENT_FIELDS = "id,name,slug,segment,contact_name,contact_email,notes,active,logo_path,created_at,updated_at,stage,whatsapp,instagram,document,city,services,start_date,tags,stage_changed_at";
 const AD_FIELDS = "id,client_id,title,campaign_context,objective,platform,platform_other,format,creative_stage,primary_text,headline,description,cta,destination_url,client_notes,internal_notes,status,version,submitted_at,submitted_by,first_submitted_at,created_by,created_at,updated_at";
 const TASK_COMMENT_FIELDS = "id,task_id,parent_id,author_id,author_name,body,mentions,edited_at,deleted_at,created_at";
 const TASK_FIELDS = "id,parent_id,client_id,project_id,content_id,title,description,status,column_id,priority,due_at,position,created_by,completed_at,completed_by,archived_at,version,created_at,updated_at,kind,drive_url,reference_url,video_format,video_duration";
 const ROUND_FIELDS = "id,task_id,round,requested_notes,requested_name,requested_at,delivery_url,delivery_note,delivered_name,delivered_at,decision,decided_at";
 const MEMBER_FIELDS = "user_id,role,active,name,email,job_title,all_clients,edit_scope,can_send_approval,finance_access";
-const FIN_ENTRY_FIELDS = "id,direction,description,amount_cents,category_id,account_id,client_id,revenue_kind,counterparty,competence_date,due_date,confirmed,invoice_number,notes,cancelled_at,cancel_reason,request_id,version,created_by,created_at,updated_at,settled_cents,open_cents,last_paid_on,status,contract_id";
+const FIN_ENTRY_FIELDS = "id,direction,description,amount_cents,category_id,account_id,client_id,revenue_kind,counterparty,competence_date,due_date,confirmed,invoice_number,notes,cancelled_at,cancel_reason,request_id,version,created_by,created_at,updated_at,settled_cents,open_cents,last_paid_on,status,contract_id,method,installment_group_id,installment_number,installment_total";
 const FIN_SETTLEMENT_FIELDS = "id,entry_id,account_id,amount_cents,paid_on,method,notes,voided_at,void_reason,request_id,created_by,created_at";
 const AD_ASSET_FIELDS = "id,ad_id,kind,storage_path,url,position,created_at";
 
@@ -560,7 +560,7 @@ export function createSupabaseStore({ url, apiKey, secretKey, getToken, onUnauth
       return request(`fin_categories?select=id,direction,name,active,position,counts_as_revenue&id=eq.${enc(id)}`, { method: "PATCH", body: value, single: true, prefer: "return=representation" });
     },
     /** Lançamentos já com o status e o saldo calculados pelo banco */
-    async finEntries({ from, to, basis = "vencimento", direction, status, category_id, account_id, client_id } = {}) {
+    async finEntries({ from, to, basis = "vencimento", direction, status, category_id, account_id, client_id, installment_group_id } = {}) {
       const col = basis === "competencia" ? "competence_date" : "due_date";
       const q = [`select=${FIN_ENTRY_FIELDS}`, `order=${col}.asc,created_at.asc`, "limit=2000"];
       if (from) q.push(`${col}=gte.${enc(from)}`);
@@ -568,7 +568,7 @@ export function createSupabaseStore({ url, apiKey, secretKey, getToken, onUnauth
       if (direction) q.push(`direction=eq.${enc(direction)}`);
       if (status === "pendente") q.push("status=in.(aberto,parcial,vencido,previsto)");
       else if (status) q.push(`status=eq.${enc(status)}`);
-      for (const [k, v] of Object.entries({ category_id, account_id, client_id })) if (v) q.push(`${k}=eq.${enc(v)}`);
+      for (const [k, v] of Object.entries({ category_id, account_id, client_id, installment_group_id })) if (v) q.push(`${k}=eq.${enc(v)}`);
       return request(`fin_entries_view?${q.join("&")}`);
     },
     async finEntry(id) {
@@ -630,6 +630,37 @@ export function createSupabaseStore({ url, apiKey, secretKey, getToken, onUnauth
     /** Receitas das mensalidades de um mês (pela competência) */
     async finContractEntries(from, to) {
       return request(`fin_entries_view?select=${FIN_ENTRY_FIELDS}&contract_id=not.is.null&competence_date=gte.${enc(from)}&competence_date=lte.${enc(to)}`);
+    },
+    /* Parcelamentos e recorrências (migração 20261130120000_crm_e_parcelamentos.sql) */
+    async finInstallments() {
+      return request("fin_installment_summary?select=*&order=created_at.desc&limit=500");
+    },
+    async finInstallmentByRequest(requestId) {
+      const rows = await request(`fin_installment_groups?select=id&request_id=eq.${enc(requestId)}`);
+      return rows[0] || null;
+    },
+    async finRpc(name, body) {
+      return request(`rpc/${name}`, { method: "POST", body });
+    },
+    /* CRM: linha do tempo e arquivos do cliente */
+    async clientNotes(clientId) {
+      return request(`client_notes?select=*&client_id=eq.${enc(clientId)}&order=happened_at.desc&limit=200`);
+    },
+    async createClientNote(value) {
+      return request("client_notes?select=*", { method: "POST", body: value, single: true, prefer: "return=representation" });
+    },
+    async deleteClientNote(id) {
+      await request(`client_notes?select=id&id=eq.${enc(id)}`, { method: "DELETE", prefer: "return=representation" });
+    },
+    async clientFiles(clientId) {
+      return request(`client_files?select=*&client_id=eq.${enc(clientId)}&order=created_at.desc`);
+    },
+    async createClientFile(value) {
+      return request("client_files?select=*", { method: "POST", body: value, single: true, prefer: "return=representation" });
+    },
+    async deleteClientFile(id) {
+      const rows = await request(`client_files?select=id,path&id=eq.${enc(id)}`, { method: "DELETE", prefer: "return=representation" });
+      return rows[0] || null;
     },
     async finGenerateMonthly(month) {
       return request("rpc/fin_generate_monthly", { method: "POST", body: { p_month: `${month}-01` } });

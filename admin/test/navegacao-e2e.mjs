@@ -52,7 +52,11 @@ async function newPage(user, pass, name) {
 }
 const visibleView = (p) => p.evaluate(() => document.querySelector("[data-view]:not([hidden])")?.dataset.view);
 const hashRoute = (p) => p.evaluate(() => location.hash.replace(/^#\/?/, "").split("?")[0]);
-const ROUTES = { inicio: "Início", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios", clientes: "Clientes", importar: "Importar por planilha", financeiro: "Financeiro", equipe: "Equipe" };
+const ROUTES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios", clientes: "Clientes",
+  importar: "Importar por planilha", financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos", pagamentos: "Calendário de pagamentos",
+  contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", configuracoes: "Configurações" };
+// Partes do financeiro dividem a mesma seção (data-view="financeiro")
+const VIEW_OF = { entradas: "financeiro", despesas: "financeiro", parcelamentos: "financeiro", pagamentos: "financeiro", contratos: "financeiro", relatorios: "financeiro" };
 
 const admin = await newPage("admdg-teste", "Senha-de-teste-123", "bruna");
 
@@ -61,23 +65,24 @@ await step("Cada seção abre pelo endereço direto (recarregando): título da a
     await admin.goto(`${ORIGIN}/admin/#/${route}`);
     await admin.reload();
     await admin.waitForSelector("#app:not([hidden])");
-    await admin.waitForFunction((r) => document.querySelector(`[data-view="${r}"]`) && !document.querySelector(`[data-view="${r}"]`).hidden, route);
-    assert.equal(await visibleView(admin), route);
+    const view = VIEW_OF[route] || route;
+    await admin.waitForFunction((r) => document.querySelector(`[data-view="${r}"]`) && !document.querySelector(`[data-view="${r}"]`).hidden, view);
+    assert.equal(await visibleView(admin), view);
     assert.equal(await admin.title(), `${title} · Painel da agência`, route);
-    if (route !== "importar") assert.equal(await admin.getAttribute(`.admin-nav [data-route="${route}"]`, "aria-current"), "page", `menu marcado em ${route}`);
-    if (!["inicio"].includes(route)) assert.match(await admin.textContent(`[data-view="${route}"] .view__title`), new RegExp(`^${title}$`), `título da página em ${route}`);
+    if (route !== "importar") assert.equal(await admin.getAttribute(`.sidebar [data-route="${route}"]`, "aria-current"), "page", `menu marcado em ${route}`);
+    if (!["inicio"].includes(route)) assert.equal((await admin.textContent(`[data-view="${view}"] .view__title`)).trim(), title, `título da página em ${route}`);
   }
 });
 
-await step("Endereço inexistente cai no Início e o endereço é corrigido", async () => {
+await step("Endereço inexistente cai na página inicial (Dashboard para o administrador) e o endereço é corrigido", async () => {
   await admin.goto(`${ORIGIN}/admin/#/financeiro-que-nao-existe`);
-  await admin.waitForFunction(() => location.hash === "#/inicio");
-  assert.equal(await visibleView(admin), "inicio");
+  await admin.waitForFunction(() => location.hash === "#/dashboard");
+  assert.equal(await visibleView(admin), "dashboard");
 });
 
 await step("Todo link interno do menu leva a uma seção que existe", async () => {
   const hrefs = await admin.$$eval('a[href^="#/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href").slice(2).split("?")[0]))]);
-  for (const r of hrefs) assert.ok(r in ROUTES, `link para #/${r}`);
+  for (const r of hrefs) assert.ok(r in ROUTES || r === "cliente", `link para #/${r}`);
 });
 
 await step("Voltar e avançar do navegador trocam de seção corretamente", async () => {
@@ -109,7 +114,7 @@ await step('Link "?abrir=" malformado não abre nada nem quebra; o endereço fic
 const ana = await newPage("ana.design", "Senha-da-Ana-123", "ana");
 
 await step("Colaboradora: seções do administrador não aparecem no menu e o endereço direto cai no Início", async () => {
-  for (const route of ["clientes", "equipe", "importar", "aprovacoes", "financeiro"]) {
+  for (const route of ["clientes", "equipe", "importar", "aprovacoes", "financeiro", "dashboard", "entradas", "parcelamentos", "pagamentos", "relatorios", "cliente"]) {
     assert.equal(await ana.isVisible(`.admin-nav [data-route="${route}"]`), false, `menu sem ${route}`);
     await ana.goto(`${ORIGIN}/admin/#/${route}`);
     await ana.waitForFunction(() => location.hash === "#/inicio");

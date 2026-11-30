@@ -51,6 +51,7 @@ async function newPage(options, name) {
   await p.fill('#login-form [name="password"]', "Senha-de-teste-123");
   await p.click("#login-form [type=submit]");
   await p.waitForSelector("#app:not([hidden])");
+  await p.evaluate(() => { location.hash = "#/inicio"; });   // o administrador abre no Dashboard
   await p.waitForSelector(".kpis .kpi__n");
   return p;
 }

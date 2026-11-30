@@ -180,10 +180,11 @@ await step("Equipe entra no painel da agência", async () => {
   await admin.goto(`${ORIGIN}/admin/`);
   await signIn(admin, "admdg-teste", "Senha-de-teste-123");
   await admin.waitForSelector("#app:not([hidden])");
-  await admin.click('[data-route="clientes"]');
-  await admin.waitForSelector('.client-card:has-text("Padaria Central")');
-  assert.equal(await admin.textContent('.client-card:has-text("Padaria Central") .portal-user__name'), "padaria");
-  await admin.click('[data-route="conteudos"]');
+  await admin.click('.admin-nav [data-route="clientes"]');
+  await admin.click('.crm-name:has-text("Padaria Central")');
+  await admin.waitForSelector("#client-page .portal-user__name");
+  assert.equal(await admin.textContent("#client-page .portal-user__name"), "padaria");
+  await admin.click('.admin-nav [data-route="conteudos"]');
 });
 
 await step("Imagem cadastrada no painel aparece na data certa do calendário", async () => {
@@ -485,7 +486,9 @@ await step("Destaques: carrossel com o que aprovar primeiro, passa sozinho e abr
   const titles = await page.$$eval(".slide__title", (n) => n.map((x) => x.textContent));
   assert.deepEqual(titles, ["Primeiro para aprovar", "Segundo para aprovar", "Já foi ao ar"], "o que aprovar vem primeiro; o que está em produção não aparece");
   assert.match(await page.textContent(".slide.is-active .slide__cta"), /Ver o conteúdo/);
-  assert.match(await page.textContent(".mini-stats"), /2\s*para aprovar/);
+  // Os números pequenos são do mês atual: perto do fim do mês, os dois "para aprovar" caem no mês seguinte
+  const pendingThisMonth = [2, 5].filter((d) => iso(d).slice(0, 7) === iso(0).slice(0, 7)).length;
+  if (pendingThisMonth) assert.match(await page.textContent(".mini-stats"), new RegExp(`${pendingThisMonth}\\s*para aprovar`));
   // Dia do calendário colorido pelo status (aguardando vence os demais)
   const dayOf = (delta) => page.getAttribute(`.cal__cell[data-day="${iso(delta)}"]`, "class");
   if (iso(2).slice(0, 7) === iso(0).slice(0, 7)) assert.match(await dayOf(2), /day--aguardando/);
@@ -524,10 +527,11 @@ await step("Equipe cria o acesso do cliente pelo painel e o cliente entra", asyn
   await store.createClient({ name: "Café Aurora", slug: "cafe-aurora", segment: "Cafeteria", active: true });
   await admin.reload();
   await admin.waitForSelector("#app:not([hidden])");
-  await admin.click('[data-route="clientes"]');
-  await admin.waitForSelector('.client-card:has-text("Café Aurora") [data-portal-create]');
-  assert.match(await admin.textContent('.client-card:has-text("Café Aurora") .client-card__portal'), /Sem acesso ao portal/);
-  await admin.click('.client-card:has-text("Café Aurora") [data-portal-create]');
+  await admin.click('.admin-nav [data-route="clientes"]');
+  await admin.click('.crm-name:has-text("Café Aurora")');
+  await admin.waitForSelector('#client-page [data-portal-create]');
+  assert.match(await admin.textContent('#client-page .client-card__portal'), /Sem acesso ao portal/);
+  await admin.click('#client-page [data-portal-create]');
   await admin.waitForSelector("#access-modal[open]");
   assert.equal(await admin.inputValue('#access-modal [name="username"]'), "cafe-aurora", "usuário sugerido pelo identificador");
   await admin.fill('#access-modal [name="password"]', "123");
@@ -547,13 +551,13 @@ await step("Equipe cria o acesso do cliente pelo painel e o cliente entra", asyn
   await admin.click('[data-access="finish"]');
   await admin.waitForSelector("#access-modal:not([open])", { state: "attached" });
   assert.equal(await admin.textContent("[data-done-password]"), "", "a senha some da página ao fechar");
-  await admin.waitForSelector('.client-card:has-text("Café Aurora") .portal-user__name');
-  assert.equal(await admin.textContent('.client-card:has-text("Café Aurora") .portal-user__name'), "cafe-aurora");
+  await admin.waitForSelector('#client-page .portal-user__name');
+  assert.equal(await admin.textContent('#client-page .portal-user__name'), "cafe-aurora");
   assert.equal(await portalLogin("cafe-aurora", auroraPassword), "Olá, Café Aurora!");
 });
 
 await step("Usuário repetido é recusado com aviso no campo", async () => {
-  await admin.click('.client-card:has-text("Café Aurora") [data-portal-create]');
+  await admin.click('#client-page [data-portal-create]');
   await admin.waitForSelector("#access-modal[open]");
   await admin.fill('#access-modal [name="username"]', "padaria");
   await admin.click('#access-modal [data-access="generate"]');
@@ -565,7 +569,7 @@ await step("Usuário repetido é recusado com aviso no campo", async () => {
 });
 
 await step("Trocar a senha pelo painel: a antiga para de funcionar", async () => {
-  await admin.click('.client-card:has-text("Café Aurora") [data-portal-password="cafe-aurora"]');
+  await admin.click('#client-page [data-portal-password="cafe-aurora"]');
   await admin.waitForSelector("#access-modal[open]");
   assert.equal(await admin.getAttribute('#access-modal [name="username"]', "readonly"), "", "usuário não muda ao trocar a senha");
   await admin.fill('#access-modal [name="password"]', "Nova#Senha-Aurora-9");
@@ -578,11 +582,11 @@ await step("Trocar a senha pelo painel: a antiga para de funcionar", async () =>
 });
 
 await step("Remover o acesso pelo painel pede confirmação e bloqueia o login", async () => {
-  await admin.click('.client-card:has-text("Café Aurora") [data-portal-remove="cafe-aurora"]');
+  await admin.click('#client-page [data-portal-remove="cafe-aurora"]');
   await admin.waitForSelector("#confirm-modal[open]");
   assert.match(await admin.textContent("#confirm-modal"), /Remover o acesso "cafe-aurora"/);
   await admin.click('#confirm-modal [data-confirm="ok"]');
-  await admin.waitForFunction(() => /Sem acesso ao portal/.test([...document.querySelectorAll(".client-card")].find((c) => c.textContent.includes("Café Aurora"))?.querySelector(".client-card__portal")?.textContent || ""));
+  await admin.waitForFunction(() => /Sem acesso ao portal/.test(document.querySelector("#client-page .client-card__portal")?.textContent || ""));
   assert.equal(await portalLogin("cafe-aurora", "Nova#Senha-Aurora-9"), null);
   await shot(admin, "a03-clientes");
 });

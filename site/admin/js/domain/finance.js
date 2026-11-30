@@ -52,7 +52,14 @@ export const FINANCE_ERRORS = Object.freeze({
   mensalidade_nao_encontrada: "Mensalidade não encontrada. Atualize a página.",
   mensalidade_de_outro_cliente: "Este lançamento não é do cliente desta mensalidade.",
   sem_permissao: "Seu usuário não tem permissão para fazer isso.",
-  mes_invalido: "Mês inválido."
+  mes_invalido: "Mês inválido.",
+  parcelas_invalidas: "Informe de 2 a 120 parcelas.",
+  valor_invalido: "Valor inválido.",
+  pedido_sem_id: "Envio inválido. Feche e abra o formulário de novo.",
+  parcelamento_nao_encontrado: "Parcelamento não encontrado. Atualize a página.",
+  parcela_invalida: "Parcela inválida.",
+  motivo_obrigatorio: "Informe o motivo.",
+  dia_invalido: "Dia de 1 a 31."
 });
 
 /* ---------- Dinheiro ---------- */
@@ -151,7 +158,8 @@ export function validateEntry(input = {}, { categories = [] } = {}) {
     due_date: clean(input.due_date),
     confirmed: !(input.confirmed === false || input.confirmed === "false" || input.forecast === true || input.forecast === "on"),
     invoice_number: clean(input.invoice_number),
-    notes: clean(input.notes)
+    notes: clean(input.notes),
+    method: Object.hasOwn(METHODS, input.method) ? input.method : null
   };
   // Competência pode vir como mês ("2026-11"): vale o dia 1º
   if (value.competence_date && /^\d{4}-\d{2}$/.test(value.competence_date)) value.competence_date += "-01";
@@ -375,11 +383,14 @@ export function contractDueDate(c, month) {
 
 export function validateContract(input = {}, { editing = false, categories = [] } = {}) {
   const errors = {};
+  const direction = input.direction === "despesa" ? "despesa" : "receita";
   const amount = parseMoney(input.amount);
   const monthOk = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ""));
   const value = {
-    client_id: clean(input.client_id),
-    description: clean(input.description) || "Mensalidade",
+    direction,
+    client_id: direction === "receita" ? clean(input.client_id) : null,
+    counterparty: clean(input.counterparty),
+    description: clean(input.description) || (direction === "receita" ? "Mensalidade" : ""),
     amount_cents: amount,
     due_day: /^\d{1,2}$/.test(String(input.due_day ?? "").trim()) ? Number(input.due_day) : null,
     start_month: monthOk(input.start_month) ? `${input.start_month}-01` : null,
@@ -390,8 +401,10 @@ export function validateContract(input = {}, { editing = false, categories = [] 
     notes: clean(input.notes),
     paused: input.paused === true || input.paused === "on"
   };
-  if (!editing && !isId(value.client_id)) errors.client_id = "Escolha o cliente.";
-  if (value.description.length > 120) errors.description = "Use até 120 caracteres.";
+  if (!editing && direction === "receita" && !isId(value.client_id)) errors.client_id = "Escolha o cliente.";
+  if (!value.description) errors.description = "Descreva a recorrência (ex.: Assinatura do Canva).";
+  else if (value.description.length > 120) errors.description = "Use até 120 caracteres.";
+  if (value.counterparty && value.counterparty.length > 120) errors.counterparty = "Use até 120 caracteres.";
   if (amount == null) errors.amount = "Informe o valor (ex.: 1.500,00).";
   else if (amount <= 0) errors.amount = "O valor precisa ser maior que zero.";
   else if (amount > MAX_CENTS) errors.amount = "Valor alto demais.";
@@ -400,7 +413,7 @@ export function validateContract(input = {}, { editing = false, categories = [] 
   if (value.end_month === "x") errors.end_month = "Mês inválido.";
   else if (value.end_month && value.start_month && value.end_month < value.start_month) errors.end_month = "O fim não pode ser antes do início.";
   if (!isId(value.category_id)) errors.category_id = "Escolha a categoria.";
-  else if (categories.length && categories.find((c) => c.id === value.category_id)?.direction !== "receita") errors.category_id = "Use uma categoria de receita.";
+  else if (categories.length && categories.find((c) => c.id === value.category_id)?.direction !== direction) errors.category_id = direction === "receita" ? "Use uma categoria de receita." : "Use uma categoria de despesa.";
   if (value.account_id && !isId(value.account_id)) errors.account_id = "Conta inválida.";
   if (value.notes && value.notes.length > 1000) errors.notes = "Use até 1.000 caracteres.";
   return { value, errors };
@@ -428,3 +441,146 @@ export function monthlyTotals(contracts, rows, month) {
     missing: rows.filter((r) => r.status === "nao_lancada").length
   };
 }
+
+/* ---------- Parcelamentos ---------- */
+
+/** Vencimento da parcela N (0 = 1ª): mesmo dia da 1ª, N meses depois; 31 vira o último dia (como private.fin_month_due) */
+export function monthDue(first, offset) {
+  const [y, m, d] = String(first).split("-").map(Number);
+  const base = new Date(Date.UTC(y, m - 1 + offset, 1));
+  const last = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0)).getUTCDate();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${base.getUTCFullYear()}-${pad(base.getUTCMonth() + 1)}-${pad(Math.min(d, last))}`;
+}
+
+/** Valores das parcelas em centavos. "total": divide e põe a sobra na última; "parcela": todas iguais */
+export function splitInstallments(mode, amountCents, count) {
+  const n = Number(count);
+  if (!Number.isInteger(n) || n < 2 || !Number.isSafeInteger(amountCents) || amountCents < 1) return [];
+  if (mode === "parcela") return Array.from({ length: n }, () => amountCents);
+  if (amountCents < n) return [];
+  const base = Math.floor(amountCents / n);
+  return Array.from({ length: n }, (_, i) => (i === n - 1 ? amountCents - base * (n - 1) : base));
+}
+
+/** Formulário de lançamento parcelado → parâmetros de fin_create_installments */
+export function validateInstallments(input = {}, { categories = [] } = {}) {
+  const errors = {};
+  const direction = input.direction === "despesa" ? "despesa" : "receita";
+  const mode = input.mode === "parcela" ? "parcela" : "total";
+  const amount = parseMoney(input.amount);
+  const count = /^\d{1,3}$/.test(String(input.count ?? "").trim()) ? Number(input.count) : null;
+  const value = {
+    p_direction: direction,
+    p_description: clean(input.description),
+    p_category: clean(input.category_id),
+    p_mode: mode,
+    p_amount_cents: amount,
+    p_count: count,
+    p_first_due: clean(input.first_due ?? input.due_date),
+    p_client: direction === "receita" ? clean(input.client_id) : null,
+    p_counterparty: clean(input.counterparty),
+    p_account: clean(input.account_id),
+    p_method: Object.hasOwn(METHODS, input.method) ? input.method : null,
+    p_notes: clean(input.notes)
+  };
+  if (!value.p_description) errors.description = "Descreva o lançamento.";
+  else if (value.p_description.length > 200) errors.description = "Use até 200 caracteres.";
+  if (amount == null) errors.amount = "Informe o valor (ex.: 1.500,00).";
+  else if (amount <= 0) errors.amount = "O valor precisa ser maior que zero.";
+  if (!count || count < 2 || count > 120) errors.count = "De 2 a 120 parcelas.";
+  else if (amount != null && amount > 0) {
+    const total = mode === "total" ? amount : amount * count;
+    if (total > MAX_CENTS) errors.amount = "Valor alto demais.";
+    else if (mode === "total" && amount < count) errors.amount = "Valor pequeno demais para tantas parcelas.";
+  }
+  if (!validDate(value.p_first_due)) errors.first_due = "Informe a data da 1ª parcela.";
+  if (!isId(value.p_category)) errors.category_id = "Escolha a categoria.";
+  else if (categories.length && categories.find((c) => c.id === value.p_category)?.direction !== direction) errors.category_id = "Esta categoria é de outro tipo.";
+  if (value.p_client && !isId(value.p_client)) errors.client_id = "Cliente inválido.";
+  if (value.p_account && !isId(value.p_account)) errors.account_id = "Conta inválida.";
+  if (value.p_counterparty && value.p_counterparty.length > 120) errors.counterparty = "Use até 120 caracteres.";
+  if (value.p_notes && value.p_notes.length > 2000) errors.notes = "Use até 2.000 caracteres.";
+  return { value, errors };
+}
+
+/** Prévia das parcelas para mostrar no formulário antes de salvar */
+export function installmentPreview(input = {}) {
+  const amount = parseMoney(input.amount);
+  const count = Number(input.count);
+  const first = clean(input.first_due ?? input.due_date);
+  if (amount == null || !validDate(first)) return [];
+  return splitInstallments(input.mode === "parcela" ? "parcela" : "total", amount, count)
+    .map((cents, i) => ({ number: i + 1, total: count, cents, due: monthDue(first, i) }));
+}
+export const installmentLabel = (e) => (e?.installment_group_id ? `Parcela ${e.installment_number}/${e.installment_total}` : "");
+
+/* ---------- Situação dos pagamentos ---------- */
+
+/** Dias entre duas datas ISO (b − a) */
+export function daysBetween(a, b) {
+  const t = (iso) => Date.UTC(...String(iso).slice(0, 10).split("-").map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
+  return Math.round((t(b) - t(a)) / 86400000);
+}
+const OPEN = ["aberto", "parcial", "vencido", "previsto"];
+export const isOpenEntry = (e) => OPEN.includes(e.status);
+
+/** Selo do próximo pagamento: atrasado (vermelho), vence em até 5 dias (amarelo) ou em dia (verde) */
+export function paymentBadge(entries, today = todayBR(), soonDays = 5) {
+  const open = entries.filter(isOpenEntry).sort((a, b) => (a.due_date < b.due_date ? -1 : 1));
+  if (!open.length) return null;
+  const late = open.filter((e) => e.due_date < today);
+  if (late.length) return { tone: "atrasado", label: "Atrasado", entry: late[0], days: daysBetween(late[0].due_date, today), lateCount: late.length };
+  const next = open[0];
+  const days = daysBetween(today, next.due_date);
+  return { tone: days <= soonDays ? "logo" : "em_dia", label: days === 0 ? "Vence hoje" : days <= soonDays ? `Vence em ${days} dia${days > 1 ? "s" : ""}` : "Em dia", entry: next, days };
+}
+
+/** Projeção mês a mês: o que já foi lançado + recorrências ainda não lançadas */
+export function projection(entries, contracts, { from = todayBR().slice(0, 7), months = 6 } = {}) {
+  const out = [];
+  for (let i = 0; i < months; i += 1) {
+    const month = monthDue(`${from}-01`, i).slice(0, 7);
+    const rows = entries.filter((e) => e.status !== "cancelado" && e.due_date.slice(0, 7) === month);
+    const sum = (dir) => rows.filter((e) => e.direction === dir).reduce((t, e) => t + Number(e.amount_cents), 0);
+    let income = sum("receita"); let expense = sum("despesa");
+    for (const c of contracts) {
+      if (!contractCovers(c, month) || entries.some((e) => e.contract_id === c.id && e.competence_date.slice(0, 7) === month)) continue;
+      if ((c.direction || "receita") === "receita") income += c.amount_cents; else expense += c.amount_cents;
+    }
+    out.push({ month, income, expense, result: income - expense });
+  }
+  return out;
+}
+
+/* ---------- Cobrança no WhatsApp ---------- */
+
+/** Só dígitos; com DDD vira 55 + número */
+export function whatsappDigits(input) {
+  const d = String(input || "").replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) return `55${d}`;
+  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) return d;
+  return d.length >= 10 && d.length <= 13 ? d : "";
+}
+export function chargeMessage({ name, cents, due }) {
+  return `Olá ${name}, tudo bem? Passando para lembrar do pagamento de ${formatMoney(cents)} com vencimento em ${shortDate(due)}.`;
+}
+export function whatsappLink(phone, text) {
+  const digits = whatsappDigits(phone);
+  return digits ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : "";
+}
+
+/* ---------- Exportar (CSV que abre direto no Excel) ---------- */
+
+const csvCell = (v) => {
+  const t = String(v ?? "");
+  // Evita que a planilha trate o texto como fórmula
+  const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  return /[;"\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+/** columns: [{ label, value: (row) => texto }] → texto CSV (ponto e vírgula, com BOM para acentos no Excel) */
+export function toCsv(rows, columns) {
+  const lines = [columns.map((c) => csvCell(c.label)).join(";"), ...rows.map((r) => columns.map((c) => csvCell(c.value(r))).join(";"))];
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
+export const centsForSheet = (cents) => (Number(cents) / 100).toFixed(2).replace(".", ",");

@@ -2,11 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=282cf0daa2";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=282cf0daa2";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=282cf0daa2";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract } from "./domain/finance.js?v=282cf0daa2";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=282cf0daa2";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=d6edbeaab5";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=d6edbeaab5";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=d6edbeaab5";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, todayBR, monthDue } from "./domain/finance.js?v=d6edbeaab5";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=d6edbeaab5";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=d6edbeaab5";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -317,6 +318,14 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
       return store.finEntries({ ...f, ...range });
     }),
     finEntry: guard((id) => store.finEntry(requireId(id))),
+    /** Lançamentos de um período (por vencimento): painéis, calendário, avisos e relatórios */
+    finRange: guard(({ from, to, ...rest } = {}) => {
+      if (!isDate(from) || !isDate(to) || from > to) throw new ApiError(422, "Período inválido.");
+      const f = validateEntryFilters(rest);
+      delete f.month; delete f.basis;
+      return store.finEntries({ ...f, from, to, basis: "vencimento" });
+    }),
+    finContracts: guard(() => store.finContracts()),
     finCreateEntry: guard(async (data, requestId, { categories = [] } = {}) => {
       const value = requireValid(validateEntry(data, { categories }));
       const rid = requireRequestId(requestId);
@@ -386,9 +395,51 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
       return { contracts, entries };
     }),
     finSaveContract: guard(async (id, data, { categories = [] } = {}) => {
-      const { client_id, ...value } = requireValid(validateContract(data, { editing: Boolean(id), categories }));
-      if (id) return store.finUpdateContract(requireId(id), value);
-      return store.finCreateContract({ client_id, ...value });
+      const { client_id, direction, ...value } = requireValid(validateContract(data, { editing: Boolean(id), categories }));
+      let saved;
+      if (id) {
+        saved = await store.finUpdateContract(requireId(id), value);
+        // Meses já lançados e ainda não pagos acompanham a mudança (valor, dia, pausa, fim)
+        await store.finRpc("fin_contract_apply", { p_contract: id });
+      } else {
+        saved = await store.finCreateContract({ client_id, direction, ...value });
+      }
+      // Lança automaticamente até o fim do mês que vem (não duplica)
+      await store.finRpc("fin_generate_until", { p_until: monthDue(`${todayBR().slice(0, 7)}-01`, 1) });
+      return saved;
+    }),
+    /** Lança as recorrências até o fim do mês que vem (só administrador; não duplica) */
+    finAutoGenerate: guard(() => store.finRpc("fin_generate_until", { p_until: monthDue(`${todayBR().slice(0, 7)}-01`, 1) })),
+    /* Parcelamentos */
+    finInstallments: guard(() => store.finInstallments()),
+    finCreateInstallments: guard(async (data, requestId, { categories = [] } = {}) => {
+      const value = requireValid(validateInstallments(data, { categories }));
+      const rid = requireRequestId(requestId);
+      try { return await store.finRpc("fin_create_installments", { ...value, p_request: rid }); }
+      catch (error) {
+        if (error?.code !== "23505") throw error;
+        const existing = await store.finInstallmentByRequest(rid).catch(() => null);
+        if (existing) return existing.id;
+        throw new ApiError(409, "Este parcelamento já foi enviado.");
+      }
+    }),
+    finInstallmentEntries: guard((groupId) => store.finEntries({ installment_group_id: requireId(groupId) })),
+    finInstallmentsEdit: guard(({ group, from, amount, description, category_id, due_day }) => {
+      const cents = amount == null || amount === "" ? null : parseMoney(amount);
+      if (amount != null && amount !== "" && (cents == null || cents <= 0)) throw new ApiError(422, "Valor inválido (ex.: 1.500,00).", { amount: "Valor inválido (ex.: 1.500,00)." });
+      const day = due_day == null || due_day === "" ? null : Number(due_day);
+      if (day != null && !(Number.isInteger(day) && day >= 1 && day <= 31)) throw new ApiError(422, "Dia de 1 a 31.", { due_day: "Dia de 1 a 31." });
+      return store.finRpc("fin_installments_edit", { p_group: requireId(group), p_from: Number(from) || 1, p_amount_cents: cents,
+        p_description: String(description || "").trim() || null, p_category: category_id || null, p_due_day: day });
+    }),
+    finInstallmentsSettle: guard(({ group, paid_on, account_id, method }) => {
+      if (!isDate(paid_on)) throw new ApiError(422, "Informe a data do pagamento.", { paid_on: "Informe a data do pagamento." });
+      return store.finRpc("fin_installments_settle", { p_group: requireId(group), p_paid_on: paid_on, p_account: requireId(account_id), p_method: method || null });
+    }),
+    finInstallmentsCancel: guard((group, reason) => {
+      const r = validateReason(reason);
+      if (r.error) throw new ApiError(422, r.error, { reason: r.error });
+      return store.finRpc("fin_installments_cancel", { p_group: requireId(group), p_reason: r.value });
     }),
     finGenerateMonthly: guard((month) => {
       if (!monthRange(month)) throw new ApiError(422, "Mês inválido.");
@@ -685,6 +736,46 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
     listNotifications: guard((limit) => store.listNotifications(limit)),
     markNotificationsRead: guard((ids = null) => store.markNotificationsRead(ids ? ids.filter(isUuid) : null)),
     listClients: guard(() => store.listClients()),
+    /* CRM: linha do tempo e arquivos do cliente */
+    clientNotes: guard((clientId) => store.clientNotes(requireId(clientId))),
+    addClientNote: guard((clientId, data = {}) => {
+      const body = String(data.body || "").trim();
+      if (!body) throw new ApiError(422, "Escreva a anotação.", { body: "Escreva a anotação." });
+      if (body.length > 4000) throw new ApiError(422, "Use até 4.000 caracteres.", { body: "Use até 4.000 caracteres." });
+      const kind = Object.hasOwn(NOTE_KINDS, data.kind) ? data.kind : "anotacao";
+      const value = { client_id: requireId(clientId), kind, body };
+      if (data.happened_at) {
+        const when = new Date(data.happened_at);
+        if (Number.isNaN(when.getTime())) throw new ApiError(422, "Data inválida.", { happened_at: "Data inválida." });
+        value.happened_at = when.toISOString();
+      }
+      return store.createClientNote(value);
+    }),
+    deleteClientNote: guard((id) => store.deleteClientNote(requireId(id))),
+    clientFiles: guard((clientId) => store.clientFiles(requireId(clientId))),
+    uploadClientFile: guard(async (clientId, file, kind = "outro", { onProgress } = {}) => {
+      if (!storage) throw new ApiError(500, "Envio de arquivos indisponível.");
+      const TYPES = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "text/plain": "txt", "application/msword": "doc", "application/vnd.ms-excel": "xls",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx" };
+      const ext = TYPES[file?.type];
+      if (!ext) throw new ApiError(422, "Envie PDF, imagem, Word, Excel ou texto.");
+      if (file.size > 20 * 1024 * 1024) throw new ApiError(422, "Arquivo acima de 20 MB.");
+      const id = requireId(clientId);
+      const path = `${id}/${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 8)}.${ext}`;
+      await storage.upload("client-files", path, file, { onProgress });
+      try {
+        return await store.createClientFile({ client_id: id, kind: Object.hasOwn(FILE_KINDS, kind) ? kind : "outro", name: String(file.name || "arquivo").slice(0, 160), path, size_bytes: file.size, mime: file.type });
+      } catch (error) {
+        await storage.remove("client-files", [path]).catch(() => {});
+        throw error;
+      }
+    }),
+    clientFileUrl: guard(async (path) => (await storage.sign("client-files", [path], 600))[path] || null),
+    deleteClientFile: guard(async (id) => {
+      const row = await store.deleteClientFile(requireId(id));
+      if (row?.path) await storage.remove("client-files", [row.path]).catch(() => {});
+      return row;
+    }),
     createClient: guard((data) => store.createClient(requireValid(validateClient(data)))),
     updateClient: guard((id, data) => store.updateClient(id, requireValid(validateClient(data)))),
     deleteClient: guard((id) => store.deleteClient(id)),

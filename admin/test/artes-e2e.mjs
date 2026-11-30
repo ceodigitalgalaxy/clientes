@@ -81,8 +81,8 @@ const cliente = await newPage("artes");
 
 await step("Painel: identidade para artes (logos, cores, unidades e campanhas) é salva", async () => {
   await login(admin, `${ORIGIN}/admin/`, "admdg-teste", "Senha-de-teste-123");
-  await admin.click('[data-route="clientes"]');
-  await admin.click(`[data-brand-client-id="${petshop.id}"]`);
+  await admin.goto(`${ORIGIN}/admin/#/cliente?id=${petshop.id}`);
+  await admin.click(`#client-page [data-brand-client-id="${petshop.id}"]`);
   await admin.waitForSelector("#brand-modal[open]");
   await admin.setInputFiles('#brand-modal [name="logo_emblema"]', PNG_FILE);
   await admin.setInputFiles('#brand-modal [name="logo_principal"]', PNG_FILE);
