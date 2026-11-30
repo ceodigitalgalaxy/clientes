@@ -1,15 +1,16 @@
 /* Seção Clientes: lista, cadastro, edição e exclusão (só sem conteúdos) */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=282cf0daa2";
-import { icon } from "../../../js/lib/icons.js?v=282cf0daa2";
-import { validateClient, slugify } from "../domain/rules.js?v=282cf0daa2";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=282cf0daa2";
-import { stateBlock, loadingCards, button } from "../ui/states.js?v=282cf0daa2";
-import { portalBlock } from "./access.js?v=282cf0daa2";
+import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
+import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
+import { validateClient, slugify } from "../domain/rules.js?v=d6edbeaab5";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
+import { stateBlock, loadingCards, button } from "../ui/states.js?v=d6edbeaab5";
+import { STAGES, SERVICES, formatPhone, formatDocument } from "../domain/crm.js?v=d6edbeaab5";
+import { moneyInput, parseMoney, todayBR } from "../domain/finance.js?v=d6edbeaab5";
 
 const initials = (name) => name.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 
-export function setupClients({ api, state, toast, confirm, onClientsChanged, navigate }) {
+export function setupClients({ api, state, toast, confirm, onClientsChanged, navigate, onRender = () => {} }) {
   const list = $("#clients-list");
   const count = $("#clients-count");
   const dialog = $("#client-modal");
@@ -54,65 +55,24 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
   });
   dialog.addEventListener("close", () => { if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; } });
 
-  /** Avatar do cartão: foto, se houver, ou as iniciais */
-  const avatar = (client) => client.logo_path
-    ? `<img class="avatar avatar--client avatar--photo" src="${esc(api.logoUrl(client.logo_path))}" alt="" loading="lazy">`
-    : `<span class="avatar avatar--client" aria-hidden="true">${esc(initials(client.name))}</span>`;
+  /* A lista (tabela e Kanban) fica na tela de Clientes (views/crm.js) */
+  const render = () => { count.textContent = ""; onRender("ok"); };
+  const renderLoading = () => onRender("loading");
+  const renderError = (message) => onRender("error", message);
 
-  function render() {
-    list.setAttribute("aria-busy", "false");
-    const { clients } = state;
-    count.textContent = clients.length ? `${clients.length} ${clients.length === 1 ? "cliente" : "clientes"}` : "";
-    if (!clients.length) {
-      list.innerHTML = stateBlock({
-        iconName: "users",
-        title: "Nenhum cliente cadastrado",
-        text: "Cadastre o primeiro cliente para começar a montar o calendário de conteúdos dele.",
-        actions: button("new-client", "Cadastrar cliente", { primary: true, iconName: "user" })
-      });
-      return;
-    }
-    list.innerHTML = clients.map((client) => `
-      <article class="client-card${client.active ? "" : " is-inactive"}" data-client-card="${esc(client.id)}">
-        <div class="client-card__head">
-          ${avatar(client)}
-          <div>
-            <h2 class="client-card__name">${esc(client.name)}</h2>
-            <span class="client-card__slug" title="Identificador">${esc(client.slug)}</span>
-          </div>
-        </div>
-        <div class="client-card__meta">
-          ${client.segment ? `<span>${esc(client.segment)}</span>` : ""}
-          ${client.contact_name || client.contact_email ? `<span>${esc([client.contact_name, client.contact_email].filter(Boolean).join(" · "))}</span>` : '<span class="field__optional">Sem contato cadastrado</span>'}
-          ${client.active ? "" : '<span><span class="pill-off">Inativo</span></span>'}
-        </div>
-        ${portalBlock(client)}
-        <div class="client-card__foot">
-          <span class="client-card__count">${client.contents_count} ${client.contents_count === 1 ? "conteúdo" : "conteúdos"}</span>
-          <div class="client-card__actions">
-            <button class="icon-btn" type="button" data-client-contents="${esc(client.id)}" aria-label="Ver conteúdos de ${esc(client.name)}" title="Ver conteúdos">${icon("calendar")}</button>
-            <button class="icon-btn" type="button" data-brand-client-id="${esc(client.id)}" aria-label="Identidade para artes de ${esc(client.name)}" title="Identidade para artes">${icon("sparkle")}</button>
-            <button class="icon-btn" type="button" data-edit-client="${esc(client.id)}" aria-label="Editar ${esc(client.name)}" title="Editar">${icon("edit")}</button>
-            ${client.contents_count === 0 ? `<button class="icon-btn icon-btn--danger" type="button" data-delete-client="${esc(client.id)}" aria-label="Excluir ${esc(client.name)}" title="Excluir">${icon("trash")}</button>` : ""}
-          </div>
-        </div>
-      </article>`).join("");
+  // Etapas e serviços no formulário
+  form.querySelector("[data-stage-select]").innerHTML = STAGES.map((st) => `<option value="${st.key}">${esc(st.label)}</option>`).join("");
+  const servicesBox = form.querySelector("[data-services-list]");
+  function fillServices(selected = []) {
+    const all = [...SERVICES, ...selected.filter((x) => !SERVICES.includes(x))];
+    servicesBox.innerHTML = all.map((name) => `<label class="check-chip"><input type="checkbox" name="services" value="${esc(name)}"${selected.includes(name) ? " checked" : ""}><span>${esc(name)}</span></label>`).join("");
   }
+  let contract = null;     // mensalidade atual do cliente (financeiro)
+  const moneyBox = form.querySelector("[data-client-money]");
 
-  function renderLoading() {
-    list.setAttribute("aria-busy", "true");
-    count.textContent = "";
-    list.innerHTML = loadingCards();
-  }
-
-  function renderError(message) {
-    list.setAttribute("aria-busy", "false");
-    count.textContent = "";
-    list.innerHTML = stateBlock({ iconName: "message", tone: "error", title: "Não foi possível carregar os clientes", text: message, actions: button("reload-clients", "Tentar de novo", { iconName: "refresh" }) });
-  }
-
-  function open(client = null) {
+  function open(client = null, { contract: current = null, stage = null } = {}) {
     editing = client;
+    contract = current;
     slugTouched = Boolean(client);
     form.reset();
     showFieldErrors(form, {});
@@ -122,11 +82,20 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
     logoRemoved = false;
     showLogo(client?.logo_path ? api.logoUrl(client.logo_path) : null);
     if (client) {
-      ["name", "slug", "segment", "contact_name", "contact_email", "notes"].forEach((name) => { form.elements[name].value = client[name] || ""; });
-      form.elements.active.checked = client.active;
+      ["name", "slug", "segment", "contact_name", "contact_email", "notes", "city", "start_date"].forEach((name) => { form.elements[name].value = client[name] || ""; });
+      form.elements.stage.value = client.stage || (client.active ? "ativo" : "encerrado");
+      form.elements.whatsapp.value = client.whatsapp ? formatPhone(client.whatsapp) : "";
+      form.elements.instagram.value = client.instagram ? `@${client.instagram}` : "";
+      form.elements.document.value = client.document ? formatDocument(client.document) : "";
+      form.elements.tags.value = (client.tags || []).join(", ");
     } else {
-      form.elements.active.checked = true;
+      form.elements.stage.value = stage || "ativo";
     }
+    fillServices(client?.services || []);
+    moneyBox.hidden = !state.can.finmanage;
+    form.elements.monthly_value.value = contract ? moneyInput(contract.amount_cents) : "";
+    form.elements.due_day.value = contract ? String(contract.due_day) : "";
+    form.elements.payment_method.value = contract?.method || "pix";
     dialog.showModal();
     form.elements.name.focus();
   }
@@ -138,8 +107,16 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
     delete data.logo;
-    data.active = form.elements.active.checked;
+    data.services = new FormData(form).getAll("services");
+    const money = { value: data.monthly_value, day: data.due_day, method: data.payment_method };
+    delete data.monthly_value; delete data.due_day; delete data.payment_method;
     const { errors } = validateClient(data);
+    // Mensalidade: valor e dia andam juntos
+    if (state.can.finmanage && (money.value || money.day)) {
+      const cents = parseMoney(money.value);
+      if (cents == null || cents <= 0) errors.monthly_value = "Informe o valor (ex.: 1.500,00).";
+      if (!/^\d{1,2}$/.test(String(money.day || "")) || Number(money.day) < 1 || Number(money.day) > 31) errors.due_day = "Dia de 1 a 31.";
+    }
     if (Object.keys(errors).length) { showFieldErrors(form, errors); return; }
     saving = true;
     setBusy(submit, true);
@@ -153,9 +130,13 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
       } catch (error) {
         logoError = error;
       }
+      // Mensalidade (cobranças recorrentes em Entradas)
+      let moneyError = null;
+      try { await saveMonthly(saved, money); } catch (error) { moneyError = error; }
       closeDialog(dialog);
       toast(editing ? "Cliente atualizado" : "Cliente cadastrado");
       if (logoError) toast(`A foto não foi salva: ${logoError.message}`, "error");
+      if (moneyError) toast(`A mensalidade não foi salva: ${moneyError.message}`, "error");
       await onClientsChanged();
     } catch (error) {
       showFieldErrors(form, error.fields || {}, error.message);
@@ -165,11 +146,27 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
     }
   });
 
-  on(document, "click", '[data-action="new-client"]', () => open());
-  on(list, "click", "[data-edit-client]", (event, btn) => open(state.clients.find((c) => c.id === btn.dataset.editClient)));
-  on(list, "click", "[data-client-contents]", (event, btn) => navigate("conteudos", { client_id: btn.dataset.clientContents }));
-  on(list, "click", '[data-action="reload-clients"]', () => onClientsChanged());
-  on(list, "click", "[data-delete-client]", async (event, btn) => {
+  /** Cria ou atualiza a mensalidade do cliente; o banco lança os meses sozinho */
+  async function saveMonthly(client, money) {
+    if (!state.can.finmanage) return;
+    const cents = parseMoney(money.value);
+    if (!money.value && !money.day) return;
+    if (contract && contract.amount_cents === cents && contract.due_day === Number(money.day) && (contract.method || "pix") === money.method) return;
+    const categories = await api.finCategories();
+    const category = contract?.category_id || categories.find((c) => c.direction === "receita" && c.active && /mensalidade/i.test(c.name))?.id
+      || categories.find((c) => c.direction === "receita" && c.active)?.id;
+    const start = contract ? contract.start_month.slice(0, 7) : (client.start_date && client.start_date.slice(0, 7) > todayBR().slice(0, 7) ? client.start_date.slice(0, 7) : todayBR().slice(0, 7));
+    await api.finSaveContract(contract?.id || null, {
+      direction: "receita", client_id: client.id, description: contract?.description || "Mensalidade", amount: money.value, due_day: money.day,
+      start_month: start, end_month: contract?.end_month ? contract.end_month.slice(0, 7) : "", category_id: category, account_id: contract?.account_id || "",
+      method: money.method, notes: contract?.notes || "", paused: contract?.paused || false
+    }, { categories });
+  }
+
+  on(document, "click", '[data-action="new-client"]', (event, btn) => open(null, { stage: btn.dataset.stage || null }));
+  on(document, "click", "[data-client-contents]", (event, btn) => navigate("conteudos", { client_id: btn.dataset.clientContents }));
+  on(document, "click", '[data-action="reload-clients"]', () => onClientsChanged());
+  on(document, "click", "[data-delete-client]", async (event, btn) => {
     const client = state.clients.find((c) => c.id === btn.dataset.deleteClient);
     if (!client) return;
     const ok = await confirm({ title: `Excluir ${client.name}?`, text: "O cadastro do cliente será apagado. Esta ação não pode ser desfeita." });
@@ -177,6 +174,7 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
     try {
       await api.deleteClient(client.id);
       toast("Cliente excluído");
+      navigate("clientes");
       await onClientsChanged();
     } catch (error) {
       toast(error.message, "error");

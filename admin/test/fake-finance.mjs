@@ -9,9 +9,18 @@ import { randomUUID } from "node:crypto";
 import { todayBR, monthRange } from "../../site/admin/js/domain/finance.js";
 
 const ENTRY_COLS = ["direction", "description", "amount_cents", "category_id", "account_id", "client_id", "revenue_kind", "counterparty",
-  "competence_date", "due_date", "confirmed", "invoice_number", "notes", "request_id", "contract_id"];
+  "competence_date", "due_date", "confirmed", "invoice_number", "notes", "request_id", "contract_id", "method"];
 const ENTRY_UPDATE = ["description", "amount_cents", "category_id", "account_id", "client_id", "revenue_kind", "counterparty",
-  "competence_date", "due_date", "confirmed", "invoice_number", "notes", "cancelled_at", "cancel_reason", "version"];
+  "competence_date", "due_date", "confirmed", "invoice_number", "notes", "cancelled_at", "cancel_reason", "version", "method"];
+const METHODS = ["pix", "boleto", "transferencia", "cartao", "dinheiro", "outro"];
+const pad2 = (n) => String(n).padStart(2, "0");
+/** Como private.fin_month_due: mesmo dia da 1ª parcela, N meses depois (31 → último dia) */
+export function monthDue(first, offset) {
+  const [y, m, d] = first.split("-").map(Number);
+  const base = new Date(Date.UTC(y, m - 1 + offset, 1));
+  const last = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${base.getUTCFullYear()}-${pad2(base.getUTCMonth() + 1)}-${pad2(Math.min(d, last))}`;
+}
 
 export function createFakeFinance({ h }) {
   const { isAdmin, active, memberName, json, raise, rlsDenied, eq } = h;
@@ -30,6 +39,7 @@ export function createFakeFinance({ h }) {
   ].map((c) => ({ id: randomUUID(), active: true, counts_as_revenue: c.name !== "Reembolso recebido", ...c }));
   const goals = [];
   const contracts = [];
+  const groups = [];
   const entries = [];
   const settlements = [];
   const audit = [];
@@ -85,6 +95,7 @@ export function createFakeFinance({ h }) {
     if (!validDate(next.due_date) || !validDate(next.competence_date)) return checkErr();
     if ((next.revenue_kind || next.client_id) && next.direction !== "receita") return checkErr();
     if ((next.cancelled_at == null) !== (next.cancel_reason == null)) return checkErr();
+    if (next.method != null && !METHODS.includes(next.method)) return checkErr();
     if (prev) {
       if (prev.cancelled_at) return raise("lancamento_cancelado");
       if (next.version !== prev.version) return raise("versao_desatualizada");
@@ -93,7 +104,7 @@ export function createFakeFinance({ h }) {
     if (next.contract_id) {
       const k = contracts.find((c) => c.id === next.contract_id);
       if (!k) return raise("mensalidade_nao_encontrada");
-      if (next.direction !== "receita" || next.client_id !== k.client_id) return raise("mensalidade_de_outro_cliente");
+      if (next.direction !== k.direction || (next.client_id || null) !== (k.client_id || null)) return raise("mensalidade_de_outro_cliente");
       if (!prev && entries.some((e) => e.contract_id === next.contract_id && e.competence_date === next.competence_date)) return conflict();
     }
     const cat = categories.find((c) => c.id === next.category_id);
@@ -156,12 +167,13 @@ export function createFakeFinance({ h }) {
 
 
   /* Mensalidades: como fin_contracts e public.fin_generate_monthly */
-  const CONTRACT_COLS = ["client_id", "description", "amount_cents", "due_day", "start_month", "end_month", "category_id", "account_id", "method", "notes", "paused"];
+  const CONTRACT_COLS = ["client_id", "description", "amount_cents", "due_day", "start_month", "end_month", "category_id", "account_id", "method", "notes", "paused", "direction", "counterparty"];
   function guardContract(k) {
+    if (!["receita", "despesa"].includes(k.direction) || (k.direction === "receita") !== Boolean(k.client_id)) return checkErr();
     if (!Number.isSafeInteger(k.amount_cents) || k.amount_cents < 1) return checkErr();
     if (!Number.isInteger(k.due_day) || k.due_day < 1 || k.due_day > 31) return checkErr();
     if (!/^\d{4}-\d{2}-01$/.test(k.start_month) || (k.end_month && (!/^\d{4}-\d{2}-01$/.test(k.end_month) || k.end_month < k.start_month))) return checkErr();
-    if (categories.find((c) => c.id === k.category_id)?.direction !== "receita") return raise("categoria_de_outro_tipo");
+    if (categories.find((c) => c.id === k.category_id)?.direction !== k.direction) return raise("categoria_de_outro_tipo");
     return null;
   }
   function generateMonthly(body, user) {
@@ -174,14 +186,137 @@ export function createFakeFinance({ h }) {
     for (const k of contracts) {
       if (k.paused || k.start_month > range.from || (k.end_month && k.end_month < range.from)) continue;
       if (entries.some((e) => e.contract_id === k.id && e.competence_date === range.from)) continue;
-      const e = { id: randomUUID(), direction: "receita", description: k.description, amount_cents: k.amount_cents, category_id: k.category_id, account_id: k.account_id || null,
-        client_id: k.client_id, revenue_kind: "recorrente", counterparty: null, competence_date: range.from, due_date: `${month}-${String(Math.min(k.due_day, last)).padStart(2, "0")}`,
+      const e = { id: randomUUID(), direction: k.direction, description: k.description, amount_cents: k.amount_cents, category_id: k.category_id, account_id: k.account_id || null,
+        client_id: k.client_id || null, revenue_kind: k.direction === "receita" ? "recorrente" : null, counterparty: k.counterparty || null, competence_date: range.from,
+        due_date: `${month}-${String(Math.min(k.due_day, last)).padStart(2, "0")}`, method: k.method || null, installment_group_id: null, installment_number: null, installment_total: null,
         confirmed: true, invoice_number: null, notes: null, cancelled_at: null, cancelled_by: null, cancel_reason: null, request_id: randomUUID(), contract_id: k.id,
         version: 1, created_by: user.id, created_at: now(), updated_at: now() };
       entries.push(e); log("fin_entries", e.id, "criou", user, null, { ...e }); n += 1;
     }
     return n;
   }
+
+  /** Como public.fin_generate_until: do mês atual até p_until (no máximo 3 meses à frente) */
+  function generateUntil(body, user) {
+    if (!manages(user)) return raise("sem_permissao");
+    const today = todayBR();
+    let month = today.slice(0, 7);
+    const cap = monthDue(`${month}-01`, 3).slice(0, 7);
+    const until = String(body?.p_until || "").slice(0, 7);
+    const end = until < cap ? until : cap;
+    let n = 0;
+    while (month <= end) { n += generateMonthly({ p_month: `${month}-01` }, user); month = monthDue(`${month}-01`, 1).slice(0, 7); }
+    return n;
+  }
+  const openUnpaid = (e) => !e.cancelled_at && settledSum(e.id) === 0;
+  function touch(e, user, changes, action = "alterou") {
+    const before = { ...e };
+    Object.assign(e, changes, { version: e.version + 1, updated_at: now() });
+    log("fin_entries", e.id, action, user, before, { ...e });
+  }
+  /** Como public.fin_contract_apply */
+  function contractApply(body, user) {
+    if (!manages(user)) return raise("sem_permissao");
+    const k = contracts.find((c) => c.id === body?.p_contract);
+    if (!k) return raise("mensalidade_nao_encontrada");
+    const today = todayBR();
+    let n = 0;
+    for (const e of entries.filter((x) => x.contract_id === k.id && openUnpaid(x) && x.due_date >= today)) {
+      if (k.paused || (k.end_month && e.competence_date > k.end_month) || e.competence_date < k.start_month) {
+        touch(e, user, { cancelled_at: now(), cancelled_by: user.id, cancel_reason: k.paused ? "Recorrência pausada" : "Recorrência encerrada" }, "cancelou"); n += 1;
+      }
+    }
+    for (const e of entries.filter((x) => x.contract_id === k.id && openUnpaid(x) && x.due_date >= today)) {
+      const last = Number(monthRange(e.competence_date.slice(0, 7)).to.slice(8, 10));
+      touch(e, user, { amount_cents: k.amount_cents, description: k.description, category_id: k.category_id, account_id: k.account_id || null, method: k.method || null,
+        counterparty: k.counterparty || null, due_date: `${e.competence_date.slice(0, 8)}${pad2(Math.min(k.due_day, last))}` }); n += 1;
+    }
+    return n;
+  }
+  /** Como public.fin_create_installments */
+  function createInstallments(b, user) {
+    if (!manages(user)) return raise("sem_permissao");
+    const count = Number(b.p_count);
+    if (!Number.isInteger(count) || count < 2 || count > 120) return raise("parcelas_invalidas");
+    const amount = Number(b.p_amount_cents);
+    if (!["total", "parcela"].includes(b.p_mode) || !Number.isSafeInteger(amount) || amount < 1 || (b.p_mode === "total" && amount < count)) return raise("valor_invalido");
+    if (!b.p_request) return raise("pedido_sem_id");
+    if (groups.some((g) => g.request_id === b.p_request)) return conflict();
+    const total = b.p_mode === "total" ? amount : amount * count;
+    const base = b.p_mode === "total" ? Math.floor(amount / count) : amount;
+    const last = b.p_mode === "total" ? amount - base * (count - 1) : amount;
+    if (total > 100000000000) return raise("valor_invalido");
+    const cat = categories.find((c) => c.id === b.p_category);
+    if (!cat || cat.direction !== b.p_direction) return raise("categoria_de_outro_tipo");
+    if (b.p_client && b.p_direction !== "receita") return checkErr();
+    if (!validDate(b.p_first_due)) return checkErr();
+    const g = { id: randomUUID(), direction: b.p_direction, description: String(b.p_description || "").trim(), total_cents: total, installments_count: count, first_due_date: b.p_first_due,
+      category_id: b.p_category, client_id: b.p_client || null, counterparty: (b.p_counterparty || "").trim() || null, request_id: b.p_request, created_by: user.id, created_at: now() };
+    if (!g.description) return checkErr();
+    const rows = [];
+    for (let i = 1; i <= count; i += 1) {
+      const due = monthDue(b.p_first_due, i - 1);
+      const e = { id: randomUUID(), direction: g.direction, description: g.description, amount_cents: i === count ? last : base, category_id: g.category_id, account_id: b.p_account || null,
+        client_id: g.client_id, revenue_kind: g.direction === "receita" ? "avulsa" : null, counterparty: g.counterparty, competence_date: `${due.slice(0, 7)}-01`, due_date: due,
+        confirmed: true, invoice_number: null, notes: (b.p_notes || "").trim() || null, cancelled_at: null, cancelled_by: null, cancel_reason: null, request_id: randomUUID(),
+        contract_id: null, method: b.p_method || null, installment_group_id: g.id, installment_number: i, installment_total: count, version: 1, created_by: user.id, created_at: now(), updated_at: now() };
+      const problem = guardEntry(e, null, user);
+      if (problem) return problem;
+      rows.push(e);
+    }
+    groups.push(g); log("fin_installment_groups", g.id, "criou", user, null, { ...g });
+    for (const e of rows) { entries.push(e); log("fin_entries", e.id, "criou", user, null, { ...e }); }
+    return g.id;
+  }
+  function installmentsEdit(b, user) {
+    if (!manages(user)) return raise("sem_permissao");
+    if (b.p_amount_cents != null && (!Number.isSafeInteger(b.p_amount_cents) || b.p_amount_cents < 1)) return raise("valor_invalido");
+    if (b.p_due_day != null && (b.p_due_day < 1 || b.p_due_day > 31)) return raise("dia_invalido");
+    if (b.p_category && categories.find((c) => c.id === b.p_category)?.direction !== groups.find((g) => g.id === b.p_group)?.direction) return raise("categoria_de_outro_tipo");
+    let n = 0;
+    for (const e of entries.filter((x) => x.installment_group_id === b.p_group && x.installment_number >= Number(b.p_from) && openUnpaid(x))) {
+      const last = Number(monthRange(e.due_date.slice(0, 7)).to.slice(8, 10));
+      touch(e, user, { amount_cents: b.p_amount_cents ?? e.amount_cents, description: (b.p_description || "").trim() || e.description, category_id: b.p_category || e.category_id,
+        due_date: b.p_due_day ? `${e.due_date.slice(0, 8)}${pad2(Math.min(b.p_due_day, last))}` : e.due_date }); n += 1;
+    }
+    return n;
+  }
+  function installmentsSettle(b, user) {
+    if (!manages(user)) return raise("sem_permissao");
+    if (!accounts.find((a) => a.id === b.p_account)?.active) return raise("conta_inativa");
+    if (!validDate(b.p_paid_on)) return checkErr();
+    let n = 0;
+    for (const e of entries.filter((x) => x.installment_group_id === b.p_group && !x.cancelled_at).sort((x, y) => x.installment_number - y.installment_number)) {
+      const open = e.amount_cents - settledSum(e.id);
+      if (open <= 0) continue;
+      const st = { id: randomUUID(), entry_id: e.id, account_id: b.p_account, amount_cents: open, paid_on: b.p_paid_on, method: b.p_method || null, notes: "Quitação antecipada",
+        voided_at: null, voided_by: null, void_reason: null, request_id: randomUUID(), created_by: user.id, created_at: now() };
+      settlements.push(st); log("fin_settlements", st.id, "criou", user, null, { ...st }); n += 1;
+    }
+    return n;
+  }
+  function installmentsCancel(b, user) {
+    if (!manages(user)) return raise("sem_permissao");
+    const reason = String(b.p_reason || "").trim();
+    if (!reason || reason.length > 500) return raise("motivo_obrigatorio");
+    let n = 0;
+    for (const e of entries.filter((x) => x.installment_group_id === b.p_group && openUnpaid(x))) {
+      touch(e, user, { cancelled_at: now(), cancelled_by: user.id, cancel_reason: reason }, "cancelou"); n += 1;
+    }
+    return n;
+  }
+  /** Como a visão fin_installment_summary */
+  function summary(g) {
+    const rows = entries.filter((e) => e.installment_group_id === g.id).map(view);
+    const pending = rows.filter((v) => !["quitado", "cancelado"].includes(v.status)).map((v) => v.due_date).sort();
+    return { id: g.id, direction: g.direction, description: g.description, total_cents: g.total_cents, installments_count: g.installments_count, first_due_date: g.first_due_date,
+      category_id: g.category_id, client_id: g.client_id, counterparty: g.counterparty, created_at: g.created_at,
+      paid_count: rows.filter((v) => v.status === "quitado").length, cancelled_count: rows.filter((v) => v.status === "cancelado").length,
+      settled_cents: rows.reduce((t, v) => t + v.settled_cents, 0), remaining_cents: rows.filter((v) => v.status !== "cancelado").reduce((t, v) => t + v.open_cents, 0),
+      next_due_date: pending[0] || null, overdue_count: rows.filter((v) => v.status === "vencido").length };
+  }
+  const rpcs = { fin_generate_until: generateUntil, fin_contract_apply: contractApply, fin_create_installments: createInstallments,
+    fin_installments_edit: installmentsEdit, fin_installments_settle: installmentsSettle, fin_installments_cancel: installmentsCancel };
 
   function route(method, table, params, body, user) {
     const canSee = sees(user);
@@ -252,7 +387,7 @@ export function createFakeFinance({ h }) {
         if (!manages(user)) return rlsDenied();
         if (!body.request_id) return checkErr();
         if (entries.some((e) => e.request_id === body.request_id)) return conflict();
-        const e = { id: randomUUID(), contract_id: null, account_id: null, client_id: null, revenue_kind: null, counterparty: null, confirmed: true, invoice_number: null, notes: null, ...body,
+        const e = { id: randomUUID(), contract_id: null, method: null, installment_group_id: null, installment_number: null, installment_total: null, account_id: null, client_id: null, revenue_kind: null, counterparty: null, confirmed: true, invoice_number: null, notes: null, ...body,
           cancelled_at: null, cancelled_by: null, cancel_reason: null, version: 1, created_by: user.id, created_at: now(), updated_at: now() };
         const problem = guardEntry(e, null, user);
         if (problem) return problem;
@@ -339,14 +474,14 @@ export function createFakeFinance({ h }) {
       if (method === "POST") {
         if (extra(body, CONTRACT_COLS)) return denied(table);
         if (!manages(user)) return rlsDenied();
-        const k = { id: randomUUID(), description: "Mensalidade", end_month: null, account_id: null, method: null, notes: null, paused: false, ...body, created_by: user.id, created_at: now(), updated_at: now() };
+        const k = { id: randomUUID(), direction: "receita", client_id: null, counterparty: null, description: "Mensalidade", end_month: null, account_id: null, method: null, notes: null, paused: false, ...body, created_by: user.id, created_at: now(), updated_at: now() };
         const problem = guardContract(k);
         if (problem) return problem;
         contracts.push(k); log(table, k.id, "criou", user, null, { ...k });
         return [{ ...k }];
       }
       if (method === "PATCH") {
-        if (extra(body, CONTRACT_COLS.filter((c) => c !== "client_id"))) return denied(table);
+        if (extra(body, CONTRACT_COLS.filter((c) => c !== "client_id" && c !== "direction"))) return denied(table);
         if (!manages(user)) return [];
         const k = contracts.find((x) => matches(x, params));
         if (!k) return [];
@@ -357,6 +492,11 @@ export function createFakeFinance({ h }) {
         return [{ ...k }];
       }
     }
+    if (table === "fin_installment_groups") {
+      if (method === "GET") return list(groups);
+      return denied(table);
+    }
+    if (table === "fin_installment_summary" && method === "GET") return list(groups.map(summary)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
     if (table === "fin_audit") {
       if (method === "GET") return list(audit).sort((a, b) => b.id - a.id);
       return denied(table);
@@ -364,6 +504,7 @@ export function createFakeFinance({ h }) {
     return json(405, { message: "Method not allowed" });
   }
 
-  return { route, tables: ["fin_settings", "fin_accounts", "fin_account_balances", "fin_categories", "fin_entries", "fin_entries_view", "fin_settlements", "fin_audit", "fin_goals", "fin_goal_progress", "fin_year_revenue", "fin_contracts"],
-    generateMonthly, entries, settlements, accounts, categories, audit, settings, goals, contracts };
+  return { route, tables: ["fin_settings", "fin_accounts", "fin_account_balances", "fin_categories", "fin_entries", "fin_entries_view", "fin_settlements", "fin_audit", "fin_goals", "fin_goal_progress", "fin_year_revenue", "fin_contracts",
+    "fin_installment_groups", "fin_installment_summary"],
+    generateMonthly, rpcs, groups, entries, settlements, accounts, categories, audit, settings, goals, contracts };
 }

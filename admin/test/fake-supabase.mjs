@@ -95,6 +95,8 @@ export function createFakeSupabase({ store, publishableKey }) {
   /** Funções do portal: o cliente vem da sessão, nunca de um parâmetro */
   /* ---- Avisos no celular: as mesmas regras da migração 20261118120000_avisos_no_celular.sql ---- */
   const pushSubs = [];               // push_subscriptions
+  const clientNotes = [];           // client_notes (linha do tempo)
+  const clientFiles = [];           // client_files (contrato, propostas)
   const pushHookSecret = randomBytes(32).toString("hex");   // no banco de verdade fica no Vault
   let pushVapid = null;              // { private, public } (Vault)
   /** Código do gancho de UM aviso (como no banco: HMAC do id com o segredo; o segredo nunca sai) */
@@ -132,6 +134,7 @@ export function createFakeSupabase({ store, publishableKey }) {
 
   async function rpc(name, body, user) {
     if (name === "fin_generate_monthly") return finance.generateMonthly(body, user);
+    if (finance.rpcs[name]) return finance.rpcs[name](body || {}, user);
     if (name === "edit_deliver" || name === "edit_review") {
       if (!active(user)) return raise("sem_permissao");
       const out = tasks.rpc(name, body || {}, user);
@@ -261,6 +264,39 @@ export function createFakeSupabase({ store, publishableKey }) {
         const kit = { ...body, updated_at: new Date().toISOString() };
         brandKits.set(body.client_id, kit);
         return [kit];
+      }
+    }
+    if (table === "client_notes") {
+      if (method === "GET") return clientNotes.filter((n) => sees(user, n.client_id) && (!eq(params, "client_id") || n.client_id === eq(params, "client_id")))
+        .sort((a, b) => (a.happened_at < b.happened_at ? 1 : -1));
+      if (method === "POST") {
+        if (Object.keys(body).some((k) => !["client_id", "kind", "body", "happened_at"].includes(k))) return { error: json(403, { code: "42501", message: "permission denied for table client_notes" }) };
+        if (!sees(user, body.client_id)) return rlsDenied();
+        const text = String(body.body || "").trim();
+        if (!text || text.length > 4000 || (body.kind && !["anotacao", "reuniao", "ligacao", "whatsapp", "email"].includes(body.kind))) return { error: json(400, { code: "23514", message: "check constraint" }) };
+        const n = { id: randomUUID(), kind: "anotacao", happened_at: new Date().toISOString(), ...body, body: body.body, author_id: user.id, author_name: memberName(user), created_at: new Date().toISOString() };
+        clientNotes.push(n);
+        return [n];
+      }
+      if (method === "DELETE") {
+        const i = clientNotes.findIndex((n) => n.id === id && (n.author_id === user.id || isAdmin(user)) && sees(user, n.client_id));
+        return i >= 0 ? clientNotes.splice(i, 1) : [];
+      }
+    }
+    if (table === "client_files") {
+      if (method === "GET") return clientFiles.filter((f) => sees(user, f.client_id) && (!eq(params, "client_id") || f.client_id === eq(params, "client_id")))
+        .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      if (method === "POST") {
+        if (Object.keys(body).some((k) => !["client_id", "kind", "name", "path", "size_bytes", "mime"].includes(k))) return { error: json(403, { code: "42501", message: "permission denied for table client_files" }) };
+        if (!editsClient(user, body.client_id)) return rlsDenied();
+        if (String(body.path).split("/")[0] !== body.client_id) return { error: json(400, { code: "23514", message: "check constraint" }) };
+        const f = { id: randomUUID(), kind: "outro", ...body, uploaded_by: user.id, created_at: new Date().toISOString() };
+        clientFiles.push(f);
+        return [f];
+      }
+      if (method === "DELETE") {
+        const i = clientFiles.findIndex((f) => f.id === id && editsClient(user, f.client_id));
+        return i >= 0 ? clientFiles.splice(i, 1) : [];
       }
     }
     if (table === "clients") {
@@ -438,7 +474,9 @@ export function createFakeSupabase({ store, publishableKey }) {
   const BUCKETS = {
     "client-logos": { public: true, max: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
     "ad-media": { public: false, max: 50 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"] },
-    "content-media": { public: false, max: 50 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime", "application/pdf"] }
+    "content-media": { public: false, max: 50 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime", "application/pdf"] },
+    "client-files": { public: false, max: 20 * 1024 * 1024, types: ["application/pdf", "image/png", "image/jpeg", "image/webp", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/msword", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/plain"] }
   };
   const serve = (key) => {
     const file = files.get(key);
@@ -472,7 +510,7 @@ export function createFakeSupabase({ store, publishableKey }) {
       const { paths = [] } = JSON.parse(body || "{}");
       return json(200, paths.map((path) => {
         const key = `${bucket}/${path}`;
-        const allowed = user.member || (bucket === "content-media" && store.canReadMedia(user.id, path)) || (bucket === "ad-media" && store.canReadAdMedia(user.id, path));
+        const allowed = bucket === "client-files" ? sees(user, path.split("/")[0]) : user.member || (bucket === "content-media" && store.canReadMedia(user.id, path)) || (bucket === "ad-media" && store.canReadAdMedia(user.id, path));
         if (!allowed || !files.has(key)) return { path, signedURL: null, error: "Either the object does not exist or you do not have access to it" };
         const token = randomBytes(12).toString("hex");
         signTokens.set(token, key);
@@ -482,6 +520,7 @@ export function createFakeSupabase({ store, publishableKey }) {
     const bucket = BUCKETS[rest[0]];
     if (!bucket) return json(404, { message: "Bucket not found" });
     if (!user.member) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
+    if (rest[0] === "client-files" && !editsClient(user, rest[1])) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
     if (method === "POST") {
       const key = rest.join("/");
       const type = headers["content-type"] || "";

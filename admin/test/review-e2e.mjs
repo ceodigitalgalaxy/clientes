@@ -135,17 +135,18 @@ await step("Entrar no painel e no portal", async () => {
 });
 
 await step("Foto do cliente: escolher, salvar e aparecer no cartão", async () => {
-  await admin.click('[data-route="clientes"]');
-  await admin.click('.client-card:has-text("Padaria Central") [data-edit-client]');
+  await admin.click('.admin-nav [data-route="clientes"]');
+  await admin.click('.crm-name:has-text("Padaria Central")');
+  await admin.click("#client-page [data-crm-edit]");
   await admin.waitForSelector("#client-modal[open]");
   await admin.setInputFiles('#client-modal [name="logo"]', { name: "logo.png", mimeType: "image/png", buffer: FIX("arte2.png") });
   await admin.waitForSelector("#client-modal [data-logo-preview] img");
   await shot(admin, "r01-foto-cliente");
   await admin.click("#client-modal [type=submit]");
-  await admin.waitForSelector('.client-card:has-text("Padaria Central") img.avatar--photo');
-  const src = await admin.getAttribute('.client-card:has-text("Padaria Central") img.avatar--photo', "src");
+  await admin.waitForSelector('.crm-head img.avatar--photo');
+  const src = await admin.getAttribute('.crm-head img.avatar--photo', "src");
   assert.match(src, /\/storage\/v1\/object\/public\/client-logos\/[0-9a-f-]{36}\/[a-z0-9-]+\.(webp|png)$/);
-  await admin.waitForFunction(() => document.querySelector(".client-card img.avatar--photo")?.naturalWidth > 0);
+  await admin.waitForFunction(() => document.querySelector(".crm-head img.avatar--photo")?.naturalWidth > 0);
   const saved = (await store.listClients()).find((c) => c.id === padaria.id);
   const file = fake.files.get(`client-logos/${saved.logo_path}`);
   assert.ok(file && file.body.length < FIX("arte2.png").length * 4, "foto guardada (reduzida no navegador)");
@@ -333,11 +334,12 @@ await step("Celular: carrossel cabe na tela e passa com as setas", async () => {
 await step("Tirar a foto do cliente", async () => {
   await admin.click('#content-drawer [data-action="close-drawer"]');
   await admin.waitForSelector("#content-drawer:not([open])", { state: "attached" });
-  await admin.click('[data-route="clientes"]');
-  await admin.click('.client-card:has-text("Padaria Central") [data-edit-client]');
+  await admin.click('.admin-nav [data-route="clientes"]');
+  await admin.click('.crm-name:has-text("Padaria Central")');
+  await admin.click("#client-page [data-crm-edit]");
   await admin.click("#client-modal [data-logo-remove]");
   await admin.click("#client-modal [type=submit]");
-  await admin.waitForFunction(() => !document.querySelector(".client-card img.avatar--photo"));
+  await admin.waitForFunction(() => document.querySelector(".crm-head .avatar") && !document.querySelector(".crm-head img.avatar--photo"));
   assert.equal([...fake.files.keys()].filter((k) => k.startsWith("client-logos/")).length, 0, "arquivo da foto apagado");
 });
 

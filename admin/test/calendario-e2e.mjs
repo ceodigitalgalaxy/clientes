@@ -283,16 +283,14 @@ await step("Prazos das cores: o administrador ajusta e vale na hora", async () =
 /* ============================== Celular ============================== */
 page = await newPage({ ...devices["iPhone 13"] }, "celular");
 
-await step("Celular: menu embaixo com 'Mais', topo enxuto e botão flutuante", async () => {
+await step("Celular: menu em gaveta (☰), topo enxuto e botão flutuante", async () => {
   await page.goto(`${ORIGIN}/admin/#/conteudos`);
   await signIn();
   if (!(await page.locator(".acal--month").count())) await page.click('[data-cal-mode="mes"]');
   await page.waitForSelector(".acal--month");
-  const nav = await page.$eval(".admin-nav", (n) => { const r = n.getBoundingClientRect(); return { bottom: Math.round(innerHeight - r.bottom), pos: getComputedStyle(n).position }; });
-  assert.equal(nav.pos, "fixed");
-  assert.ok(nav.bottom <= 1, "menu colado embaixo");
-  const visible = await page.$$eval(".admin-nav .admin-nav__link", (l) => l.filter((a) => a.offsetParent !== null).map((a) => a.textContent.trim()));
-  assert.deepEqual(visible.map((t) => t.replace(/\d+$/, "")), ["Início", "Minhas", "Demandas", "Conteúdos", "Mais"], JSON.stringify(visible));
+  // O menu lateral fica escondido até tocar no ☰
+  assert.equal(await page.isVisible('.admin-nav [data-route="conteudos"]'), false);
+  assert.equal(await page.isVisible("[data-sidebar-open]"), true);
   assert.equal(await page.isVisible(".admin-bar"), false);
   const fab = await page.$eval('#view-conteudos [data-action="new-content"]', (b) => getComputedStyle(b).position);
   assert.equal(fab, "fixed");
@@ -322,15 +320,17 @@ await step("Celular: filtros abrem pelo botão e mostram quantos estão ativos",
   assert.equal(await page.locator(`${cell(busyDay)} .acal__dots .tdot`).count(), 1, "só a Padaria nesse dia");
 });
 
-await step("Celular: 'Mais' abre as outras seções", async () => {
-  await page.click("[data-nav-more]");
-  await page.waitForSelector("#nav-sheet:not([hidden])");
-  assert.match(await page.textContent("#nav-sheet"), /Aprovações.*Anúncios.*Clientes.*Equipe/s);
-  await shot("cal07-celular-mais", { fullPage: false });
-  await page.click('#nav-sheet [data-route="equipe"]');
+await step("Celular: o ☰ abre todas as seções e fecha ao escolher", async () => {
+  await page.click("[data-sidebar-open]");
+  await page.waitForSelector("body.sidebar-open");
+  assert.match(await page.textContent(".sidebar"), /Aprovações.*Anúncios.*Equipe/s);
+  await shot("cal07-celular-menu", { fullPage: false });
+  await page.click('.admin-nav [data-route="equipe"]');
   await page.waitForSelector("#team-list .member-card");
-  assert.equal(await page.isHidden("#nav-sheet"), true);
-  assert.match(await page.getAttribute("[data-nav-more]", "class"), /is-current/);
+  assert.equal(await page.evaluate(() => document.body.classList.contains("sidebar-open")), false);
+  assert.equal(await page.getAttribute('.admin-nav [data-route="equipe"]', "aria-current"), "page");
+  await page.click("[data-sidebar-open]");
+  await page.waitForSelector("body.sidebar-open");
   await page.click('.admin-nav [data-route="conteudos"]');
   if (!(await page.locator(".acal--month").count())) await page.click('[data-cal-mode="mes"]');
   await page.waitForSelector(".acal--month");

@@ -5,17 +5,17 @@
      que estão à vista para o perfil dela.
    - Busca ao abrir (e reaproveita por 60 s); ignora acentos e maiúsculas. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=282cf0daa2";
-import { icon } from "../../../js/lib/icons.js?v=282cf0daa2";
-import { closeDialog, wireDialog } from "../ui/dialogs.js?v=282cf0daa2";
-import { TASK_STATUS, dueParts } from "../domain/tasks.js?v=282cf0daa2";
-import { FORMATS } from "../domain/rules.js?v=282cf0daa2";
+import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
+import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
+import { closeDialog, wireDialog } from "../ui/dialogs.js?v=d6edbeaab5";
+import { TASK_STATUS, dueParts } from "../domain/tasks.js?v=d6edbeaab5";
+import { FORMATS } from "../domain/rules.js?v=d6edbeaab5";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const shortDay = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().slice(0, 2).join("/") : "");
 const PER_GROUP = 6;
 
-export function setupSearch({ api, state, navigate, openTask, openContent, openClient }) {
+export function setupSearch({ api, state, navigate, openTask, openContent, openClient, openEntry = () => {} }) {
   const dialog = $("#search-modal");
   const input = dialog.querySelector("[data-search-input]");
   const list = dialog.querySelector("[data-search-results]");
@@ -32,8 +32,11 @@ export function setupSearch({ api, state, navigate, openTask, openContent, openC
     // Falha de conexão não vira "nada encontrado": a tela avisa que não deu para buscar (e tenta de novo na próxima)
     let failed = false;
     const safe = (p) => p.catch(() => { failed = true; return []; });
-    loading ||= Promise.all([safe(api.listTasks()), safe(api.listContents({}))])
-      .then(([tasks, contents]) => { data = { tasks, contents, failed, at: failed ? 0 : Date.now() }; return data; })
+    // Lançamentos: só quem vê o financeiro (o banco recorta de qualquer jeito); 1 ano para trás e para frente
+    const year = (n) => { const d = new Date(); d.setFullYear(d.getFullYear() + n); return d.toISOString().slice(0, 10); };
+    const entries = state.can.finance ? safe(api.finRange({ from: year(-1), to: year(1) })) : Promise.resolve([]);
+    loading ||= Promise.all([safe(api.listTasks()), safe(api.listContents({})), entries])
+      .then(([tasks, contents, fin]) => { data = { tasks, contents, fin, failed, at: failed ? 0 : Date.now() }; return data; })
       .finally(() => { loading = null; });
     return loading;
   }
@@ -68,8 +71,14 @@ export function setupSearch({ api, state, navigate, openTask, openContent, openC
       if (contents.length) groups.push({ title: "Conteúdos", rows: contents.map((c) => ({ kind: "content", id: c.id, title: c.title, icon: "calendar",
         meta: [clientName(c.client_id), FORMATS[c.format]?.label, c.scheduled_date ? `publica ${shortDay(c.scheduled_date)}` : ""].filter(Boolean).join(" · ") })) });
     }
-    const clients = pick(state.clients, (c) => `${c.name} ${c.slug || ""}`, q, words);
-    if (clients.length) groups.push({ title: "Clientes", rows: clients.map((c) => ({ kind: "client", id: c.id, title: c.name, icon: "users", meta: "ver os conteúdos" })) });
+    const clients = pick(state.clients, (c) => `${c.name} ${c.slug || ""} ${c.contact_name || ""} ${c.city || ""} ${(c.tags || []).join(" ")}`, q, words);
+    if (clients.length) groups.push({ title: "Clientes", rows: clients.map((c) => ({ kind: "client", id: c.id, title: c.name, icon: "users", meta: state.can.admin ? "abrir a ficha" : "ver os conteúdos" })) });
+    if (data?.fin?.length) {
+      const money = (c) => `R$ ${(Number(c) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+      const fin = pick(data.fin.filter((e) => e.status !== "cancelado"), (e) => `${e.description} ${e.counterparty || ""} ${clientName(e.client_id)}`, q, words);
+      if (fin.length) groups.push({ title: "Lançamentos", rows: fin.map((e) => ({ kind: "entry", id: e.id, title: e.description, icon: e.direction === "receita" ? "arrowDownLeft" : "arrowUpRight",
+        meta: [e.direction === "receita" ? "Entrada" : "Despesa", money(e.amount_cents), `vence ${shortDay(e.due_date)}`, e.installment_group_id ? `parcela ${e.installment_number}/${e.installment_total}` : ""].filter(Boolean).join(" · ") })) });
+    }
     const nav = pick(pages(), (p) => p.label, q, words);
     if (nav.length) groups.push({ title: "Ir para", rows: nav.map((p) => ({ kind: "page", id: p.route, title: p.label, meta: "", icon: "arrowRight" })) });
     return groups;
@@ -108,6 +117,7 @@ export function setupSearch({ api, state, navigate, openTask, openContent, openC
       if (r.kind === "task") openTask(r.id);
       else if (r.kind === "content") openContent(r.id);
       else if (r.kind === "client") openClient(r.id);
+      else if (r.kind === "entry") openEntry(r.id);
       else navigate(r.id);
     }, 240);
   }

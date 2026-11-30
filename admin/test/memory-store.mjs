@@ -91,7 +91,12 @@ export function createMemoryStore() {
     async createClient(value) {
       await this.tick();
       if ([...clients.values()].some((c) => c.slug === value.slug)) throw new StoreError(409, "Já existe um cliente com esse identificador. Escolha outro.", "23505");
-      const c = { id: randomUUID(), logo_path: null, ...value, created_at: now(), updated_at: now() };
+      const CRM_DEFAULTS = { stage: null, whatsapp: null, instagram: null, document: null, city: null, services: [], start_date: null, tags: [] };
+      const c = { id: randomUUID(), logo_path: null, ...CRM_DEFAULTS, ...value, created_at: now(), updated_at: now() };
+      // Como o gatilho clients_stage_sync: etapa e "ativo" andam juntos (encerrado = inativo)
+      if (!c.stage) c.stage = c.active === false ? "encerrado" : "ativo";
+      c.active = c.stage !== "encerrado";
+      c.stage_changed_at = now();
       clients.set(c.id, c);
       return { ...c };
     },
@@ -99,7 +104,10 @@ export function createMemoryStore() {
       await this.tick();
       const c = clients.get(id); if (!c) throw new StoreError(404, "Registro não encontrado.", "PGRST116");
       if ([...clients.values()].some((o) => o.slug === value.slug && o.id !== id)) throw new StoreError(409, "Já existe um cliente com esse identificador. Escolha outro.", "23505");
+      const before = { stage: c.stage, active: c.active };
       Object.assign(c, value, { updated_at: now() });
+      if (c.stage !== before.stage) { c.active = c.stage !== "encerrado"; c.stage_changed_at = now(); }
+      else if (c.active !== before.active) { c.stage = c.active ? (before.stage === "encerrado" ? "ativo" : before.stage) : "encerrado"; c.stage_changed_at = now(); }
       return { ...c };
     },
     async deleteClient(id) {

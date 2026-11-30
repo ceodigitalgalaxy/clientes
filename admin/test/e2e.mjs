@@ -184,9 +184,9 @@ await step("Cadastro de cliente valida campos e cria", async () => {
   await page.fill('#client-modal [name="contact_email"]', "contato@padariacentral.com.br");
   await shot("02-form-cliente");
   await page.click("#client-modal [type=submit]");
-  await page.waitForSelector(".client-card");
+  await page.waitForSelector("[data-client-row]");
   assert.equal(await toastText(), "Cliente cadastrado");
-  assert.equal(await page.textContent(".client-card__slug"), "padaria-central-ltda");
+  assert.equal((await store.listClients())[0].slug, "padaria-central-ltda");
 });
 
 await step("Identificador repetido é recusado com mensagem", async () => {
@@ -199,17 +199,20 @@ await step("Identificador repetido é recusado com mensagem", async () => {
   await page.fill('#client-modal [name="slug"]', "estudio-luz");
   await page.fill('#client-modal [name="name"]', "Estúdio Luz");
   await page.click("#client-modal [type=submit]");
-  await page.waitForFunction(() => document.querySelectorAll(".client-card").length === 2);
+  await page.waitForFunction(() => document.querySelectorAll("[data-client-row]").length === 2);
 });
 
 await step("Edição de cliente (inativar)", async () => {
   await page.waitForSelector("#client-modal:not([open])", { state: "attached" });
-  await page.click('.client-card:has-text("Estúdio Luz") [data-edit-client]');
+  await page.click('.crm-name:has-text("Estúdio Luz")');
+  await page.click("[data-crm-edit]");
   assert.equal(await page.inputValue('#client-modal [name="name"]'), "Estúdio Luz");
-  await page.uncheck('#client-modal [name="active"]');
+  await page.selectOption('#client-modal [name="stage"]', "encerrado");
   await page.click("#client-modal [type=submit]");
-  await page.waitForSelector(".client-card.is-inactive");
+  await page.waitForSelector('.crm-head .stage-chip--encerrado');
   assert.equal(await toastText(), "Cliente atualizado");
+  await page.click('.admin-nav [data-route="clientes"]');
+  await page.waitForSelector('[data-client-row]:has-text("Estúdio Luz") .stage-chip--encerrado');
   await shot("03-clientes");
 });
 
@@ -302,8 +305,9 @@ await step("Filtrar por data", async () => {
 await step("Filtrar por cliente e filtro sem resultado", async () => {
   await page.click('#filters [type="reset"]');
   await page.waitForFunction(() => document.querySelectorAll(".row[data-row]").length === 3);
-  await page.click('[data-route="clientes"]');
-  await page.click('.client-card:has-text("Estúdio Luz") [data-client-contents]');
+  await page.click('.admin-nav [data-route="clientes"]');
+  await page.click('.crm-name:has-text("Estúdio Luz")');
+  await page.click("#client-page [data-client-contents]");
   await page.waitForURL(/client_id=/);
   await page.waitForSelector("#contents-list .state__title");
   assert.equal(await page.textContent("#contents-list .state__title"), "Nenhum conteúdo encontrado");
@@ -341,10 +345,14 @@ await step("Excluir após confirmar", async () => {
 });
 
 await step("Cliente com conteúdos não mostra opção de excluir; sem conteúdos mostra", async () => {
-  await page.click('[data-route="clientes"]');
-  await page.waitForSelector(".client-card");
-  assert.equal(await page.locator('.client-card:has-text("Padaria Central") [data-delete-client]').count(), 0);
-  assert.equal(await page.locator('.client-card:has-text("Estúdio Luz") [data-delete-client]').count(), 1);
+  await page.click('.admin-nav [data-route="clientes"]');
+  await page.click('.crm-name:has-text("Padaria Central")');
+  await page.waitForSelector("#client-page .crm-links");
+  assert.equal(await page.locator("#client-page [data-delete-client]").count(), 0);
+  await page.click('.admin-nav [data-route="clientes"]');
+  await page.click('.crm-name:has-text("Estúdio Luz")');
+  await page.waitForSelector("#client-page .crm-links");
+  assert.equal(await page.locator("#client-page [data-delete-client]").count(), 1);
 });
 
 await step("Mensagem de erro e nova tentativa quando o banco falha", async () => {
@@ -408,7 +416,7 @@ await step("Sessão encerrada no servidor volta para a entrada e limpa os dados 
   await page.selectOption('#filters [name="status"]', "planejado");
   assert.equal(await loginError(), "Sua sessão expirou. Entre de novo.");
   assert.equal(await page.isVisible("#app"), false);
-  assert.equal(await page.locator(".client-card, .row[data-row]").count(), 0, "dados apagados da tela");
+  assert.equal(await page.locator("[data-client-row], .row[data-row]").count(), 0, "dados apagados da tela");
   assert.equal(await sessionStored(), null);
   await page.evaluate(() => { location.hash = "#/conteudos"; });
 });

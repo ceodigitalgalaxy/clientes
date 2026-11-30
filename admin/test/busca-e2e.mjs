@@ -53,6 +53,7 @@ async function newPage(options, user, pass, name) {
   await p.fill('#login-form [name="password"]', pass);
   await p.click("#login-form [type=submit]");
   await p.waitForSelector("#app:not([hidden])");
+  await p.evaluate(() => { location.hash = "#/inicio"; });   // o administrador abre no Dashboard
   await p.waitForSelector(".kpis .kpi__n");
   return p;
 }
@@ -75,7 +76,7 @@ await step("Ctrl+K abre a busca com o campo em foco; vazio mostra as seções", 
   await page.waitForSelector("#search-modal[open]");
   assert.equal(await page.evaluate(() => document.activeElement?.matches("[data-search-input]")), true);
   const t = await titles(page);
-  assert.ok(t.includes("Início") && t.includes("Demandas") && t.includes("Equipe"), t.join(","));
+  assert.ok(t.includes("Dashboard") && t.includes("Minha rotina") && t.includes("Demandas") && t.includes("Equipe"), t.join(","));
 });
 
 await step("Acha sem acento e em qualquer ordem: demanda, conteúdo e cliente", async () => {
@@ -118,10 +119,12 @@ await step('"/" abre a busca; conteúdo abre o detalhe; Esc fecha', async () => 
   await page.waitForSelector("#search-modal:not([open])", { state: "attached" });
 });
 
-await step("Cliente leva a Conteúdos já filtrado por ele, e Conteúdos abre na Semana", async () => {
+await step("Cliente abre a ficha; de lá, Conteúdos já filtrado por ele abre na Semana", async () => {
   await page.keyboard.press("Control+k");
   await search(page, "padaria central");
   await page.click('#search-modal .qs__row:has-text("Padaria Central Ltda") >> nth=-1');
+  await page.waitForFunction(() => location.hash.startsWith("#/cliente?id="));
+  await page.click("#client-page [data-client-contents]");
   await page.waitForFunction(() => location.hash.startsWith("#/conteudos"));
   await page.waitForTimeout(500);
   assert.equal(await page.inputValue('#filters [name="client_id"]'), padaria.id, "filtro do cliente");

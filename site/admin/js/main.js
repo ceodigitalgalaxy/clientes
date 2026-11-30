@@ -9,43 +9,53 @@
    O banco aplica as mesmas regras (RLS): esconder a tela não é a proteção.
    ========================================================================== */
 
-import { $, on } from "../../js/lib/dom.js?v=282cf0daa2";
-import { icon, brandMark } from "../../js/lib/icons.js?v=282cf0daa2";
-import { toast } from "../../js/ui/toast.js?v=282cf0daa2";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=282cf0daa2";
-import { createAuth } from "../../js/lib/auth.js?v=282cf0daa2";
-import { createStorage } from "../../js/lib/storage.js?v=282cf0daa2";
-import { createSupabaseStore } from "./data/store.js?v=282cf0daa2";
-import { createApi } from "./api.js?v=282cf0daa2";
-import { validateContentFilters } from "./domain/rules.js?v=282cf0daa2";
-import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=282cf0daa2";
-import { setupClients } from "./views/clients.js?v=282cf0daa2";
-import { setupContents } from "./views/contents.js?v=282cf0daa2";
-import { setupAccess } from "./views/access.js?v=282cf0daa2";
-import { setupImport } from "./views/import.js?v=282cf0daa2";
-import { setupAds } from "./views/ads.js?v=282cf0daa2";
-import { setupBrand } from "./views/brand.js?v=282cf0daa2";
-import { setupApprovals } from "./views/approvals.js?v=282cf0daa2";
-import { setupTeam } from "./views/team.js?v=282cf0daa2";
-import { setupTasks } from "./views/tasks.js?v=282cf0daa2";
-import { setupBoard } from "./views/board.js?v=282cf0daa2";
-import { formatFromContent } from "./domain/tasks.js?v=282cf0daa2";
-import { setupHome } from "./views/home.js?v=282cf0daa2";
-import { setupInbox } from "./views/inbox.js?v=282cf0daa2";
-import { setupPush } from "./views/push.js?v=282cf0daa2";
-import { wireMenus } from "./ui/menu.js?v=282cf0daa2";
-import { setupSearch } from "./views/search.js?v=282cf0daa2";
-import { setupFinance } from "./views/finance.js?v=282cf0daa2";
+import { $, on } from "../../js/lib/dom.js?v=d6edbeaab5";
+import { icon, brandMark } from "../../js/lib/icons.js?v=d6edbeaab5";
+import { toast } from "../../js/ui/toast.js?v=d6edbeaab5";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=d6edbeaab5";
+import { createAuth } from "../../js/lib/auth.js?v=d6edbeaab5";
+import { createStorage } from "../../js/lib/storage.js?v=d6edbeaab5";
+import { createSupabaseStore } from "./data/store.js?v=d6edbeaab5";
+import { createApi } from "./api.js?v=d6edbeaab5";
+import { validateContentFilters } from "./domain/rules.js?v=d6edbeaab5";
+import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=d6edbeaab5";
+import { setupClients } from "./views/clients.js?v=d6edbeaab5";
+import { setupContents } from "./views/contents.js?v=d6edbeaab5";
+import { setupAccess } from "./views/access.js?v=d6edbeaab5";
+import { setupImport } from "./views/import.js?v=d6edbeaab5";
+import { setupAds } from "./views/ads.js?v=d6edbeaab5";
+import { setupBrand } from "./views/brand.js?v=d6edbeaab5";
+import { setupApprovals } from "./views/approvals.js?v=d6edbeaab5";
+import { setupTeam } from "./views/team.js?v=d6edbeaab5";
+import { setupTasks } from "./views/tasks.js?v=d6edbeaab5";
+import { setupBoard } from "./views/board.js?v=d6edbeaab5";
+import { formatFromContent } from "./domain/tasks.js?v=d6edbeaab5";
+import { setupHome } from "./views/home.js?v=d6edbeaab5";
+import { setupInbox } from "./views/inbox.js?v=d6edbeaab5";
+import { setupPush } from "./views/push.js?v=d6edbeaab5";
+import { wireMenus } from "./ui/menu.js?v=d6edbeaab5";
+import { setupSearch } from "./views/search.js?v=d6edbeaab5";
+import { setupFinance } from "./views/finance.js?v=d6edbeaab5";
+import { setupCrm } from "./views/crm.js?v=d6edbeaab5";
+import { setupDashboard } from "./views/dashboard.js?v=d6edbeaab5";
+import { setupSettings } from "./views/settings.js?v=d6edbeaab5";
 
 /* O painel não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (veja .admin em admin.css). */
 if (window.top !== window.self) throw new Error("O painel não pode ser aberto dentro de outra página.");
 document.body.classList.add("is-ready");
 
-const ROUTES = ["inicio", "demandas", "gestao", "conteudos", "aprovacoes", "anuncios", "clientes", "importar", "financeiro", "equipe"];
-const TITLES = { inicio: "Início", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios", clientes: "Clientes", importar: "Importar por planilha", financeiro: "Financeiro", equipe: "Equipe" };
+const ROUTES = ["dashboard", "inicio", "demandas", "gestao", "conteudos", "aprovacoes", "anuncios", "clientes", "cliente", "importar", "financeiro", "entradas", "despesas", "parcelamentos",
+  "pagamentos", "contratos", "relatorios", "equipe", "configuracoes"];
+const TITLES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios",
+  clientes: "Clientes", cliente: "Cliente", importar: "Importar por planilha", financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos",
+  pagamentos: "Calendário de pagamentos", contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", configuracoes: "Configurações" };
 // Seções que dependem do perfil (o banco recusa de qualquer jeito; aqui só não mostramos)
-const NEEDS = { clientes: "admin", equipe: "admin", importar: "edit", aprovacoes: "send", financeiro: "finance" };
+const NEEDS = { clientes: "admin", cliente: "admin", equipe: "admin", importar: "edit", aprovacoes: "send", dashboard: "finance", financeiro: "finance", entradas: "finance",
+  despesas: "finance", parcelamentos: "finance", pagamentos: "finance", contratos: "finance", relatorios: "finance" };
+// Partes do financeiro: a mesma seção, cada uma com seu endereço
+const FINANCE_ROUTES = ["financeiro", "entradas", "despesas", "parcelamentos", "pagamentos", "contratos", "relatorios"];
+const homeRoute = () => (state.can.finance ? "dashboard" : "inicio");
 
 const auth = createAuth({ url: SUPABASE_URL, apiKey: SUPABASE_PUBLISHABLE_KEY, kind: "equipe" });
 const store = createSupabaseStore({
@@ -116,10 +126,13 @@ async function loadClients() {
   }
 }
 
-const clients = setupClients({ api, state, toast, confirm, navigate, onClientsChanged: async () => { await loadClients(); if (state.route === "conteudos") await contents.load(); } });
+let crmView = null;   // tela de Clientes (criada depois do financeiro)
+const clients = setupClients({ api, state, toast, confirm, navigate,
+  onRender: (kind, message) => { if (crmView && state.route === "clientes") crmView.render(kind, message); },
+  onClientsChanged: async () => { await loadClients(); if (state.route === "conteudos") await contents.load(); await crmView?.changed(); } });
 setupBrand({ api, state, toast });
 const contents = setupContents({ api, state, toast, confirm, navigate });
-setupAccess({ api, state, toast, confirm, onChanged: () => loadClients() });
+setupAccess({ api, state, toast, confirm, onChanged: async () => { await loadClients(); await crmView?.changed(); } });
 const importer = setupImport({ api, state, toast, navigate });
 const adsView = setupAds({ api, state, toast, confirm, navigate });
 const teamView = setupTeam({ api, state, toast, confirm, loadTeam });
@@ -127,7 +140,7 @@ const tasksView = setupTasks({ api, state, toast, openContent: (id) => contents.
 const boardView = setupBoard({ api, state, toast, confirm, openContent: (id) => contents.openById(id) });
 const homeView = setupHome({ api, state, navigate, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), openForm: () => contents.openForm(), focusContents: (opts) => contents.focus(opts) });
 const push = setupPush({ api, toast });
-const inbox = setupInbox({ api, state, push, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), onNew: newsArrived });
+const inbox = setupInbox({ api, state, push, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), openEntry: (id) => financeView.openEntry(id), onNew: newsArrived });
 
 /* Chegou aviso novo (quem passou a demanda não precisa avisar ninguém): as telas se atualizam sozinhas */
 const NEWS_TEXT = {
@@ -178,29 +191,40 @@ navigator.serviceWorker?.addEventListener("message", (event) => {
 });
 wireMenus();
 const search = setupSearch({ api, state, navigate, openTask: (id) => boardView.openTask(id), openContent: (id) => contents.openById(id),
-  openClient: (id) => contents.focus({ client: id }) });
-const financeView = setupFinance({ api, state, toast, confirm });
+  openClient: (id) => (state.can.admin ? navigate("cliente", { id }) : contents.focus({ client: id })), openEntry: (id) => financeView.openEntry(id) });
+const financeView = setupFinance({ api, state, toast, confirm, navigate });
+crmView = setupCrm({ api, state, toast, confirm, navigate, clientsForm: clients, finance: financeView });
+const dashboardView = setupDashboard({ api, state, toast, navigate, finance: financeView });
 const approvalsView = setupApprovals({ api, state, toast, confirm, navigate, openContentForm: (content, preset) => contents.openForm(content, preset) });
 
 /** Mostra a seção do endereço atual */
 async function showRoute() {
   if (!state.signedIn) return;
   const [path, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
+  // Endereço antigo das mensalidades: agora em Contratos e serviços
+  if (path === "financeiro" && new URLSearchParams(query).get("aba") === "mensalidades") {
+    const q = new URLSearchParams(query); q.delete("aba");
+    history.replaceState(null, "", `#/contratos${q.toString() ? `?${q}` : ""}`);
+    return showRoute();
+  }
   const previous = state.route;
-  state.route = ROUTES.includes(path) && allowed(path) ? path : "inicio";
+  state.route = ROUTES.includes(path) && allowed(path) ? path : homeRoute();
   // Endereço de uma seção sem permissão (ou inexistente): a barra de endereço mostra onde a pessoa está
   if (path !== state.route) history.replaceState(null, "", `#/${state.route}`);
   // Trocou de seção: painéis e janelas da seção anterior fecham (não ficam por cima)
   if (previous && previous !== state.route) document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   state.filters = state.route === "conteudos" ? validateContentFilters(Object.fromEntries(new URLSearchParams(query))) : {};
-  document.querySelectorAll("[data-view]").forEach((view) => { view.hidden = view.dataset.view !== state.route; });
+  document.querySelectorAll("[data-view]").forEach((view) => { view.hidden = view.dataset.view !== state.route && !(view.dataset.viewAlso || "").split(" ").includes(state.route); });
   document.querySelectorAll("[data-route]").forEach((link) => {
     if (link.dataset.route === state.route) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  // Cliente aberto (ficha) marca "Clientes" no menu
+  if (state.route === "cliente") document.querySelector('.admin-nav [data-route="clientes"]')?.setAttribute("aria-current", "page");
+  // Grupo do Financeiro abre sozinho quando a seção está dentro dele
+  if (FINANCE_ROUTES.slice(0, 4).includes(state.route)) setNavGroup(true);
   document.title = `${TITLES[state.route]} · Painel da agência`;
-  // "Mais" (celular) fica marcado quando a seção aberta está dentro dele
-  navMore.classList.toggle("is-current", Boolean(navSheet.querySelector(`[data-route="${state.route}"]`)));
+  closeSidebar();
   if (!state.clientsLoaded) {
     clients.renderLoading();
     if (state.route === "conteudos") contents.renderLoading();
@@ -214,7 +238,11 @@ async function showRoute() {
   if (state.route === "gestao") await boardView.load();
   if (state.route === "demandas") await tasksView.load();
   if (state.route === "equipe") await teamView.load();
-  if (state.route === "financeiro") await financeView.load(Object.fromEntries(new URLSearchParams(query)));
+  if (FINANCE_ROUTES.includes(state.route)) await financeView.load(Object.fromEntries(new URLSearchParams(query)), state.route);
+  if (state.route === "dashboard") await dashboardView.load();
+  if (state.route === "clientes") await crmView.load(Object.fromEntries(new URLSearchParams(query)));
+  if (state.route === "cliente") await crmView.openPage(new URLSearchParams(query).get("id"), new URLSearchParams(query).get("aba"));
+  if (state.route === "configuracoes") settingsView.show();
   if (state.route === "importar") importer.show();
   if (state.route === "anuncios") await adsView.load(Object.fromEntries(new URLSearchParams(query)));
   if (state.route === "aprovacoes") await approvalsView.load(Object.fromEntries(new URLSearchParams(query)));
@@ -244,6 +272,8 @@ function showLogin(message = "", { info = false } = {}) {
   inbox.stop();
   homeView.reset();
   financeView.reset();
+  crmView.reset();
+  dashboardView.reset();
   search.reset();
   boardView.reset();
   $("#tboard").innerHTML = "";
@@ -286,14 +316,15 @@ async function enterApp() {
   document.body.classList.toggle("is-admin", state.can.admin);
   document.body.classList.toggle("can-edit", state.can.edit);
   document.body.classList.toggle("can-send", state.can.send);
-  buildMobileNav();
   $("#user-name").lastChild.textContent = me.name || user.name;
   $("[data-me-initials]").textContent = initialsOf(me.name || user.name);
   $("[data-me-role]").textContent = state.can.admin ? "Administrador" : me.job_title || "Equipe";
   [, state.alerts] = await Promise.all([loadTeam(), api.alertSettings()]);
   loginScreen.hidden = true;
   app.hidden = false;
-  if (!location.hash) history.replaceState(null, "", "#/inicio");
+  if (!location.hash) history.replaceState(null, "", `#/${homeRoute()}`);
+  // Recorrências do mês atual e do próximo entram sozinhas (administrador; não duplica)
+  if (state.can.finmanage) api.finAutoGenerate().catch(() => {});
   await showRoute();
   tasksView.refreshCount();
   inbox.start();
@@ -363,27 +394,72 @@ function hydrateIcons(root = document) {
   root.querySelectorAll('[data-slot="brand-mark"]').forEach((node) => { node.innerHTML = brandMark(); });
 }
 
-/* ---------- Celular: menu embaixo (até 4 seções + "Mais") e filtros recolhidos ---------- */
-const NAV_SLOTS = 4;
-const navMore = document.querySelector("[data-nav-more]");
-const navSheet = $("#nav-sheet");
-function buildMobileNav() {
-  const links = [...document.querySelectorAll(".admin-nav a.admin-nav__link")].filter((a) => !a.hidden);
-  const overflow = links.length > NAV_SLOTS + 1 ? links.slice(NAV_SLOTS) : [];
-  links.forEach((a) => a.classList.toggle("is-overflow", overflow.includes(a)));
-  navMore.hidden = !overflow.length;
-  navSheet.innerHTML = overflow.map((a) => `<a class="nav-sheet__link" href="${a.getAttribute("href")}" data-route="${a.dataset.route}">${a.innerHTML}</a>`).join("");
-  setNavSheet(false);
+/* ---------- Menu lateral: recolher (computador) e abrir/fechar (celular) ---------- */
+const root = document.documentElement;
+const sidebarBtn = document.querySelector("[data-sidebar-open]");
+const scrim = document.querySelector(".sidebar-scrim");
+const mobileNav = window.matchMedia("(max-width: 1024px)");
+function openSidebar() {
+  document.body.classList.add("sidebar-open");
+  scrim.hidden = false;
+  sidebarBtn.setAttribute("aria-expanded", "true");
+  $("#sidebar").querySelector("[aria-current=page], .admin-nav__link")?.focus({ preventScroll: true });
 }
-function setNavSheet(open) {
-  navSheet.hidden = !open;
-  navMore.setAttribute("aria-expanded", String(open));
-  document.body.classList.toggle("nav-sheet-open", open);
+function closeSidebar() {
+  if (!document.body.classList.contains("sidebar-open")) return;
+  document.body.classList.remove("sidebar-open");
+  scrim.hidden = true;
+  sidebarBtn.setAttribute("aria-expanded", "false");
 }
-navMore.addEventListener("click", () => setNavSheet(navSheet.hidden));
-navSheet.addEventListener("click", (event) => { if (event.target.closest("a")) setNavSheet(false); });
-document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !navSheet.hidden) { setNavSheet(false); navMore.focus(); } });
-document.addEventListener("click", (event) => { if (!navSheet.hidden && !event.target.closest("#nav-sheet, [data-nav-more]")) setNavSheet(false); });
+sidebarBtn.addEventListener("click", openSidebar);
+on(document, "click", "[data-sidebar-close]", () => { closeSidebar(); sidebarBtn.focus(); });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) { closeSidebar(); sidebarBtn.focus(); } });
+mobileNav.addEventListener("change", () => closeSidebar());
+const collapseBtn = document.querySelector("[data-sidebar-collapse]");
+function syncCollapse() {
+  const collapsed = root.classList.contains("sidebar-collapsed");
+  collapseBtn.setAttribute("aria-pressed", String(collapsed));
+  collapseBtn.querySelector(".admin-nav__text").textContent = collapsed ? "Abrir menu" : "Recolher menu";
+  collapseBtn.title = collapsed ? "Abrir menu" : "Recolher menu";
+  // Recolhido: o nome de cada seção aparece ao passar o mouse
+  document.querySelectorAll(".sidebar .admin-nav__link").forEach((a) => { const t = a.querySelector(".admin-nav__text")?.textContent; if (collapsed && t) a.title = t; else if (a !== collapseBtn) a.removeAttribute("title"); });
+}
+collapseBtn.addEventListener("click", () => {
+  const collapsed = root.classList.toggle("sidebar-collapsed");
+  try { localStorage.setItem("dg-painel-menu", collapsed ? "recolhido" : "aberto"); } catch { /* sem armazenamento */ }
+  syncCollapse();
+});
+syncCollapse();
+const navGroupBtn = document.querySelector("[data-nav-group]");
+function setNavGroup(open) {
+  navGroupBtn.setAttribute("aria-expanded", String(open));
+  $("#nav-fin").hidden = !open;
+}
+navGroupBtn.addEventListener("click", () => {
+  // Recolhido: o botão leva direto para a visão geral
+  if (root.classList.contains("sidebar-collapsed") && !mobileNav.matches) { navigate("financeiro"); return; }
+  setNavGroup(navGroupBtn.getAttribute("aria-expanded") !== "true");
+});
+
+/* ---------- Tema claro / escuro (vale para este aparelho) ---------- */
+const themeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+const themeBtn = document.querySelector("[data-theme-toggle]");
+const readTheme = () => { try { return localStorage.getItem("dg-painel-tema") || "auto"; } catch { return "auto"; } };
+function applyTheme(choice = readTheme()) {
+  const dark = choice === "escuro" || (choice === "auto" && themeQuery.matches);
+  root.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0E0A1F" : "#F7F6FB";
+  themeBtn.setAttribute("aria-label", dark ? "Mudar para o tema claro" : "Mudar para o tema escuro");
+  document.dispatchEvent(new CustomEvent("theme-changed", { detail: { dark, choice } }));
+}
+function setTheme(choice) {
+  try { localStorage.setItem("dg-painel-tema", choice); } catch { /* sem armazenamento */ }
+  applyTheme(choice);
+}
+themeBtn.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "claro" : "escuro"));
+themeQuery.addEventListener("change", () => applyTheme());
+applyTheme();
+const settingsView = setupSettings({ state, setTheme, readTheme });
 
 function wireFilterToggles() {
   document.querySelectorAll("form.filters").forEach((form) => {

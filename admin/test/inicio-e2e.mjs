@@ -78,6 +78,9 @@ page = await newPage({ viewport: { width: 1440, height: 1000 } }, "admin");
 await step("Entrar abre o Início com indicadores e cartões", async () => {
   await page.goto(`${ORIGIN}/admin/`);
   await signIn("admdg-teste", "Senha-de-teste-123");
+  // Administrador abre no Dashboard (financeiro); a rotina da equipe fica em "Minha rotina"
+  await page.waitForFunction(() => location.hash === "#/dashboard");
+  await page.click('.admin-nav [data-route="inicio"]');
   await page.waitForSelector(".kpis .kpi__n");
   assert.match(page.url(), /#\/inicio/);
   assert.equal(await page.textContent("#inicio-title"), "Olá, Bruna");
@@ -198,11 +201,15 @@ page = await newPage({ ...devices["iPhone 13"] }, "celular");
 await step("Celular: Início cabe na tela, indicadores deslizam e o sininho abre", async () => {
   await page.goto(`${ORIGIN}/admin/`);
   await signIn("admdg-teste", "Senha-de-teste-123");
+  await page.evaluate(() => { location.hash = "#/inicio"; });
   await page.waitForSelector(".kpis .kpi__n");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 1, `sem rolagem lateral (${overflow}px)`);
-  const visible = await page.$$eval(".admin-nav .admin-nav__link", (l) => l.filter((a) => a.offsetParent !== null).map((a) => a.textContent.trim().replace(/\d+$/, "")));
-  assert.deepEqual(visible, ["Início", "Minhas", "Demandas", "Conteúdos", "Mais"]);
+  // Menu lateral vira gaveta: fechado até tocar no ☰
+  assert.equal(await page.isVisible('.admin-nav [data-route="inicio"]'), false);
+  await page.click("[data-sidebar-open]");
+  await page.waitForSelector('.admin-nav [data-route="inicio"]', { state: "visible" });
+  await page.click("[data-sidebar-close].sidebar__close");
   await shot("in05-celular-inicio", { fullPage: true });
   await page.click('[data-action="toggle-inbox"]');
   await page.waitForSelector("#inbox:not([hidden])");

@@ -8,18 +8,20 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <title>Painel da agência · Digital Galaxy</title>
-  <meta name="theme-color" content="#F5F3FA">
+  <meta name="theme-color" content="#F7F6FB">
   <link rel="icon" href="../images/logo/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="../images/logo/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Painel DG">
-  <link rel="preload" href="../fonts/sora-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="../fonts/sora-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
+  <script src="js/theme-boot.js?v=d6edbeaab5"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=282cf0daa2">
-  <link rel="stylesheet" href="css/admin.css?v=282cf0daa2">
-  <script type="module" src="js/main.js?v=282cf0daa2"></script>
+  <link rel="stylesheet" href="../css/style.css?v=d6edbeaab5">
+  <link rel="stylesheet" href="css/admin.css?v=d6edbeaab5">
+  <script type="module" src="js/main.js?v=d6edbeaab5"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -48,28 +50,54 @@
   <div class="app" id="app" hidden>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
-  <header class="topbar">
-    <div class="container topbar__inner">
-      <div class="topbar__brands">
-        <span class="brand" aria-hidden="true"><span class="brand__logo" data-slot="brand-mark"></span></span>
-        <span class="topbar__divider" aria-hidden="true"></span>
-        <span class="admin-title">Painel da agência</span>
+  <!-- Menu lateral fixo (recolhível; no celular abre pelo botão ☰) -->
+  <aside class="sidebar" id="sidebar" aria-label="Menu do painel">
+    <div class="sidebar__head">
+      <a class="sidebar__brand" href="#/dashboard" aria-label="Digital Galaxy · painel">
+        <span class="sidebar__logo" data-slot="brand-mark" aria-hidden="true"></span>
+        <span class="sidebar__name">Digital Galaxy</span>
+      </a>
+      <button class="icon-btn sidebar__close" type="button" data-sidebar-close aria-label="Fechar menu" data-icon="close"></button>
+    </div>
+    <nav class="admin-nav" aria-label="Seções do painel">
+      <a class="admin-nav__link" href="#/dashboard" data-route="dashboard" data-icon="dashboard" data-needs="finance"><span class="admin-nav__text">Dashboard</span></a>
+      <a class="admin-nav__link" href="#/clientes" data-route="clientes" data-icon="users" data-needs="admin"><span class="admin-nav__text">Clientes</span></a>
+      <div class="nav-group" data-needs="finance">
+        <button class="admin-nav__link nav-group__toggle" type="button" data-nav-group="financeiro" aria-expanded="true" aria-controls="nav-fin" data-icon="wallet"><span class="admin-nav__text">Financeiro</span><span class="nav-group__chev" data-icon="chevronDown"></span></button>
+        <div class="nav-group__items" id="nav-fin">
+          <a class="admin-nav__link admin-nav__sub" href="#/financeiro" data-route="financeiro"><span class="admin-nav__text">Visão geral</span></a>
+          <a class="admin-nav__link admin-nav__sub" href="#/entradas" data-route="entradas"><span class="admin-nav__text">Entradas</span></a>
+          <a class="admin-nav__link admin-nav__sub" href="#/despesas" data-route="despesas"><span class="admin-nav__text">Despesas</span></a>
+          <a class="admin-nav__link admin-nav__sub" href="#/parcelamentos" data-route="parcelamentos"><span class="admin-nav__text">Parcelamentos</span></a>
+        </div>
       </div>
-      <nav class="admin-nav" aria-label="Seções do painel">
-        <a class="admin-nav__link" href="#/inicio" data-route="inicio" data-icon="target">Início</a>
-        <a class="admin-nav__link" href="#/demandas" data-route="demandas" data-icon="list">Minhas<span class="nav-badge" data-my-tasks hidden></span></a>
-        <a class="admin-nav__link" href="#/gestao" data-route="gestao" data-icon="layers">Demandas</a>
-        <a class="admin-nav__link" href="#/conteudos" data-route="conteudos" data-icon="calendar">Conteúdos</a>
-        <a class="admin-nav__link" href="#/aprovacoes" data-route="aprovacoes" data-icon="check" data-needs="send">Aprovações<span class="nav-badge" data-approvals-attention hidden></span></a>
-        <a class="admin-nav__link" href="#/anuncios" data-route="anuncios" data-icon="megaphone">Anúncios<span class="nav-badge" data-ads-attention hidden></span></a>
-        <a class="admin-nav__link" href="#/clientes" data-route="clientes" data-icon="users" data-needs="admin">Clientes</a>
-        <a class="admin-nav__link" href="#/financeiro" data-route="financeiro" data-icon="wallet" data-needs="finance">Financeiro</a>
-        <a class="admin-nav__link" href="#/equipe" data-route="equipe" data-icon="user" data-needs="admin">Equipe</a>
-        <button class="admin-nav__link admin-nav__more" type="button" data-nav-more aria-expanded="false" aria-controls="nav-sheet" hidden data-icon="more">Mais</button>
-      </nav>
-      <div class="nav-sheet" id="nav-sheet" hidden></div>
+      <a class="admin-nav__link" href="#/pagamentos" data-route="pagamentos" data-icon="calendarCheck" data-needs="finance"><span class="admin-nav__text">Calendário de pagamentos</span></a>
+      <a class="admin-nav__link" href="#/contratos" data-route="contratos" data-icon="fileText" data-needs="finance"><span class="admin-nav__text">Contratos e serviços</span></a>
+      <a class="admin-nav__link" href="#/relatorios" data-route="relatorios" data-icon="chart" data-needs="finance"><span class="admin-nav__text">Relatórios</span></a>
+
+      <p class="admin-nav__group" aria-hidden="true"><span class="admin-nav__text">Produção</span></p>
+      <a class="admin-nav__link" href="#/inicio" data-route="inicio" data-icon="home"><span class="admin-nav__text">Minha rotina</span></a>
+      <a class="admin-nav__link" href="#/demandas" data-route="demandas" data-icon="list"><span class="admin-nav__text">Minhas demandas</span><span class="nav-badge" data-my-tasks hidden></span></a>
+      <a class="admin-nav__link" href="#/gestao" data-route="gestao" data-icon="layers"><span class="admin-nav__text">Demandas</span></a>
+      <a class="admin-nav__link" href="#/conteudos" data-route="conteudos" data-icon="calendar"><span class="admin-nav__text">Conteúdos</span></a>
+      <a class="admin-nav__link" href="#/aprovacoes" data-route="aprovacoes" data-icon="check" data-needs="send"><span class="admin-nav__text">Aprovações</span><span class="nav-badge" data-approvals-attention hidden></span></a>
+      <a class="admin-nav__link" href="#/anuncios" data-route="anuncios" data-icon="megaphone"><span class="admin-nav__text">Anúncios</span><span class="nav-badge" data-ads-attention hidden></span></a>
+      <a class="admin-nav__link" href="#/equipe" data-route="equipe" data-icon="user" data-needs="admin"><span class="admin-nav__text">Equipe</span></a>
+    </nav>
+    <div class="sidebar__foot">
+      <a class="admin-nav__link" href="#/configuracoes" data-route="configuracoes" data-icon="settings"><span class="admin-nav__text">Configurações</span></a>
+      <button class="admin-nav__link sidebar__collapse" type="button" data-sidebar-collapse aria-pressed="false" data-icon="panelLeft"><span class="admin-nav__text">Recolher menu</span></button>
+    </div>
+  </aside>
+  <div class="sidebar-scrim" data-sidebar-close hidden></div>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="icon-btn topbar__menu" type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menu" data-icon="menu"></button>
+      <span class="topbar__logo" data-slot="brand-mark" aria-hidden="true"></span>
+      <button class="topbar__search qs-toggle" type="button" data-action="quick-search" aria-label="Buscar clientes, lançamentos, demandas (Ctrl+K)" data-icon="search"><span class="qs-toggle__text">Buscar clientes, lançamentos, demandas…</span><kbd class="qs-toggle__kbd">Ctrl K</kbd></button>
       <div class="user-menu">
-        <button class="icon-btn qs-toggle" type="button" data-action="quick-search" aria-label="Buscar (Ctrl+K)" title="Buscar (Ctrl+K)" data-icon="search"><span class="qs-toggle__text">Buscar</span><kbd class="qs-toggle__kbd">Ctrl K</kbd></button>
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Mudar para o tema escuro" title="Tema claro ou escuro"><span class="theme-toggle__sun" data-icon="sun"></span><span class="theme-toggle__moon" data-icon="moon"></span></button>
         <div class="inbox-wrap">
           <button class="icon-btn inbox-toggle" type="button" data-action="toggle-inbox" aria-expanded="false" aria-controls="inbox" aria-label="Avisos" data-icon="bell"><span class="nav-badge inbox-badge" data-inbox-count hidden></span></button>
           <div class="inbox" id="inbox" role="region" aria-label="Avisos" hidden></div>
@@ -79,6 +107,7 @@
           <div class="me-pop" id="me-pop" hidden>
             <span class="user-menu__name" id="user-name" data-icon="user"></span>
             <span class="me-pop__role" data-me-role></span>
+            <a class="me-pop__link" href="#/configuracoes" data-icon="settings">Configurações</a>
             <button class="me-pop__out" type="button" data-action="sign-out" data-icon="logout">Sair do painel</button>
           </div>
         </div>
@@ -208,20 +237,20 @@
     </section>
 
     <!-- Financeiro (js/views/finance.js): só administrador e quem tem acesso de consulta -->
-    <section class="view" id="view-financeiro" data-view="financeiro" aria-labelledby="financeiro-title" hidden>
+    <section class="view" id="view-financeiro" data-view="financeiro" data-view-also="entradas despesas parcelamentos pagamentos contratos relatorios" aria-labelledby="financeiro-title" hidden>
       <div class="view__head">
         <div>
-          <h1 class="view__title" id="financeiro-title">Financeiro</h1>
+          <h1 class="view__title" id="financeiro-title" data-fin-title>Financeiro</h1>
           <p class="view__count" data-fin-readonly hidden>Acesso só para consulta</p>
         </div>
-        <div class="view__buttons" data-needs="finmanage">
-          <button class="btn btn--ghost" type="button" data-fin-new="despesa" data-icon="arrowRight">Nova despesa</button>
-          <button class="btn btn--primary" type="button" data-fin-new="receita" data-icon="sparkle">Nova receita</button>
+        <div class="view__buttons">
+          <button class="btn btn--ghost" type="button" data-fin-export data-icon="download">Exportar</button>
+          <button class="btn btn--ghost" type="button" data-fin-new="despesa" data-needs="finmanage" data-icon="trendDown">Nova despesa</button>
+          <button class="btn btn--primary" type="button" data-fin-new="receita" data-needs="finmanage" data-icon="plus">Nova entrada</button>
         </div>
       </div>
-      <div class="seg fin-tabs" role="tablist" aria-label="Partes do financeiro">
-        <button type="button" role="tab" data-fin-tab="lancamentos" aria-selected="true">Lançamentos</button>
-        <button type="button" role="tab" data-fin-tab="mensalidades" aria-selected="false">Mensalidades</button>
+      <div class="seg fin-tabs" role="tablist" aria-label="Partes do financeiro" data-fin-tabs>
+        <button type="button" role="tab" data-fin-tab="visao" aria-selected="true">Resumo</button>
         <button type="button" role="tab" data-fin-tab="metas" aria-selected="false">Metas</button>
         <button type="button" role="tab" data-fin-tab="contas" aria-selected="false">Contas</button>
         <button type="button" role="tab" data-fin-tab="categorias" aria-selected="false" data-needs="finmanage">Categorias</button>
@@ -237,6 +266,7 @@
           <button type="button" data-fin-basis="competencia" aria-pressed="false" title="Regime de competência: pelo mês a que pertence">Competência</button>
         </div>
       </div>
+      <div class="fin-overview" id="fin-overview" data-fin-overview hidden></div>
       <div class="fin-panel" data-fin-panel="lancamentos">
         <form class="filters" id="fin-filters" role="search" aria-label="Filtrar lançamentos" novalidate>
           <label class="field"><span class="field__label">Tipo</span><select class="field__input" name="direction"><option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select></label>
@@ -252,6 +282,16 @@
       </div>
       <div class="fin-panel" data-fin-panel="mensalidades" hidden>
         <div class="fin-monthly" id="fin-monthly" aria-busy="true"></div>
+        <div class="fin-recurring" id="fin-recurring"></div>
+      </div>
+      <div class="fin-panel" data-fin-panel="parcelas" hidden>
+        <div class="fin-installments" id="fin-installments" aria-busy="true"></div>
+      </div>
+      <div class="fin-panel" data-fin-panel="calendario" hidden>
+        <div class="paycal" id="fin-calendar" aria-busy="true"></div>
+      </div>
+      <div class="fin-panel" data-fin-panel="relatorios" hidden>
+        <div class="fin-reports" id="fin-reports" aria-busy="true"></div>
       </div>
       <div class="fin-panel" data-fin-panel="metas" hidden>
         <div class="fin-goals" id="fin-goals" aria-busy="true"></div>
@@ -351,11 +391,52 @@
       <div class="view__head">
         <div>
           <h1 class="view__title" id="clientes-title">Clientes</h1>
+          <p class="view__count" id="clients-count" aria-live="polite"></p>
         </div>
-        <button class="btn btn--primary" type="button" data-action="new-client" data-icon="user">Novo cliente</button>
+        <div class="view__buttons">
+          <div class="seg" role="group" aria-label="Como ver os clientes">
+            <button type="button" data-crm-mode="lista" aria-pressed="true" data-icon="table">Lista</button>
+            <button type="button" data-crm-mode="kanban" aria-pressed="false" data-icon="columns">Kanban</button>
+          </div>
+          <button class="btn btn--primary" type="button" data-action="new-client" data-icon="plus">Novo cliente</button>
+        </div>
       </div>
-      <p class="list-count" id="clients-count" aria-live="polite"></p>
-      <div class="client-grid" id="clients-list" aria-busy="true"></div>
+      <form class="filters crm-filters" id="crm-filters" role="search" aria-label="Filtrar clientes" novalidate>
+        <label class="field"><span class="field__label">Buscar</span><input class="field__input" name="q" type="search" maxlength="80" placeholder="Nome, responsável, cidade, etiqueta"></label>
+        <label class="field"><span class="field__label">Etapa</span><select class="field__input" name="stage"><option value="">Todas</option></select></label>
+        <label class="field"><span class="field__label">Serviço</span><select class="field__input" name="service"><option value="">Todos</option></select></label>
+        <label class="field" data-needs="finance"><span class="field__label">Dia de vencimento</span><select class="field__input" name="due_day"><option value="">Todos</option></select></label>
+        <label class="field" data-needs="finance"><span class="field__label">Pagamento</span><select class="field__input" name="pay"><option value="">Todos</option><option value="atrasado">Inadimplentes (atrasado)</option><option value="logo">Vence em até 5 dias</option><option value="em_dia">Em dia</option><option value="sem">Sem cobrança</option></select></label>
+        <button class="link-btn filters__clear" type="reset" data-icon="refresh">Limpar filtros</button>
+      </form>
+      <div class="crm-body" id="clients-list" aria-busy="true"></div>
+    </section>
+
+    <!-- Ficha do cliente (js/views/crm.js) -->
+    <section class="view" id="view-cliente" data-view="cliente" aria-labelledby="cliente-title" hidden>
+      <a class="link-btn crm-back" href="#/clientes" data-icon="chevronLeft">Clientes</a>
+      <div class="crm-page" id="client-page" aria-busy="true"></div>
+    </section>
+
+    <!-- Dashboard (js/views/dashboard.js) -->
+    <section class="view" id="view-dashboard" data-view="dashboard" aria-labelledby="dashboard-title" hidden>
+      <div class="view__head">
+        <div>
+          <h1 class="view__title" id="dashboard-title">Dashboard</h1>
+          <p class="view__count" data-dash-month></p>
+        </div>
+        <div class="view__buttons" data-needs="finmanage">
+          <a class="btn btn--ghost" href="#/despesas?novo=1" data-icon="trendDown">Nova despesa</a>
+          <a class="btn btn--primary" href="#/entradas?novo=1" data-icon="plus">Nova entrada</a>
+        </div>
+      </div>
+      <div class="dash" id="dashboard" aria-busy="true"></div>
+    </section>
+
+    <!-- Configurações (js/views/settings.js) -->
+    <section class="view" id="view-configuracoes" data-view="configuracoes" aria-labelledby="config-title" hidden>
+      <div class="view__head"><div><h1 class="view__title" id="config-title">Configurações</h1></div></div>
+      <div class="settings" id="settings"></div>
     </section>
 
     <!-- Importar planilha (js/views/import.js) -->
@@ -498,10 +579,47 @@
           <span class="field__label">Observações internas <span class="field__optional">(opcional)</span></span>
           <textarea class="field__input field__input--area" name="notes" rows="3" maxlength="2000"></textarea>
         </label>
-        <label class="check form-grid__wide">
-          <input type="checkbox" name="active" checked>
-          <span>Cliente ativo</span>
+        <label class="field">
+          <span class="field__label">Etapa</span>
+          <select class="field__input" name="stage" data-stage-select></select>
         </label>
+        <label class="field">
+          <span class="field__label">Cliente desde <span class="field__optional">(opcional)</span></span>
+          <input class="field__input" name="start_date" type="date">
+        </label>
+        <label class="field">
+          <span class="field__label">WhatsApp <span class="field__optional">(opcional)</span></span>
+          <input class="field__input" name="whatsapp" inputmode="tel" autocomplete="off" placeholder="(19) 98765-4321" maxlength="20">
+        </label>
+        <label class="field">
+          <span class="field__label">Instagram <span class="field__optional">(opcional)</span></span>
+          <input class="field__input" name="instagram" autocomplete="off" spellcheck="false" placeholder="@perfil" maxlength="80">
+        </label>
+        <label class="field">
+          <span class="field__label">CPF ou CNPJ <span class="field__optional">(opcional)</span></span>
+          <input class="field__input" name="document" inputmode="numeric" autocomplete="off" maxlength="20">
+        </label>
+        <label class="field">
+          <span class="field__label">Cidade <span class="field__optional">(opcional)</span></span>
+          <input class="field__input" name="city" autocomplete="off" maxlength="80">
+        </label>
+        <fieldset class="field form-grid__wide crm-services">
+          <legend class="field__label">Serviços contratados <span class="field__optional">(opcional)</span></legend>
+          <div class="crm-services__list" data-services-list></div>
+        </fieldset>
+        <label class="field form-grid__wide">
+          <span class="field__label">Etiquetas <span class="field__optional">(opcional, separadas por vírgula)</span></span>
+          <input class="field__input" name="tags" autocomplete="off" maxlength="300" placeholder="Ex.: prioridade, indicação">
+        </label>
+        <fieldset class="field form-grid__wide crm-money" data-needs="finmanage" data-client-money>
+          <legend class="field__label">Mensalidade <span class="field__optional">(gera as cobranças em Entradas)</span></legend>
+          <div class="form-grid">
+            <label class="field"><span class="field__label">Valor mensal</span><span class="input-row"><span class="field__suffix">R$</span><input class="field__input" name="monthly_value" inputmode="decimal" autocomplete="off" placeholder="0,00"></span></label>
+            <label class="field"><span class="field__label">Dia do vencimento</span><input class="field__input" name="due_day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="10"></label>
+            <label class="field"><span class="field__label">Forma de pagamento</span><select class="field__input" name="payment_method"><option value="pix">Pix</option><option value="boleto">Boleto</option><option value="cartao">Cartão</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></label>
+          </div>
+          <span class="field__hint" data-money-hint>Com valor e dia preenchidos, as cobranças mensais entram sozinhas em Entradas.</span>
+        </fieldset>
       </div>
       <p class="form-error" role="alert" hidden></p>
       <div class="modal__actions">

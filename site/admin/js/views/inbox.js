@@ -5,9 +5,10 @@
    Novidade chegando (a cada 20 s, ao voltar para o app ou na hora, quando o
    aviso no celular está ativado) → onNew(novos): as telas se atualizam sozinhas. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=282cf0daa2";
-import { icon } from "../../../js/lib/icons.js?v=282cf0daa2";
-import { stampLabel } from "../../../js/lib/dates.js?v=282cf0daa2";
+import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
+import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
+import { stampLabel } from "../../../js/lib/dates.js?v=d6edbeaab5";
+import { formatMoney, shortDate, todayBR, daysBetween, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=d6edbeaab5";
 
 const KINDS = {
   atribuicao: { icon: "user", text: (n) => `${n.actor_name} te colocou como responsável` },
@@ -25,7 +26,13 @@ const KINDS = {
   tarefa_atrasada: { icon: "clock", text: () => "Demanda atrasada" }
 };
 
-export function setupInbox({ api, state, push, openContent, openTask, onNew = () => {} }) {
+/* Pagamentos (só para quem vê o financeiro): calculados na hora a partir dos
+   lançamentos em aberto — cobrança de cliente vencendo em até 3 dias, hoje ou
+   atrasada; despesa/parcela vencendo. Somem quando o pagamento é registrado. */
+const PAY_WINDOW = 3;
+const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+export function setupInbox({ api, state, push, openContent, openTask, openEntry = () => {}, onNew = () => {} }) {
   const toggle = document.querySelector('[data-action="toggle-inbox"]');
   const badge = toggle.querySelector("[data-inbox-count]");
   const panel = $("#inbox");
@@ -33,10 +40,45 @@ export function setupInbox({ api, state, push, openContent, openTask, onNew = ()
   let timer = null;
   let seen = null;           // ids já vistos (a 1ª leitura não conta como novidade)
   let running = null;
+  let pays = [];             // alertas de pagamento
+  let paysAt = 0;
+
+  async function loadPays(force = false) {
+    if (!state.can?.finance) { pays = []; return; }
+    if (!force && Date.now() - paysAt < 300_000) return;    // a cada 5 minutos basta
+    try {
+      const today = todayBR();
+      const rows = await api.finRange({ from: "2000-01-01", to: addDays(today, PAY_WINDOW), status: "pendente" });
+      pays = rows.filter((e) => e.status !== "previsto").map((e) => {
+        const days = daysBetween(today, e.due_date);
+        return { e, days, tone: days < 0 ? "late" : days === 0 ? "today" : "soon" };
+      }).sort((a, b) => a.days - b.days);
+      paysAt = Date.now();
+    } catch { /* fica com a última lista */ }
+  }
+  const payCount = () => pays.length;
+  function payItem({ e, days, tone }) {
+    const client = e.direction === "receita" ? state.clients.find((c) => c.id === e.client_id) : null;
+    const isIn = e.direction === "receita";
+    const title = tone === "late" ? (isIn ? `Cobrança atrasada há ${-days} dia${-days > 1 ? "s" : ""}` : `Conta atrasada há ${-days} dia${-days > 1 ? "s" : ""}`)
+      : tone === "today" ? (isIn ? "Cobrança vence hoje" : `${e.installment_group_id ? "Parcela" : "Despesa"} vence hoje`)
+      : isIn ? `Cobrança vence em ${days} dia${days > 1 ? "s" : ""}` : `${e.installment_group_id ? "Parcela" : "Despesa"} vence em ${days} dia${days > 1 ? "s" : ""}`;
+    const who = isIn ? client?.name || e.counterparty || "" : e.counterparty || "";
+    const wa = isIn && tone === "late" && client?.whatsapp ? whatsappLink(client.whatsapp, chargeMessage({ name: client.contact_name || client.name, cents: e.open_cents, due: e.due_date })) : "";
+    return `<li class="inbox__pay inbox__pay--${tone}">
+      <button class="inbox__item" type="button" data-inbox-entry="${esc(e.id)}">
+        <span class="inbox__icon inbox__icon--pay-${tone}">${icon(tone === "late" ? "alert" : isIn ? "arrowDownLeft" : "arrowUpRight")}</span>
+        <span class="inbox__body"><span class="inbox__text">${esc(title)}</span>
+          <span class="inbox__quote">${esc([e.description, installmentLabel(e), who].filter(Boolean).join(" · "))} · ${esc(formatMoney(e.open_cents))}</span>
+          <span class="inbox__time">vencimento ${esc(shortDate(e.due_date))}</span></span>
+      </button>
+      ${wa ? `<a class="btn btn--ghost btn--sm inbox__wa" href="${esc(wa)}" target="_blank" rel="noopener">${icon("phone")}<span>Cobrar no WhatsApp</span></a>` : ""}
+    </li>`;
+  }
 
   const unread = () => items.filter((n) => !n.read_at).length;
   function syncBadge() {
-    const n = unread();
+    const n = unread() + payCount();
     badge.hidden = !n;
     badge.textContent = n > 9 ? "9+" : String(n);
     toggle.setAttribute("aria-label", n ? `Avisos: ${n} ${n === 1 ? "novo" : "novos"}` : "Avisos");
@@ -47,6 +89,7 @@ export function setupInbox({ api, state, push, openContent, openTask, onNew = ()
         <h2 class="inbox__title">Avisos</h2>
         ${unread() ? '<button class="link-btn" type="button" data-inbox-all>Marcar todos como lidos</button>' : ""}
       </div>
+      ${pays.length ? `<p class="inbox__section">Pagamentos</p><ul class="inbox__list">${pays.slice(0, 20).map(payItem).join("")}</ul>${pays.length > 20 ? `<a class="link-btn inbox__more" href="#/entradas?status=vencido">Ver todos (${pays.length})</a>` : ""}<p class="inbox__section">Equipe</p>` : ""}
       ${items.length ? `<ul class="inbox__list">${items.map((n) => {
         const k = KINDS[n.kind] || KINDS.comentario;
         return `
@@ -67,7 +110,7 @@ export function setupInbox({ api, state, push, openContent, openTask, onNew = ()
     if (running) return running;   // dois pedidos ao mesmo tempo viram um só
     running = (async () => {
       try {
-        items = await api.listNotifications(30);
+        [items] = await Promise.all([api.listNotifications(30), loadPays()]);
         const fresh = seen ? items.filter((n) => !n.read_at && !seen.has(n.id)) : [];
         seen = new Set(items.map((n) => n.id));
         syncBadge();
@@ -100,6 +143,8 @@ export function setupInbox({ api, state, push, openContent, openTask, onNew = ()
   on(panel, "click", "[data-inbox-all]", async () => {
     try { await api.markNotificationsRead(); items.forEach((n) => { n.read_at = n.read_at || new Date().toISOString(); }); syncBadge(); render(); } catch { /* tenta de novo depois */ }
   });
+  on(panel, "click", "[data-inbox-entry]", (event, b) => { setOpen(false); openEntry(b.dataset.inboxEntry); });
+  document.addEventListener("finance-changed", async () => { await loadPays(true); syncBadge(); if (!panel.hidden) render(); });
   on(panel, "click", "[data-inbox-open]", async (event, b) => {
     const n = items.find((x) => x.id === b.dataset.inboxOpen);
     setOpen(false);
@@ -113,7 +158,7 @@ export function setupInbox({ api, state, push, openContent, openTask, onNew = ()
 
   return {
     start() { seen = null; refresh(); clearInterval(timer); timer = setInterval(refresh, 20_000); },
-    stop() { clearInterval(timer); timer = null; items = []; seen = null; syncBadge(); setOpen(false); },
+    stop() { clearInterval(timer); timer = null; items = []; pays = []; paysAt = 0; seen = null; syncBadge(); setOpen(false); },
     refresh,
     markItemRead,
     /** Ids dos itens (demandas) com aviso ainda não lido destes tipos */

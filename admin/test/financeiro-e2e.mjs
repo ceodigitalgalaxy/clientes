@@ -69,7 +69,7 @@ const admin = await newPage({ viewport: { width: 1366, height: 860 } }, "admdg-t
 await step("Administrador vê o menu Financeiro; mês vazio avisa que o histórico não tem início", async () => {
   assert.equal(await admin.isVisible('.admin-nav [data-route="financeiro"]'), true);
   await goFinance(admin);
-  assert.equal(await admin.title(), "Financeiro · Painel da agência");
+  assert.equal(await admin.title(), "Visão geral · Painel da agência");
   assert.match(await admin.textContent("#fin-list"), /Nenhum lançamento/);
   assert.match(await admin.textContent("[data-fin-notice]"), /início do histórico/i);
   assert.match(await admin.textContent("[data-fin-notice]"), /Conta Inter/);
