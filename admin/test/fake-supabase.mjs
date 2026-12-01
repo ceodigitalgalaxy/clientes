@@ -645,6 +645,15 @@ export function createFakeSupabase({ store, publishableKey }) {
         const user = userId && userById(userId);
         return user ? json(200, { id: user.id, email: user.email }) : json(401, { msg: "invalid JWT" });
       }
+      // A pessoa troca a própria senha (sessão dela)
+      if (pathname === "/auth/v1/user" && method === "PUT") {
+        const userId = accessTokens.get(authorization.slice(7));
+        const user = userId && userById(userId);
+        if (!user) return json(401, { msg: "invalid JWT" });
+        if (data?.password === user.password) return json(422, { error_code: "same_password", msg: "same password" });
+        user.password = data.password;
+        return json(200, { id: user.id, email: user.email });
+      }
       if (pathname.startsWith("/auth/v1/admin/")) {
         if (!secret) return json(401, { msg: "This endpoint requires a valid service role key" });
         const id = pathname.split("/")[5];

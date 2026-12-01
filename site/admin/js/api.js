@@ -2,12 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=e272ad83d0";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=e272ad83d0";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=e272ad83d0";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=e272ad83d0";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=e272ad83d0";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=e272ad83d0";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=85ca91d051";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=85ca91d051";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=85ca91d051";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=85ca91d051";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=85ca91d051";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=85ca91d051";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }

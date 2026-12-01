@@ -9,37 +9,37 @@
    O banco aplica as mesmas regras (RLS): esconder a tela não é a proteção.
    ========================================================================== */
 
-import { $, on } from "../../js/lib/dom.js?v=e272ad83d0";
-import { icon, brandMark } from "../../js/lib/icons.js?v=e272ad83d0";
-import { toast } from "../../js/ui/toast.js?v=e272ad83d0";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=e272ad83d0";
-import { createAuth } from "../../js/lib/auth.js?v=e272ad83d0";
-import { createStorage } from "../../js/lib/storage.js?v=e272ad83d0";
-import { createSupabaseStore } from "./data/store.js?v=e272ad83d0";
-import { createApi } from "./api.js?v=e272ad83d0";
-import { validateContentFilters } from "./domain/rules.js?v=e272ad83d0";
-import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=e272ad83d0";
-import { createDeleteFlow } from "./ui/delete.js?v=e272ad83d0";
-import { setupClients } from "./views/clients.js?v=e272ad83d0";
-import { setupContents } from "./views/contents.js?v=e272ad83d0";
-import { setupAccess } from "./views/access.js?v=e272ad83d0";
-import { setupImport } from "./views/import.js?v=e272ad83d0";
-import { setupAds } from "./views/ads.js?v=e272ad83d0";
-import { setupBrand } from "./views/brand.js?v=e272ad83d0";
-import { setupApprovals } from "./views/approvals.js?v=e272ad83d0";
-import { setupTeam } from "./views/team.js?v=e272ad83d0";
-import { setupTasks } from "./views/tasks.js?v=e272ad83d0";
-import { setupBoard } from "./views/board.js?v=e272ad83d0";
-import { formatFromContent } from "./domain/tasks.js?v=e272ad83d0";
-import { setupHome } from "./views/home.js?v=e272ad83d0";
-import { setupInbox } from "./views/inbox.js?v=e272ad83d0";
-import { setupPush } from "./views/push.js?v=e272ad83d0";
-import { wireMenus } from "./ui/menu.js?v=e272ad83d0";
-import { setupSearch } from "./views/search.js?v=e272ad83d0";
-import { setupFinance } from "./views/finance.js?v=e272ad83d0";
-import { setupCrm } from "./views/crm.js?v=e272ad83d0";
-import { setupDashboard } from "./views/dashboard.js?v=e272ad83d0";
-import { setupSettings } from "./views/settings.js?v=e272ad83d0";
+import { $, on } from "../../js/lib/dom.js?v=85ca91d051";
+import { icon, brandMark } from "../../js/lib/icons.js?v=85ca91d051";
+import { toast } from "../../js/ui/toast.js?v=85ca91d051";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=85ca91d051";
+import { createAuth } from "../../js/lib/auth.js?v=85ca91d051";
+import { createStorage } from "../../js/lib/storage.js?v=85ca91d051";
+import { createSupabaseStore } from "./data/store.js?v=85ca91d051";
+import { createApi } from "./api.js?v=85ca91d051";
+import { validateContentFilters } from "./domain/rules.js?v=85ca91d051";
+import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=85ca91d051";
+import { createDeleteFlow } from "./ui/delete.js?v=85ca91d051";
+import { setupClients } from "./views/clients.js?v=85ca91d051";
+import { setupContents } from "./views/contents.js?v=85ca91d051";
+import { setupAccess } from "./views/access.js?v=85ca91d051";
+import { setupImport } from "./views/import.js?v=85ca91d051";
+import { setupAds } from "./views/ads.js?v=85ca91d051";
+import { setupBrand } from "./views/brand.js?v=85ca91d051";
+import { setupApprovals } from "./views/approvals.js?v=85ca91d051";
+import { setupTeam } from "./views/team.js?v=85ca91d051";
+import { setupTasks } from "./views/tasks.js?v=85ca91d051";
+import { setupBoard } from "./views/board.js?v=85ca91d051";
+import { formatFromContent } from "./domain/tasks.js?v=85ca91d051";
+import { setupHome } from "./views/home.js?v=85ca91d051";
+import { setupInbox } from "./views/inbox.js?v=85ca91d051";
+import { setupPush } from "./views/push.js?v=85ca91d051";
+import { wireMenus } from "./ui/menu.js?v=85ca91d051";
+import { setupSearch } from "./views/search.js?v=85ca91d051";
+import { setupFinance } from "./views/finance.js?v=85ca91d051";
+import { setupCrm } from "./views/crm.js?v=85ca91d051";
+import { setupDashboard } from "./views/dashboard.js?v=85ca91d051";
+import { setupSettings } from "./views/settings.js?v=85ca91d051";
 
 /* O painel não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (veja .admin em admin.css). */
@@ -465,7 +465,7 @@ function setTheme(choice) {
 themeBtn.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "claro" : "escuro"));
 themeQuery.addEventListener("change", () => applyTheme());
 applyTheme();
-const settingsView = setupSettings({ state, setTheme, readTheme });
+const settingsView = setupSettings({ state, setTheme, readTheme, auth, toast });
 
 function wireFilterToggles() {
   document.querySelectorAll("form.filters").forEach((form) => {

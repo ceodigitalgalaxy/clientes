@@ -16,7 +16,7 @@
    Sem dependências do Deno aqui: o mesmo código roda nos testes (Node).
    ========================================================================== */
 
-const ALLOWED_ORIGINS = ["https://clientes.digitalgalaxy.com.br", "http://localhost:5600", "http://127.0.0.1:5600"];
+const ALLOWED_ORIGINS = ["https://painel.digitalgalaxy.com.br", "https://clientes.digitalgalaxy.com.br", "http://localhost:5600", "http://127.0.0.1:5600"];
 const PAGE_BYTES = 1.5 * 1024 * 1024;
 const IMAGE_BYTES = 8 * 1024 * 1024;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";

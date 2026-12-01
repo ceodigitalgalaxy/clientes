@@ -20,7 +20,7 @@
 
 import { parseUsername, loginEmail, passwordProblem } from "./accounts.js";
 
-const ALLOWED_ORIGINS = ["https://clientes.digitalgalaxy.com.br", "http://localhost:5600", "http://127.0.0.1:5600"];
+const ALLOWED_ORIGINS = ["https://painel.digitalgalaxy.com.br", "https://clientes.digitalgalaxy.com.br", "http://localhost:5600", "http://127.0.0.1:5600"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 class HttpError extends Error {

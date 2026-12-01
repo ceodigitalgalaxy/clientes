@@ -280,8 +280,28 @@ await step("Sócio (só consulta) não vê caixinhas nem botões de excluir", as
   await socio.context().close();
 });
 
+await step("Configurações: trocar a própria senha (confere a atual)", async () => {
+  await go(admin, "#/configuracoes");
+  const f = "[data-set-pass]";
+  await admin.waitForSelector(f);
+  await admin.fill(`${f} [name=current]`, "senha-errada");
+  await admin.fill(`${f} [name=next]`, "Nova-Senha-987");
+  await admin.fill(`${f} [name=again]`, "Nova-Senha-987");
+  await admin.click(`${f} [type=submit]`);
+  await admin.waitForFunction(() => /não confere/.test(document.querySelector("[data-set-pass] .form-error")?.textContent || ""));
+  await admin.fill(`${f} [name=current]`, "Senha-de-teste-123");
+  await admin.fill(`${f} [name=next]`, "Nova-Senha-987");
+  await admin.fill(`${f} [name=again]`, "Nova-Senha-987");
+  await admin.click(`${f} [type=submit]`);
+  await admin.waitForFunction(() => document.querySelector("[data-set-pass] [name=current]")?.value === "");
+  // Entra com a senha nova
+  const again = await login("admdg-teste", "Nova-Senha-987");
+  assert.equal(await again.isVisible("#app"), true);
+  await again.context().close();
+});
+
 await step("Celular: Demandas em lista e Anúncios sem rolagem para o lado", async () => {
-  const phone = await login("admdg-teste", "Senha-de-teste-123", { ...devices["iPhone 13"], locale: "pt-BR" });
+  const phone = await login("admdg-teste", "Nova-Senha-987", { ...devices["iPhone 13"], locale: "pt-BR" });
   for (const h of ["#/gestao?modo=lista", "#/gestao", "#/anuncios", "#/entradas", "#/clientes"]) {
     await go(phone, h); await phone.waitForTimeout(400);
     assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, `rolagem lateral em ${h}`);

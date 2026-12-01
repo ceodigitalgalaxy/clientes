@@ -59,7 +59,7 @@ const fake = async (url, init = {}) => {
   return new Response(page.body, { status: page.status, headers: { "content-type": page.type } });
 };
 const handle = createHandler({ url: "https://projeto.supabase.co", publishable: "sb_publishable_x" }, fake);
-const call = (body, token = "token-bom") => handle(new Request("https://f/ler-produto", { method: "POST", headers: { authorization: `Bearer ${token}`, origin: "https://clientes.digitalgalaxy.com.br" }, body: JSON.stringify(body) }));
+const call = (body, token = "token-bom") => handle(new Request("https://f/ler-produto", { method: "POST", headers: { authorization: `Bearer ${token}`, origin: "https://painel.digitalgalaxy.com.br" }, body: JSON.stringify(body) }));
 
 await check("Sem login: recusa", async () => {
   const r = await call({ url: "https://www.loja.com.br/seresto/p" }, "token-ruim");
@@ -68,7 +68,7 @@ await check("Sem login: recusa", async () => {
 await check("Link do produto (com redirecionamento) devolve os dados", async () => {
   const r = await call({ url: "https://www.loja.com.br/curto" });
   assert.equal(r.status, 200);
-  assert.equal(r.headers.get("access-control-allow-origin"), "https://clientes.digitalgalaxy.com.br");
+  assert.equal(r.headers.get("access-control-allow-origin"), "https://painel.digitalgalaxy.com.br");
   const data = await r.json();
   assert.equal(data.preco, "189,90");
 });

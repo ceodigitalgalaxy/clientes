@@ -2422,3 +2422,5 @@ body.admin { background: var(--bg); }
   .ptabs__link { padding: 0 12px; }
 }
 .trow .field__optional { font-size: 12.5px; }
+.set-pass { display: grid; gap: 12px; max-width: 420px; }
+.set-pass .btn { justify-self: start; }

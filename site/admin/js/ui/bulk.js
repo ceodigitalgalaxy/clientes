@@ -5,8 +5,8 @@
      html: bulk.box(id, nome) em cada item, bulk.all(ids) no cabeçalho
      depois de redesenhar: bulk.sync(idsVisiveis) */
 
-import { esc } from "../../../js/lib/dom.js?v=e272ad83d0";
-import { icon } from "../../../js/lib/icons.js?v=e272ad83d0";
+import { esc } from "../../../js/lib/dom.js?v=85ca91d051";
+import { icon } from "../../../js/lib/icons.js?v=85ca91d051";
 
 export function createBulk({ host, scope, noun = ["item", "itens"], onDelete, canDelete = () => true }) {
   const picked = new Set();

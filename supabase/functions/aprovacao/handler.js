@@ -1,7 +1,7 @@
 /* ==========================================================================
    Função "aprovacao" (Supabase Edge Function): a página pública de aprovação
    --------------------------------------------------------------------------
-   O cliente abre https://clientes.digitalgalaxy.com.br/aprovacao/#<token>,
+   O cliente abre https://painel.digitalgalaxy.com.br/aprovacao/#<token>,
    sem login. A página só fala com ESTA função, que:
    - confere o token no banco (só o SHA-256 dele fica guardado), com limite de
      tentativas por IP e por link: funções approval_public_* (só a chave
@@ -19,7 +19,7 @@
    Sem dependências do Deno: o mesmo código roda nos testes (Node).
    ========================================================================== */
 
-const ALLOWED_ORIGINS = ["https://clientes.digitalgalaxy.com.br", "http://localhost:5600", "http://127.0.0.1:5600"];
+const ALLOWED_ORIGINS = ["https://painel.digitalgalaxy.com.br", "https://clientes.digitalgalaxy.com.br", "http://localhost:5600", "http://127.0.0.1:5600"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]{40,64}$/;
 const SESSION = /^[A-Za-z0-9-]{8,64}$/;

@@ -1,12 +1,12 @@
 /* Seção Clientes: lista, cadastro, edição e exclusão (só sem conteúdos) */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=e272ad83d0";
-import { icon } from "../../../js/lib/icons.js?v=e272ad83d0";
-import { validateClient, slugify } from "../domain/rules.js?v=e272ad83d0";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=e272ad83d0";
-import { stateBlock, loadingCards, button } from "../ui/states.js?v=e272ad83d0";
-import { STAGES, SERVICES, formatPhone, formatDocument } from "../domain/crm.js?v=e272ad83d0";
-import { moneyInput, parseMoney, todayBR, formatMoney, scheduleFrom, newRequestId } from "../domain/finance.js?v=e272ad83d0";
+import { $, esc, on } from "../../../js/lib/dom.js?v=85ca91d051";
+import { icon } from "../../../js/lib/icons.js?v=85ca91d051";
+import { validateClient, slugify } from "../domain/rules.js?v=85ca91d051";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=85ca91d051";
+import { stateBlock, loadingCards, button } from "../ui/states.js?v=85ca91d051";
+import { STAGES, SERVICES, formatPhone, formatDocument } from "../domain/crm.js?v=85ca91d051";
+import { moneyInput, parseMoney, todayBR, formatMoney, scheduleFrom, newRequestId } from "../domain/finance.js?v=85ca91d051";
 
 const initials = (name) => name.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 

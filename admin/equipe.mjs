@@ -272,7 +272,7 @@ async function main(command) {
     const password = await askNewPassword(username);
     await team.createClientAccess({ username, clientId: client.id, clientName: client.name, password });
     console.log(`\n✔ Login "${username}" criado para ${client.name}.`);
-    console.log("  Envie ao cliente o endereço https://clientes.digitalgalaxy.com.br, o usuário e a senha (de preferência por canais separados).");
+    console.log("  Envie ao cliente o endereço https://painel.digitalgalaxy.com.br, o usuário e a senha (de preferência por canais separados).");
     console.log("  Ele vê só os conteúdos deste cliente com status Aguardando aprovação, Aprovado ou Publicado.");
     await warnIfSignupOpen(team);
     return;
