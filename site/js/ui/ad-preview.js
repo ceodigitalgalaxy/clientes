@@ -10,11 +10,11 @@
    A mídia passa pelas regras de ui/media.js (players oficiais, aviso + link).
    ========================================================================== */
 
-import { esc } from "../lib/dom.js?v=d6edbeaab5";
-import { icon } from "../lib/icons.js?v=d6edbeaab5";
-import { stampLabel } from "../lib/dates.js?v=d6edbeaab5";
-import { renderFinal } from "./preview.js?v=d6edbeaab5";
-import { AD_STATUS, AD_OBJECTIVES, AD_EVENTS, platformLabel } from "../domain/ads.js?v=d6edbeaab5";
+import { esc } from "../lib/dom.js?v=85ca91d051";
+import { icon } from "../lib/icons.js?v=85ca91d051";
+import { stampLabel } from "../lib/dates.js?v=85ca91d051";
+import { renderFinal } from "./preview.js?v=85ca91d051";
+import { AD_STATUS, AD_OBJECTIVES, AD_EVENTS, platformLabel } from "../domain/ads.js?v=85ca91d051";
 
 export const adStatusBadge = (status) => {
   const s = AD_STATUS[status];

@@ -12,7 +12,7 @@
      e a encerra no Supabase.
    ========================================================================== */
 
-import { parseUsername, loginEmail, usernameFromEmail, accountKind } from "../domain/accounts.js?v=d6edbeaab5";
+import { parseUsername, loginEmail, usernameFromEmail, accountKind } from "../domain/accounts.js?v=85ca91d051";
 
 const STORAGE_KEYS = { equipe: "dg-painel-sessao", cliente: "dg-portal-sessao" };
 const RENEW_BEFORE_MS = 60_000;   // renova o token 1 minuto antes de vencer
@@ -140,6 +140,32 @@ export function createAuth({ url, apiKey, kind = "equipe", storage = safeStorage
     refresh() {
       if (!refreshing) refreshing = doRefresh().finally(() => { refreshing = null; });
       return refreshing;
+    },
+
+    /** Troca a própria senha: confere a atual antes (quem pegou o aparelho aberto não troca) */
+    async changePassword(current, next) {
+      if (!session) throw new AuthError(MESSAGES.signedOut, "signed_out");
+      const email = session.user.email;
+      const check = await post("token?grant_type=password", { email, password: current });
+      if (check.response.status === 429) throw new AuthError(MESSAGES.limited, "limited");
+      if (!check.response.ok || !check.data?.access_token) throw new AuthError("A senha atual não confere.", "invalid");
+      save(check.data);
+      let response;
+      try {
+        response = await fetchImpl(`${base}/user`, {
+          method: "PUT",
+          headers: { apikey: apiKey, "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ password: next }),
+          signal: AbortSignal.timeout(15000)
+        });
+      } catch { throw new AuthError(MESSAGES.offline, "offline"); }
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        if (data?.error_code === "same_password") throw new AuthError("A senha nova precisa ser diferente da atual.", "same");
+        if (data?.error_code === "weak_password") throw new AuthError("Senha fraca demais. Use uma senha mais longa e variada.", "weak");
+        throw new AuthError("Não foi possível trocar a senha agora. Tente de novo.", "failed");
+      }
+      return true;
     },
 
     /** Encerra a sessão neste navegador e no Supabase */

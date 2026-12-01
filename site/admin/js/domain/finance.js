@@ -513,6 +513,37 @@ export function installmentPreview(input = {}) {
   return splitInstallments(input.mode === "parcela" ? "parcela" : "total", amount, count)
     .map((cents, i) => ({ number: i + 1, total: count, cents, due: monthDue(first, i) }));
 }
+/** Parcelas com datas e valores livres (o cliente paga nas datas combinadas, até no Pix) */
+export function scheduleFrom(input = {}) {
+  return installmentPreview(input).map((r) => ({ due_date: r.due, amount_cents: r.cents }));
+}
+export function validateCustomInstallments(input = {}, { categories = [] } = {}) {
+  const errors = {};
+  const direction = input.direction === "despesa" ? "despesa" : "receita";
+  const items = (Array.isArray(input.items) ? input.items : []).map((it) => ({ due_date: clean(it.due_date), amount_cents: typeof it.amount_cents === "number" ? it.amount_cents : parseMoney(it.amount) }));
+  const value = {
+    p_direction: direction,
+    p_description: clean(input.description),
+    p_category: clean(input.category_id),
+    p_items: items,
+    p_client: direction === "receita" ? clean(input.client_id) : null,
+    p_counterparty: clean(input.counterparty),
+    p_account: clean(input.account_id),
+    p_method: Object.hasOwn(METHODS, input.method) ? input.method : null,
+    p_notes: clean(input.notes)
+  };
+  if (!value.p_description) errors.description = "Descreva o lançamento.";
+  else if (value.p_description.length > 200) errors.description = "Use até 200 caracteres.";
+  if (items.length < 2 || items.length > 120) errors.schedule = "De 2 a 120 parcelas.";
+  else if (items.some((it) => !validDate(it.due_date))) errors.schedule = "Confira as datas das parcelas.";
+  else if (items.some((it) => it.amount_cents == null || it.amount_cents <= 0)) errors.schedule = "Toda parcela precisa de valor maior que zero.";
+  else if (items.reduce((t, it) => t + it.amount_cents, 0) > MAX_CENTS) errors.schedule = "Valor alto demais.";
+  if (!isId(value.p_category)) errors.category_id = "Escolha a categoria.";
+  else if (categories.length && categories.find((c) => c.id === value.p_category)?.direction !== direction) errors.category_id = "Esta categoria é de outro tipo.";
+  if (value.p_client && !isId(value.p_client)) errors.client_id = "Cliente inválido.";
+  if (value.p_account && !isId(value.p_account)) errors.account_id = "Conta inválida.";
+  return { value, errors };
+}
 export const installmentLabel = (e) => (e?.installment_group_id ? `Parcela ${e.installment_number}/${e.installment_total}` : "");
 
 /* ---------- Situação dos pagamentos ---------- */

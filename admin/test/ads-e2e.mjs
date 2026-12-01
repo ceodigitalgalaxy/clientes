@@ -106,7 +106,8 @@ watch(portal, "portal");
 await step("Entrar no painel e no portal; abas vazias", async () => {
   await admin.goto(`${ORIGIN}/admin/`);
   await signIn(admin, "admdg-teste", "Senha-de-teste-123");
-  await admin.click('[data-route="anuncios"]');
+  await admin.click('[data-route="gestao"]');
+  await admin.click('[data-ptab="anuncios"]');
   await admin.waitForSelector("#ads-list .state__title");
   assert.match(await admin.textContent("#ads-list"), /Nenhum anúncio cadastrado ainda/);
   await portal.goto(`${ORIGIN}/`);
@@ -234,8 +235,8 @@ await step("6. Equipe recebe a atualização (aviso no menu) e edita o criativo"
   await admin.reload();
   await admin.waitForSelector("[data-ads-attention]:not([hidden])");
   assert.equal(await admin.textContent("[data-ads-attention]"), "1");
-  await admin.waitForSelector(".ad-card.needs-attention");
-  await admin.click(".ad-card__open");
+  await admin.waitForSelector(".adrow.needs-attention");
+  await admin.click(".adrow.needs-attention .adrow__main");
   await admin.waitForSelector("#ad-drawer[open] .decision--ajustes");
   assert.match(await admin.textContent("#ad-drawer .decision--ajustes"), /Trocar a foto da capa/);
   await admin.click("#ad-drawer [data-ad-edit]");
@@ -302,8 +303,8 @@ await step("8. Cliente aprova (com confirmação) e o histórico anterior contin
 await step("Painel: histórico completo e versão 1 preservada", async () => {
   await admin.click('#ad-drawer [data-action="close-drawer"]');
   await admin.click('[data-ad-tab="aprovado"]');
-  await admin.waitForSelector(".ad-card");
-  await admin.click(".ad-card__open");
+  await admin.waitForSelector(".adrow");
+  await admin.click(".adrow__main");
   await admin.waitForSelector("#ad-drawer[open] .decision--aprovado");
   const h = await admin.textContent("#ad-drawer .ad-history");
   assert.match(h, /Aprovado.*Cliente \(padaria\).*Enviado para aprovação.*Equipe \(admdg-teste\).*Alterações solicitadas.*Enviado para aprovação.*Rascunho criado/s);
@@ -368,8 +369,8 @@ await step("Arquivar e reativar; rascunho some do cliente, arquivado aparece na 
   assert.equal(await portal.locator(".ad-card").count(), 0, "rascunho (mesmo já enviado antes) não aparece");
 });
 
-await step("Excluir: rascunho nunca enviado pode; enviado não (arquivar)", async () => {
-  assert.equal(await admin.locator("#ad-drawer [data-ad-delete]").count(), 0, "anúncio com histórico não mostra excluir");
+await step("Excluir: administrador exclui de vez (duas confirmações), até rascunho novo", async () => {
+  assert.equal(await admin.locator("#ad-drawer [data-ad-delete]").count(), 1, "administrador pode excluir mesmo com histórico");
   await admin.click('#ad-drawer [data-action="close-drawer"]');
   await admin.click('#view-anuncios [data-action="new-ad"]');
   await admin.selectOption('#ad-modal [name="client_id"]', estudio.id);
@@ -379,7 +380,10 @@ await step("Excluir: rascunho nunca enviado pode; enviado não (arquivar)", asyn
   await admin.waitForSelector("#ad-drawer[open] [data-ad-delete]");
   await admin.click("#ad-drawer [data-ad-delete]");
   await confirmOk();
-  await toastSays(admin, /Rascunho excluído/);
+  await admin.waitForSelector("#bulk-delete-modal[open]");
+  await admin.fill("#bulk-delete-modal [name=word]", "EXCLUIR");
+  await admin.click("[data-bulk-delete-ok]");
+  await toastSays(admin, /Anúncio excluído/);
   assert.equal((await store.listAds({ client_id: estudio.id })).length, 0);
 });
 
@@ -466,15 +470,15 @@ await step("Importar anúncios por planilha: prévia, rascunhos, envio dos marca
   assert.ok(!titles.includes("Vídeo da fornada") && !titles.includes("Post LinkedIn"));
   await admin.click("#import-preview [data-imp-see]");
   await admin.waitForURL(/#\/anuncios/);
-  await admin.waitForFunction(() => [...document.querySelectorAll(".ad-card__title")].some((n) => n.textContent === "Vídeo da fornada"));
+  await admin.waitForFunction(() => [...document.querySelectorAll(".adrow__title")].some((n) => n.textContent === "Vídeo da fornada"));
 });
 
 await step("Enviar vários anúncios para aprovação de uma vez (os sem criativo ficam de fora)", async () => {
   await admin.click('[data-ad-tab="rascunho"]');
-  await admin.waitForSelector('.ad-card:has-text("Vídeo da fornada")');
+  await admin.waitForSelector('.adrow:has-text("Vídeo da fornada")');
   assert.ok(await admin.isHidden("#ads-bulk"), "barra só aparece com algo marcado");
-  await admin.check('.ad-card:has-text("Vídeo da fornada") [data-ad-pick]');
-  await admin.check('.ad-card:has-text("Post LinkedIn") [data-ad-pick]');
+  await admin.check('.adrow:has-text("Vídeo da fornada") [data-ad-pick]');
+  await admin.check('.adrow:has-text("Post LinkedIn") [data-ad-pick]');
   assert.equal(await admin.textContent("#ads-bulk [data-ads-bulk-count]"), "2");
   await shot(admin, "a10-anuncios-em-massa");
   await admin.click("#ads-bulk [data-ads-bulk-apply]");
@@ -488,8 +492,8 @@ await step("Enviar vários anúncios para aprovação de uma vez (os sem criativ
   await admin.waitForSelector("#ads-bulk", { state: "hidden" });
   // Marcar como arte final em massa (só os editáveis)
   await admin.click('[data-ad-tab="rascunho"]');
-  await admin.waitForSelector('.ad-card:has-text("Post LinkedIn")');
-  await admin.check('.ad-card:has-text("Post LinkedIn") [data-ad-pick]');
+  await admin.waitForSelector('.adrow:has-text("Post LinkedIn")');
+  await admin.check('.adrow:has-text("Post LinkedIn") [data-ad-pick]');
   await admin.selectOption("#ads-bulk [data-ads-bulk-action]", "stage:final");
   await admin.click("#ads-bulk [data-ads-bulk-apply]");
   await admin.waitForSelector("#confirm-modal[open]");
@@ -497,7 +501,7 @@ await step("Enviar vários anúncios para aprovação de uma vez (os sem criativ
   await confirmOk();
   await toastSays(admin, /1 anúncio marcado como arte final/);
   assert.equal((await store.listAds({ client_id: padaria.id })).find((a) => a.title === "Post LinkedIn").creative_stage, "final");
-  await admin.waitForSelector('.ad-card:has-text("Post LinkedIn") .stage-badge', { state: "detached" });
+  await admin.waitForFunction(() => ![...document.querySelectorAll(".adrow")].some((r) => r.textContent.includes("Post LinkedIn") && r.textContent.includes("referência")));
   // Selecionar todos (da aba) e desmarcar
   await admin.click('[data-ad-tab=""]');
   await admin.waitForSelector("[data-ads-all]:not([hidden])");
@@ -513,8 +517,7 @@ await step("Criativo do Instagram aparece como capa nos cards (painel e portal)"
   await store.addAdAsset({ ad_id: ad.id, kind: "video", url: "https://www.instagram.com/padariacentral/reel/Cabc123/", position: 0 });
   await store.adTransition(team, { p_ad_id: ad.id, p_action: "enviar" });
   await admin.reload();
-  await admin.waitForSelector('.ad-card:has-text("Reel de referência") .embed-cover--instagram iframe');
-  assert.equal(await admin.getAttribute('.ad-card:has-text("Reel de referência") .embed-cover iframe', "src"), "https://www.instagram.com/p/Cabc123/embed/");
+  await admin.waitForSelector('.adrow:has-text("Reel de referência")');   // no painel a lista é compacta (sem capa)
   await portalAds();
   await portal.waitForSelector('.ad-card:has-text("Reel de referência") .embed-cover--instagram iframe');
   await portal.click('.ad-card:has-text("Reel de referência") .ad-card__open');

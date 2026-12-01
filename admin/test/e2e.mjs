@@ -339,16 +339,20 @@ await step("Excluir pede confirmação (cancelar mantém)", async () => {
 await step("Excluir após confirmar", async () => {
   await page.click('.row:has-text("Post de Natal") [data-menu-toggle]'); await page.click('.row:has-text("Post de Natal") .menu [data-delete-content]');
   await page.click('#confirm-modal [data-confirm="ok"]');
+  // 2ª confirmação: digitar EXCLUIR
+  await page.waitForSelector("#bulk-delete-modal[open]");
+  await page.fill("#bulk-delete-modal [name=word]", "EXCLUIR");
+  await page.click("[data-bulk-delete-ok]");
   await page.waitForFunction(() => document.querySelectorAll(".row[data-row]").length === 2);
   assert.equal(await toastText(), "Conteúdo excluído");
   assert.equal((await store.listContents()).length, 2, "removido do armazenamento");
 });
 
-await step("Cliente com conteúdos não mostra opção de excluir; sem conteúdos mostra", async () => {
+await step("Administrador pode excluir qualquer cliente (com conteúdos, vai tudo junto)", async () => {
   await page.click('.admin-nav [data-route="clientes"]');
   await page.click('.crm-name:has-text("Padaria Central")');
   await page.waitForSelector("#client-page .crm-links");
-  assert.equal(await page.locator("#client-page [data-delete-client]").count(), 0);
+  assert.equal(await page.locator("#client-page [data-delete-client]").count(), 1);
   await page.click('.admin-nav [data-route="clientes"]');
   await page.click('.crm-name:has-text("Estúdio Luz")');
   await page.waitForSelector("#client-page .crm-links");

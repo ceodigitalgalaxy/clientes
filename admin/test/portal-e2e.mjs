@@ -287,6 +287,9 @@ await step("Título editado e conteúdo excluído no painel refletem no calendá
   await portal.waitForSelector("#drawer[open]");
   await admin.click('.row:has-text("Vídeo do forno") [data-menu-toggle]'); await admin.click('.row:has-text("Vídeo do forno") .menu [data-delete-content]');
   await admin.click('#confirm-modal [data-confirm="ok"]');
+  await admin.waitForSelector("#bulk-delete-modal[open]");
+  await admin.fill("#bulk-delete-modal [name=word]", "EXCLUIR");
+  await admin.click("[data-bulk-delete-ok]");
   await admin.waitForFunction(() => ![...document.querySelectorAll(".row__title")].some((n) => n.textContent === "Vídeo do forno"));
   await portalRefocus();
   await portal.waitForSelector("#drawer:not([open])", { state: "attached" });

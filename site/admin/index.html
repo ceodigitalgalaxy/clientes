@@ -17,11 +17,11 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=d6edbeaab5"></script>
+  <script src="js/theme-boot.js?v=85ca91d051"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=d6edbeaab5">
-  <link rel="stylesheet" href="css/admin.css?v=d6edbeaab5">
-  <script type="module" src="js/main.js?v=d6edbeaab5"></script>
+  <link rel="stylesheet" href="../css/style.css?v=85ca91d051">
+  <link rel="stylesheet" href="css/admin.css?v=85ca91d051">
+  <script type="module" src="js/main.js?v=85ca91d051"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -81,7 +81,6 @@
       <a class="admin-nav__link" href="#/gestao" data-route="gestao" data-icon="layers"><span class="admin-nav__text">Demandas</span></a>
       <a class="admin-nav__link" href="#/conteudos" data-route="conteudos" data-icon="calendar"><span class="admin-nav__text">Conteúdos</span></a>
       <a class="admin-nav__link" href="#/aprovacoes" data-route="aprovacoes" data-icon="check" data-needs="send"><span class="admin-nav__text">Aprovações</span><span class="nav-badge" data-approvals-attention hidden></span></a>
-      <a class="admin-nav__link" href="#/anuncios" data-route="anuncios" data-icon="megaphone"><span class="admin-nav__text">Anúncios</span><span class="nav-badge" data-ads-attention hidden></span></a>
       <a class="admin-nav__link" href="#/equipe" data-route="equipe" data-icon="user" data-needs="admin"><span class="admin-nav__text">Equipe</span></a>
     </nav>
     <div class="sidebar__foot">
@@ -208,6 +207,11 @@
           <button class="btn btn--primary" type="button" data-action="new-task" data-icon="sparkle">Nova demanda</button>
         </div>
       </div>
+      <nav class="ptabs" aria-label="Partes de Demandas">
+        <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
+        <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
+        <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios a subir<span class="nav-badge" hidden></span></a>
+      </nav>
       <div class="board-bar" id="board-bar"></div>
       <div class="tboard" id="tboard" aria-busy="true"></div>
     </section>
@@ -329,10 +333,16 @@
     <section class="view" id="view-anuncios" data-view="anuncios" aria-labelledby="anuncios-title" hidden>
       <div class="view__head">
         <div>
-          <h1 class="view__title" id="anuncios-title">Anúncios</h1>
+          <h1 class="view__title" id="anuncios-title">Anúncios a subir</h1>
+          <p class="view__count">O que precisa ir para o ar, separado por cliente</p>
         </div>
         <button class="btn btn--primary" type="button" data-action="new-ad" data-icon="sparkle">Novo anúncio</button>
       </div>
+      <nav class="ptabs" aria-label="Partes de Demandas">
+        <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
+        <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
+        <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios a subir<span class="nav-badge" data-ads-attention hidden></span></a>
+      </nav>
       <div class="ads-filters">
         <div class="status-tabs" role="tablist" aria-label="Filtrar por status" data-ad-tabs></div>
         <label class="field ads-filters__client">
@@ -344,7 +354,7 @@
         <p class="list-count" id="ads-count" aria-live="polite"></p>
         <button class="link-btn" type="button" data-ads-all hidden>Selecionar todos</button>
       </div>
-      <div class="ad-grid" id="ads-list" aria-busy="true"></div>
+      <div class="ad-groups" id="ads-list" aria-busy="true"></div>
       <!-- Ações em massa nos anúncios marcados -->
       <div class="bulk" id="ads-bulk" role="region" aria-label="Ações nos anúncios marcados" hidden>
         <p class="bulk__count" aria-live="polite"><b data-ads-bulk-count>0</b> <span data-ads-bulk-word>selecionados</span></p>
@@ -355,6 +365,7 @@
             <option value="stage:referencia">Marcar criativo como referência</option>
             <option value="stage:final">Marcar criativo como arte final</option>
             <option value="arquivar">Arquivar</option>
+            <option value="excluir" data-needs="admin">Excluir de vez</option>
           </select>
         </label>
         <button class="btn btn--primary btn--sm" type="button" data-ads-bulk-apply>Aplicar</button>
@@ -612,13 +623,32 @@
           <input class="field__input" name="tags" autocomplete="off" maxlength="300" placeholder="Ex.: prioridade, indicação">
         </label>
         <fieldset class="field form-grid__wide crm-money" data-needs="finmanage" data-client-money>
-          <legend class="field__label">Mensalidade <span class="field__optional">(gera as cobranças em Entradas)</span></legend>
-          <div class="form-grid">
+          <legend class="field__label">Como o cliente paga <span class="field__optional">(gera as cobranças em Entradas)</span></legend>
+          <div class="seg seg--full bill-kinds" role="radiogroup" aria-label="Tipo de cobrança">
+            <label class="seg__opt"><input type="radio" name="bill_kind" value="mensal" checked><span>Mensalidade</span></label>
+            <label class="seg__opt"><input type="radio" name="bill_kind" value="parcelado"><span>Parcelado (datas combinadas)</span></label>
+            <label class="seg__opt"><input type="radio" name="bill_kind" value="avista"><span>À vista</span></label>
+          </div>
+          <div class="form-grid" data-bill="mensal">
             <label class="field"><span class="field__label">Valor mensal</span><span class="input-row"><span class="field__suffix">R$</span><input class="field__input" name="monthly_value" inputmode="decimal" autocomplete="off" placeholder="0,00"></span></label>
             <label class="field"><span class="field__label">Dia do vencimento</span><input class="field__input" name="due_day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="10"></label>
+          </div>
+          <div class="form-grid" data-bill="parcelado" hidden>
+            <label class="field form-grid__wide"><span class="field__label">O que está sendo pago</span><input class="field__input" name="bill_desc" maxlength="200" autocomplete="off" placeholder="Ex.: Site institucional, pacote de fotos"></label>
+            <label class="field"><span class="field__label">Valor total</span><span class="input-row"><span class="field__suffix">R$</span><input class="field__input" name="bill_total" inputmode="decimal" autocomplete="off" placeholder="0,00"></span></label>
+            <label class="field"><span class="field__label">Em quantas vezes</span><input class="field__input" name="bill_count" type="number" min="2" max="60" step="1" inputmode="numeric" placeholder="3"></label>
+            <label class="field"><span class="field__label">1º pagamento</span><input class="field__input" name="bill_first" type="date"></label>
+            <div class="form-grid__wide" data-bill-schedule></div>
+          </div>
+          <div class="form-grid" data-bill="avista" hidden>
+            <label class="field form-grid__wide"><span class="field__label">O que está sendo pago</span><input class="field__input" name="cash_desc" maxlength="200" autocomplete="off" placeholder="Ex.: Identidade visual"></label>
+            <label class="field"><span class="field__label">Valor</span><span class="input-row"><span class="field__suffix">R$</span><input class="field__input" name="cash_value" inputmode="decimal" autocomplete="off" placeholder="0,00"></span></label>
+            <label class="field"><span class="field__label">Data do pagamento</span><input class="field__input" name="cash_date" type="date"></label>
+          </div>
+          <div class="form-grid">
             <label class="field"><span class="field__label">Forma de pagamento</span><select class="field__input" name="payment_method"><option value="pix">Pix</option><option value="boleto">Boleto</option><option value="cartao">Cartão</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></label>
           </div>
-          <span class="field__hint" data-money-hint>Com valor e dia preenchidos, as cobranças mensais entram sozinhas em Entradas.</span>
+          <span class="field__hint" data-money-hint>Mensalidade: as cobranças de cada mês entram sozinhas em Entradas. Parcelado: escolha as datas e os valores de cada parcela.</span>
         </fieldset>
       </div>
       <p class="form-error" role="alert" hidden></p>
@@ -669,7 +699,7 @@
         </div>
       </div>
       <dl class="access-card">
-        <div><dt>Endereço</dt><dd>https://clientes.digitalgalaxy.com.br</dd></div>
+        <div><dt>Endereço</dt><dd>https://painel.digitalgalaxy.com.br</dd></div>
         <div><dt>Usuário</dt><dd data-done-user></dd></div>
         <div><dt>Senha</dt><dd class="access-card__secret" data-done-password></dd></div>
       </dl>

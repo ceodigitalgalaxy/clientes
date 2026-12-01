@@ -1,18 +1,18 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=d6edbeaab5";
-import { typeBadge } from "../../../js/ui/badges.js?v=d6edbeaab5";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=d6edbeaab5";
-import { PRIORITIES } from "../domain/rules.js?v=d6edbeaab5";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=d6edbeaab5";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=d6edbeaab5";
-import { reviewSections, mountReview } from "./content-review.js?v=d6edbeaab5";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=d6edbeaab5";
-import { kebab } from "../ui/menu.js?v=d6edbeaab5";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=d6edbeaab5";
+import { $, esc, on } from "../../../js/lib/dom.js?v=85ca91d051";
+import { icon } from "../../../js/lib/icons.js?v=85ca91d051";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=85ca91d051";
+import { typeBadge } from "../../../js/ui/badges.js?v=85ca91d051";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=85ca91d051";
+import { PRIORITIES } from "../domain/rules.js?v=85ca91d051";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=85ca91d051";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=85ca91d051";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=85ca91d051";
+import { reviewSections, mountReview } from "./content-review.js?v=85ca91d051";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=85ca91d051";
+import { kebab } from "../ui/menu.js?v=85ca91d051";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=85ca91d051";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
@@ -86,7 +86,7 @@ const EVENT_TEXT = {
 };
 export const eventText = (e) => (EVENT_TEXT[e.event_type] || (() => e.event_type))(e);
 
-export function setupContents({ api, state, toast, confirm, navigate }) {
+export function setupContents({ api, state, toast, confirm, navigate, del }) {
   const list = $("#contents-list");
   const count = $("#contents-count");
   const filtersForm = $("#filters");
@@ -556,11 +556,11 @@ export function setupContents({ api, state, toast, confirm, navigate }) {
     const ok = await confirm({
       title: `Excluir "${content.title}"?`,
       text: `Some do calendário de ${clientName(content.client_id)} junto com ${parts.join(", ").replace(/, ([^,]*)$/, " e $1")}.${sent ? " Ele já foi enviado ao cliente e sai também dos links de aprovação." : ""} Não dá para desfazer.`,
-      confirmLabel: "Excluir conteúdo"
+      confirmLabel: "Continuar"
     });
-    if (!ok) return;
+    if (!ok || !(await del.typed(`Você vai excluir "${content.title}" de vez. Não dá para desfazer.`))) return;
     try {
-      await api.deleteContent(content.id);
+      await api.adminDelete("conteudo", [content.id]);
       if (drawer.open) closeDialog(drawer);
       toast("Conteúdo excluído");
       await load();
@@ -698,26 +698,7 @@ export function setupContents({ api, state, toast, confirm, navigate }) {
 
   /* ---------- Exclusão em lote (só administrador): duas confirmações ---------- */
   on(view, "click", '[data-action="go-select"]', () => setMode("lista"));
-  const bulkDeleteModal = $("#bulk-delete-modal");
-  const bulkDeleteForm = bulkDeleteModal.querySelector("form");
-  const bulkDeleteOk = bulkDeleteModal.querySelector("[data-bulk-delete-ok]");
-  wireDialog(bulkDeleteModal);
-  bulkDeleteForm.elements.word.addEventListener("input", () => { bulkDeleteOk.disabled = bulkDeleteForm.elements.word.value.trim().toUpperCase() !== "EXCLUIR"; });
-  /** Segunda confirmação: só libera ao digitar EXCLUIR */
-  function typedConfirm(text) {
-    return new Promise((resolve) => {
-      bulkDeleteModal.querySelector("#bulk-delete-text").textContent = text;
-      bulkDeleteForm.reset();
-      bulkDeleteOk.disabled = true;
-      let answered = false;
-      const finish = (value) => { if (answered) return; answered = true; closeDialog(bulkDeleteModal); resolve(value); };
-      bulkDeleteForm.onsubmit = (event) => { event.preventDefault(); if (!bulkDeleteOk.disabled) finish(true); };
-      bulkDeleteModal.querySelector("[data-bulk-delete-cancel]").onclick = () => finish(false);
-      bulkDeleteModal.addEventListener("close", () => finish(false), { once: true });
-      bulkDeleteModal.showModal();
-      bulkDeleteForm.elements.word.focus();
-    });
-  }
+  const typedConfirm = (text) => del.typed(text);
   bulk.querySelector("[data-bulk-delete]").addEventListener("click", async (event) => {
     const button = event.currentTarget;   // depois de um await o evento já não tem currentTarget
     if (bulkBusy || !picked.size || !state.can.admin) return;
@@ -739,8 +720,7 @@ export function setupContents({ api, state, toast, confirm, navigate }) {
     bulkBusy = true;
     setBusy(button, true);
     try {
-      const gone = await api.deleteContents(chosen.map((c) => c.id));
-      const removed = Array.isArray(gone) ? gone.length : n;
+      const removed = await api.adminDelete("conteudo", chosen.map((c) => c.id));
       toast(removed === n ? `${n} ${n === 1 ? "conteúdo excluído" : "conteúdos excluídos"}` : `${removed} de ${n} excluídos (os outros você não tem permissão para excluir)`, removed === n ? "success" : "info");
       picked.clear();
       document.dispatchEvent(new CustomEvent("content-saved", { detail: {} }));

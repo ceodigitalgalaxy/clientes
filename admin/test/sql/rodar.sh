@@ -16,3 +16,4 @@ for f in "$MIG"/*.sql; do
 done
 echo "✔ $(ls "$MIG"/*.sql | wc -l) migrações aplicadas"
 $P -d dg_teste -f "$DIR/crm-e-parcelamentos.sql" 2>&1 | grep -E "ok:|FALHOU|ERROR" | sed 's/^.*NOTICE:  /  /'
+$P -d dg_teste -f "$DIR/exclusao.sql" 2>&1 | grep -E "ok:|FALHOU|ERROR" | sed 's/^.*NOTICE:  /  /'

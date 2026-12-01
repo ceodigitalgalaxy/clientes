@@ -4,20 +4,21 @@
      financeiro e só aparecem para quem tem acesso a ele (o banco também recusa).
    - Arrastar um cartão no Kanban muda a etapa (encerrado = inativo, no banco). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
-import { stateBlock, loadingRows } from "../ui/states.js?v=d6edbeaab5";
-import { setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
-import { STAGES, STAGE_LABEL, SERVICES, NOTE_KINDS, FILE_KINDS, formatPhone, formatDocument } from "../domain/crm.js?v=d6edbeaab5";
-import { formatMoney, shortDate, todayBR, paymentBadge, isOpenEntry, whatsappLink, chargeMessage, METHODS, installmentLabel, monthDue, STATUS, statusLabel } from "../domain/finance.js?v=d6edbeaab5";
-import { portalBlock } from "./access.js?v=d6edbeaab5";
+import { $, esc, on } from "../../../js/lib/dom.js?v=85ca91d051";
+import { icon } from "../../../js/lib/icons.js?v=85ca91d051";
+import { stateBlock, loadingRows } from "../ui/states.js?v=85ca91d051";
+import { setBusy } from "../ui/dialogs.js?v=85ca91d051";
+import { createBulk } from "../ui/bulk.js?v=85ca91d051";
+import { STAGES, STAGE_LABEL, SERVICES, NOTE_KINDS, FILE_KINDS, formatPhone, formatDocument } from "../domain/crm.js?v=85ca91d051";
+import { formatMoney, shortDate, todayBR, paymentBadge, isOpenEntry, whatsappLink, chargeMessage, METHODS, installmentLabel, monthDue, STATUS, statusLabel } from "../domain/finance.js?v=85ca91d051";
+import { portalBlock } from "./access.js?v=85ca91d051";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const initials = (name) => String(name || "").split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 const MODE_KEY = "dg-painel-clientes-modo";
 const daysAgo = (n) => { const d = new Date(`${todayBR()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 
-export function setupCrm({ api, state, toast, confirm, navigate, clientsForm, finance }) {
+export function setupCrm({ api, state, toast, confirm, navigate, del, reloadClients, clientsForm, finance }) {
   const root = $("#clients-list");
   const count = $("#clients-count");
   const filtersForm = $("#crm-filters");
@@ -119,6 +120,25 @@ export function setupCrm({ api, state, toast, confirm, navigate, clientsForm, fi
     syncMode(); render();
   });
 
+  // Seleção em massa (só administrador): excluir vários clientes de uma vez
+  const bulk = createBulk({ host: root, scope: "crm", noun: ["cliente", "clientes"], canDelete: () => state.can.admin && st.mode !== "kanban",
+    onDelete: (ids) => deleteClients(ids) });
+  async function deleteClients(ids) {
+    const chosen = state.clients.filter((c) => ids.includes(c.id));
+    if (!chosen.length) return false;
+    const ok = await del.confirmDelete({ one: "cliente", many: "clientes", names: chosen.map((c) => c.name),
+      extra: "Vão junto: conteúdos, aprovações, anúncios, demandas, anotações, arquivos e todo o financeiro do cliente." });
+    if (!ok) return false;
+    try {
+      const n = await api.adminDelete("cliente", chosen.map((c) => c.id));
+      toast(n === 1 ? "Cliente excluído" : `${n} clientes excluídos`, "success");
+      if (state.route === "cliente") navigate("clientes");
+      await reloadClients();
+      return true;
+    } catch (error) { toast(error.message, "error"); return false; }
+  }
+  on(document, "click", "[data-delete-client]", (event, btn) => { event.stopImmediatePropagation?.(); deleteClients([btn.dataset.deleteClient]); });
+
   function render(kind = "ok", message = "") {
     if (kind === "loading") { root.setAttribute("aria-busy", "true"); root.innerHTML = loadingRows(5); return; }
     if (kind === "error") {
@@ -136,20 +156,21 @@ export function setupCrm({ api, state, toast, confirm, navigate, clientsForm, fi
       return;
     }
     root.innerHTML = st.mode === "kanban" ? kanban(rows) : table(rows);
-    if (st.mode === "kanban") wireDrag();
+    if (st.mode === "kanban") { wireDrag(); bulk.clear(); } else bulk.sync(rows.map((c) => c.id));
   }
 
   function table(rows) {
     if (!rows.length) return stateBlock({ iconName: "search", title: "Nenhum cliente com esses filtros", text: "Limpe os filtros ou busque outro nome." });
     const money = sees();
-    const head = `<tr><th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col" class="hide-sm">Responsável</th><th scope="col" class="hide-sm">Serviços</th>${money ? '<th scope="col" class="num">Mensal</th><th scope="col" class="hide-sm">Venc.</th><th scope="col">Próximo pagamento</th>' : ""}<th scope="col"><span class="visually-hidden">Ações</span></th></tr>`;
+    const pick = state.can.admin;
+    const head = `<tr>${pick ? `<th scope="col" class="pick-col">${bulk.all()}</th>` : ""}<th scope="col">Cliente</th><th scope="col">Etapa</th><th scope="col" class="hide-sm">Responsável</th><th scope="col" class="hide-sm">Serviços</th>${money ? '<th scope="col" class="num">Mensal</th><th scope="col" class="hide-sm">Venc.</th><th scope="col">Próximo pagamento</th>' : ""}<th scope="col"><span class="visually-hidden">Ações</span></th></tr>`;
     const body = rows.map((c) => {
       const k = money ? contractOf(c.id) : null;
       const b = money ? badgeOf(c.id) : null;
       const services = c.services || [];
       const wa = c.whatsapp ? whatsappLink(c.whatsapp, `Olá ${c.contact_name || c.name}, tudo bem?`) : "";
-      return `<tr data-client-row="${esc(c.id)}">
-        <td><a class="crm-name" href="#/cliente?id=${esc(c.id)}">${avatar(c, "avatar--sm")}<span><b>${esc(c.name)}</b>${c.segment || c.city ? `<small>${esc([c.segment, c.city].filter(Boolean).join(" · "))}</small>` : ""}</span></a></td>
+      return `<tr data-client-row="${esc(c.id)}" data-pick-row>
+        ${pick ? `<td class="pick-col">${bulk.box(c.id, c.name)}</td>` : ""}<td><a class="crm-name" href="#/cliente?id=${esc(c.id)}">${avatar(c, "avatar--sm")}<span><b>${esc(c.name)}</b>${c.segment || c.city ? `<small>${esc([c.segment, c.city].filter(Boolean).join(" · "))}</small>` : ""}</span></a></td>
         <td>${stageChip(c.stage)}</td>
         <td class="hide-sm">${esc(c.contact_name || "")}${c.whatsapp ? `<small>${esc(formatPhone(c.whatsapp))}</small>` : ""}</td>
         <td class="hide-sm crm-services-cell"><span class="crm-tags">${services.slice(0, 2).map((x) => `<span class="tag-chip">${esc(x)}</span>`).join("")}${services.length > 2 ? `<span class="tag-chip tag-chip--more">+${services.length - 2}</span>` : ""}</span></td>
@@ -311,7 +332,7 @@ export function setupCrm({ api, state, toast, confirm, navigate, clientsForm, fi
           <div class="crm-links">
             <button class="btn btn--ghost btn--sm" type="button" data-client-contents="${esc(c.id)}">${icon("calendar")}<span>Conteúdos</span></button>
             <button class="btn btn--ghost btn--sm" type="button" data-brand-client-id="${esc(c.id)}">${icon("sparkle")}<span>Identidade para artes</span></button>
-            ${c.contents_count === 0 && state.can.admin ? `<button class="btn btn--ghost btn--sm btn--danger-text" type="button" data-delete-client="${esc(c.id)}">${icon("trash")}<span>Excluir cliente</span></button>` : ""}
+            ${state.can.admin ? `<button class="btn btn--ghost btn--sm btn--danger-text" type="button" data-delete-client="${esc(c.id)}">${icon("trash")}<span>Excluir cliente</span></button>` : ""}
           </div>
         </section>
       </div>`;

@@ -9,36 +9,37 @@
    O banco aplica as mesmas regras (RLS): esconder a tela não é a proteção.
    ========================================================================== */
 
-import { $, on } from "../../js/lib/dom.js?v=d6edbeaab5";
-import { icon, brandMark } from "../../js/lib/icons.js?v=d6edbeaab5";
-import { toast } from "../../js/ui/toast.js?v=d6edbeaab5";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=d6edbeaab5";
-import { createAuth } from "../../js/lib/auth.js?v=d6edbeaab5";
-import { createStorage } from "../../js/lib/storage.js?v=d6edbeaab5";
-import { createSupabaseStore } from "./data/store.js?v=d6edbeaab5";
-import { createApi } from "./api.js?v=d6edbeaab5";
-import { validateContentFilters } from "./domain/rules.js?v=d6edbeaab5";
-import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=d6edbeaab5";
-import { setupClients } from "./views/clients.js?v=d6edbeaab5";
-import { setupContents } from "./views/contents.js?v=d6edbeaab5";
-import { setupAccess } from "./views/access.js?v=d6edbeaab5";
-import { setupImport } from "./views/import.js?v=d6edbeaab5";
-import { setupAds } from "./views/ads.js?v=d6edbeaab5";
-import { setupBrand } from "./views/brand.js?v=d6edbeaab5";
-import { setupApprovals } from "./views/approvals.js?v=d6edbeaab5";
-import { setupTeam } from "./views/team.js?v=d6edbeaab5";
-import { setupTasks } from "./views/tasks.js?v=d6edbeaab5";
-import { setupBoard } from "./views/board.js?v=d6edbeaab5";
-import { formatFromContent } from "./domain/tasks.js?v=d6edbeaab5";
-import { setupHome } from "./views/home.js?v=d6edbeaab5";
-import { setupInbox } from "./views/inbox.js?v=d6edbeaab5";
-import { setupPush } from "./views/push.js?v=d6edbeaab5";
-import { wireMenus } from "./ui/menu.js?v=d6edbeaab5";
-import { setupSearch } from "./views/search.js?v=d6edbeaab5";
-import { setupFinance } from "./views/finance.js?v=d6edbeaab5";
-import { setupCrm } from "./views/crm.js?v=d6edbeaab5";
-import { setupDashboard } from "./views/dashboard.js?v=d6edbeaab5";
-import { setupSettings } from "./views/settings.js?v=d6edbeaab5";
+import { $, on } from "../../js/lib/dom.js?v=85ca91d051";
+import { icon, brandMark } from "../../js/lib/icons.js?v=85ca91d051";
+import { toast } from "../../js/ui/toast.js?v=85ca91d051";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=85ca91d051";
+import { createAuth } from "../../js/lib/auth.js?v=85ca91d051";
+import { createStorage } from "../../js/lib/storage.js?v=85ca91d051";
+import { createSupabaseStore } from "./data/store.js?v=85ca91d051";
+import { createApi } from "./api.js?v=85ca91d051";
+import { validateContentFilters } from "./domain/rules.js?v=85ca91d051";
+import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=85ca91d051";
+import { createDeleteFlow } from "./ui/delete.js?v=85ca91d051";
+import { setupClients } from "./views/clients.js?v=85ca91d051";
+import { setupContents } from "./views/contents.js?v=85ca91d051";
+import { setupAccess } from "./views/access.js?v=85ca91d051";
+import { setupImport } from "./views/import.js?v=85ca91d051";
+import { setupAds } from "./views/ads.js?v=85ca91d051";
+import { setupBrand } from "./views/brand.js?v=85ca91d051";
+import { setupApprovals } from "./views/approvals.js?v=85ca91d051";
+import { setupTeam } from "./views/team.js?v=85ca91d051";
+import { setupTasks } from "./views/tasks.js?v=85ca91d051";
+import { setupBoard } from "./views/board.js?v=85ca91d051";
+import { formatFromContent } from "./domain/tasks.js?v=85ca91d051";
+import { setupHome } from "./views/home.js?v=85ca91d051";
+import { setupInbox } from "./views/inbox.js?v=85ca91d051";
+import { setupPush } from "./views/push.js?v=85ca91d051";
+import { wireMenus } from "./ui/menu.js?v=85ca91d051";
+import { setupSearch } from "./views/search.js?v=85ca91d051";
+import { setupFinance } from "./views/finance.js?v=85ca91d051";
+import { setupCrm } from "./views/crm.js?v=85ca91d051";
+import { setupDashboard } from "./views/dashboard.js?v=85ca91d051";
+import { setupSettings } from "./views/settings.js?v=85ca91d051";
 
 /* O painel não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (veja .admin em admin.css). */
@@ -47,7 +48,7 @@ document.body.classList.add("is-ready");
 
 const ROUTES = ["dashboard", "inicio", "demandas", "gestao", "conteudos", "aprovacoes", "anuncios", "clientes", "cliente", "importar", "financeiro", "entradas", "despesas", "parcelamentos",
   "pagamentos", "contratos", "relatorios", "equipe", "configuracoes"];
-const TITLES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios",
+const TITLES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios a subir",
   clientes: "Clientes", cliente: "Cliente", importar: "Importar por planilha", financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos",
   pagamentos: "Calendário de pagamentos", contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", configuracoes: "Configurações" };
 // Seções que dependem do perfil (o banco recusa de qualquer jeito; aqui só não mostramos)
@@ -104,6 +105,7 @@ async function loadTeam() {
 }
 
 const confirm = createConfirm($("#confirm-modal"));
+const del = createDeleteFlow({ confirm });   // exclusão definitiva: 2 confirmações
 
 function navigate(route, params = {}, { replace = false } = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
@@ -127,17 +129,17 @@ async function loadClients() {
 }
 
 let crmView = null;   // tela de Clientes (criada depois do financeiro)
-const clients = setupClients({ api, state, toast, confirm, navigate,
+const clients = setupClients({ api, state, toast, confirm, navigate, del,
   onRender: (kind, message) => { if (crmView && state.route === "clientes") crmView.render(kind, message); },
   onClientsChanged: async () => { await loadClients(); if (state.route === "conteudos") await contents.load(); await crmView?.changed(); } });
 setupBrand({ api, state, toast });
-const contents = setupContents({ api, state, toast, confirm, navigate });
+const contents = setupContents({ api, state, toast, confirm, navigate, del });
 setupAccess({ api, state, toast, confirm, onChanged: async () => { await loadClients(); await crmView?.changed(); } });
 const importer = setupImport({ api, state, toast, navigate });
-const adsView = setupAds({ api, state, toast, confirm, navigate });
+const adsView = setupAds({ api, state, toast, confirm, navigate, del });
 const teamView = setupTeam({ api, state, toast, confirm, loadTeam });
 const tasksView = setupTasks({ api, state, toast, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), unreadFor: (kinds) => inbox.unreadFor(kinds) });
-const boardView = setupBoard({ api, state, toast, confirm, openContent: (id) => contents.openById(id) });
+const boardView = setupBoard({ api, state, toast, confirm, del, openContent: (id) => contents.openById(id) });
 const homeView = setupHome({ api, state, navigate, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), openForm: () => contents.openForm(), focusContents: (opts) => contents.focus(opts) });
 const push = setupPush({ api, toast });
 const inbox = setupInbox({ api, state, push, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), openEntry: (id) => financeView.openEntry(id), onNew: newsArrived });
@@ -192,8 +194,8 @@ navigator.serviceWorker?.addEventListener("message", (event) => {
 wireMenus();
 const search = setupSearch({ api, state, navigate, openTask: (id) => boardView.openTask(id), openContent: (id) => contents.openById(id),
   openClient: (id) => (state.can.admin ? navigate("cliente", { id }) : contents.focus({ client: id })), openEntry: (id) => financeView.openEntry(id) });
-const financeView = setupFinance({ api, state, toast, confirm, navigate });
-crmView = setupCrm({ api, state, toast, confirm, navigate, clientsForm: clients, finance: financeView });
+const financeView = setupFinance({ api, state, toast, confirm, navigate, del });
+crmView = setupCrm({ api, state, toast, confirm, navigate, del, reloadClients: async () => { await loadClients(); await crmView?.changed(); }, clientsForm: clients, finance: financeView });
 const dashboardView = setupDashboard({ api, state, toast, navigate, finance: financeView });
 const approvalsView = setupApprovals({ api, state, toast, confirm, navigate, openContentForm: (content, preset) => contents.openForm(content, preset) });
 
@@ -221,6 +223,10 @@ async function showRoute() {
   });
   // Cliente aberto (ficha) marca "Clientes" no menu
   if (state.route === "cliente") document.querySelector('.admin-nav [data-route="clientes"]')?.setAttribute("aria-current", "page");
+  if (state.route === "anuncios") document.querySelector('.admin-nav [data-route="gestao"]')?.setAttribute("aria-current", "page");
+  // Abas de Demandas (Quadro, Lista, Anúncios a subir)
+  const ptab = state.route === "anuncios" ? "anuncios" : (new URLSearchParams(query).get("modo") === "lista" ? "lista" : "quadro");
+  document.querySelectorAll("[data-ptab]").forEach((a) => { if (a.dataset.ptab === ptab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   // Grupo do Financeiro abre sozinho quando a seção está dentro dele
   if (FINANCE_ROUTES.slice(0, 4).includes(state.route)) setNavGroup(true);
   document.title = `${TITLES[state.route]} · Painel da agência`;
@@ -459,7 +465,7 @@ function setTheme(choice) {
 themeBtn.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "claro" : "escuro"));
 themeQuery.addEventListener("change", () => applyTheme());
 applyTheme();
-const settingsView = setupSettings({ state, setTheme, readTheme });
+const settingsView = setupSettings({ state, setTheme, readTheme, auth, toast });
 
 function wireFilterToggles() {
   document.querySelectorAll("form.filters").forEach((form) => {

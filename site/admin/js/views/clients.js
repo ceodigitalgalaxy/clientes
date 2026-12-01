@@ -1,12 +1,12 @@
 /* Seção Clientes: lista, cadastro, edição e exclusão (só sem conteúdos) */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
-import { validateClient, slugify } from "../domain/rules.js?v=d6edbeaab5";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=d6edbeaab5";
-import { stateBlock, loadingCards, button } from "../ui/states.js?v=d6edbeaab5";
-import { STAGES, SERVICES, formatPhone, formatDocument } from "../domain/crm.js?v=d6edbeaab5";
-import { moneyInput, parseMoney, todayBR } from "../domain/finance.js?v=d6edbeaab5";
+import { $, esc, on } from "../../../js/lib/dom.js?v=85ca91d051";
+import { icon } from "../../../js/lib/icons.js?v=85ca91d051";
+import { validateClient, slugify } from "../domain/rules.js?v=85ca91d051";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=85ca91d051";
+import { stateBlock, loadingCards, button } from "../ui/states.js?v=85ca91d051";
+import { STAGES, SERVICES, formatPhone, formatDocument } from "../domain/crm.js?v=85ca91d051";
+import { moneyInput, parseMoney, todayBR, formatMoney, scheduleFrom, newRequestId } from "../domain/finance.js?v=85ca91d051";
 
 const initials = (name) => name.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 
@@ -69,6 +69,33 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
   }
   let contract = null;     // mensalidade atual do cliente (financeiro)
   const moneyBox = form.querySelector("[data-client-money]");
+  let schedule = [];       // parcelas (datas combinadas) da cobrança parcelada
+  let billRequest = null;  // id do envio (o mesmo clique não cria duas vezes)
+  const billKind = () => form.querySelector("[name=bill_kind]:checked")?.value || "mensal";
+  function syncBill() {
+    form.querySelectorAll("[data-bill]").forEach((el) => { el.hidden = el.dataset.bill !== billKind(); });
+  }
+  function drawBillSchedule() {
+    const box = form.querySelector("[data-bill-schedule]");
+    if (!schedule.length) { box.innerHTML = ""; return; }
+    const total = schedule.reduce((t, r) => t + (r.amount_cents || 0), 0);
+    box.innerHTML = `<div class="fin-preview fin-sched"><p class="fin-preview__title">${schedule.length} parcelas · total ${esc(formatMoney(total))} <span class="field__optional">· troque a data ou o valor de qualquer parcela</span></p>
+      <ol class="sched">${schedule.map((r, i) => `<li class="sched__row"><span class="sched__n">${i + 1}/${schedule.length}</span>
+        <input class="field__input" type="date" value="${esc(r.due_date)}" data-bill-date="${i}" aria-label="Data da parcela ${i + 1}">
+        <span class="input-row"><span class="field__suffix">R$</span><input class="field__input" inputmode="decimal" value="${esc(moneyInput(r.amount_cents))}" data-bill-amount="${i}" aria-label="Valor da parcela ${i + 1}"></span></li>`).join("")}</ol>
+      <p class="field__error" data-field-error="bill_schedule" hidden></p></div>`;
+  }
+  const recalcBill = () => {
+    schedule = scheduleFrom({ amount: form.elements.bill_total.value, count: form.elements.bill_count.value, first_due: form.elements.bill_first.value, mode: "total" });
+    drawBillSchedule();
+  };
+  form.querySelectorAll("[name=bill_kind]").forEach((r) => r.addEventListener("change", syncBill));
+  ["bill_total", "bill_count", "bill_first"].forEach((n) => form.elements[n].addEventListener("input", recalcBill));
+  form.addEventListener("change", (event) => {
+    const t = event.target;
+    if (t.dataset.billDate) schedule[Number(t.dataset.billDate)].due_date = t.value;
+    else if (t.dataset.billAmount) { schedule[Number(t.dataset.billAmount)].amount_cents = parseMoney(t.value); drawBillSchedule(); }
+  });
 
   function open(client = null, { contract: current = null, stage = null } = {}) {
     editing = client;
@@ -96,6 +123,10 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
     form.elements.monthly_value.value = contract ? moneyInput(contract.amount_cents) : "";
     form.elements.due_day.value = contract ? String(contract.due_day) : "";
     form.elements.payment_method.value = contract?.method || "pix";
+    form.querySelector('[name=bill_kind][value="mensal"]').checked = true;
+    schedule = []; billRequest = newRequestId(); drawBillSchedule(); syncBill();
+    form.elements.bill_first.value = todayBR();
+    form.elements.cash_date.value = todayBR();
     dialog.showModal();
     form.elements.name.focus();
   }
@@ -108,11 +139,23 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
     const data = Object.fromEntries(new FormData(form));
     delete data.logo;
     data.services = new FormData(form).getAll("services");
-    const money = { value: data.monthly_value, day: data.due_day, method: data.payment_method };
-    delete data.monthly_value; delete data.due_day; delete data.payment_method;
+    const kind = billKind();
+    const money = { kind, value: data.monthly_value, day: data.due_day, method: data.payment_method, desc: data.bill_desc, cashDesc: data.cash_desc, cash: data.cash_value, cashDate: data.cash_date };
+    for (const k of ["monthly_value", "due_day", "payment_method", "bill_kind", "bill_desc", "bill_total", "bill_count", "bill_first", "cash_desc", "cash_value", "cash_date"]) delete data[k];
     const { errors } = validateClient(data);
+    if (state.can.finmanage && kind === "parcelado" && (form.elements.bill_total.value || schedule.length)) {
+      if (!money.desc) errors.bill_desc = "Diga o que está sendo pago.";
+      if (schedule.length < 2) errors.bill_count = "Informe valor total, vezes (2 ou mais) e o 1º pagamento.";
+      else if (schedule.some((r) => !r.due_date || !(r.amount_cents > 0))) errors.bill_count = "Confira as datas e os valores das parcelas.";
+    }
+    if (state.can.finmanage && kind === "avista" && (money.cash || money.cashDesc)) {
+      if (!money.cashDesc) errors.cash_desc = "Diga o que está sendo pago.";
+      const c = parseMoney(money.cash);
+      if (c == null || c <= 0) errors.cash_value = "Informe o valor (ex.: 1.500,00).";
+      if (!money.cashDate) errors.cash_date = "Informe a data.";
+    }
     // Mensalidade: valor e dia andam juntos
-    if (state.can.finmanage && (money.value || money.day)) {
+    if (state.can.finmanage && kind === "mensal" && (money.value || money.day)) {
       const cents = parseMoney(money.value);
       if (cents == null || cents <= 0) errors.monthly_value = "Informe o valor (ex.: 1.500,00).";
       if (!/^\d{1,2}$/.test(String(money.day || "")) || Number(money.day) < 1 || Number(money.day) > 31) errors.due_day = "Dia de 1 a 31.";
@@ -132,11 +175,15 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
       }
       // Mensalidade (cobranças recorrentes em Entradas)
       let moneyError = null;
-      try { await saveMonthly(saved, money); } catch (error) { moneyError = error; }
+      try {
+        if (money.kind === "mensal") await saveMonthly(saved, money);
+        else if (money.kind === "parcelado") await saveInstallments(saved, money);
+        else await saveCash(saved, money);
+      } catch (error) { moneyError = error; }
       closeDialog(dialog);
       toast(editing ? "Cliente atualizado" : "Cliente cadastrado");
       if (logoError) toast(`A foto não foi salva: ${logoError.message}`, "error");
-      if (moneyError) toast(`A mensalidade não foi salva: ${moneyError.message}`, "error");
+      if (moneyError) toast(`A cobrança não foi salva: ${moneyError.message}`, "error");
       await onClientsChanged();
     } catch (error) {
       showFieldErrors(form, error.fields || {}, error.message);
@@ -145,6 +192,29 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
       setBusy(submit, false);
     }
   });
+
+  const revenueCategory = async (pattern) => {
+    const categories = await api.finCategories();
+    return { categories, id: categories.find((c) => c.direction === "receita" && c.active && pattern.test(c.name))?.id || categories.find((c) => c.direction === "receita" && c.active)?.id };
+  };
+  /** Cobrança parcelada nas datas combinadas (cada parcela vira uma entrada a receber) */
+  async function saveInstallments(client, money) {
+    if (!state.can.finmanage || schedule.length < 2) return;
+    const { categories, id } = await revenueCategory(/projeto|avuls/i);
+    await api.finCreateInstallmentsCustom({ direction: "receita", description: money.desc, category_id: id, client_id: client.id, method: money.method,
+      items: schedule.map((r) => ({ due_date: r.due_date, amount_cents: r.amount_cents })) }, billRequest, { categories });
+    toast(`${schedule.length} parcelas lançadas em Entradas`);
+    document.dispatchEvent(new CustomEvent("finance-changed"));
+  }
+  /** Cobrança à vista: uma entrada a receber */
+  async function saveCash(client, money) {
+    if (!state.can.finmanage || !money.cash) return;
+    const { categories, id } = await revenueCategory(/projeto|avuls/i);
+    await api.finCreateEntry({ direction: "receita", description: money.cashDesc, amount: money.cash, category_id: id, client_id: client.id, revenue_kind: "avulsa",
+      due_date: money.cashDate, method: money.method }, billRequest, { categories });
+    toast("Cobrança lançada em Entradas");
+    document.dispatchEvent(new CustomEvent("finance-changed"));
+  }
 
   /** Cria ou atualiza a mensalidade do cliente; o banco lança os meses sozinho */
   async function saveMonthly(client, money) {
@@ -166,20 +236,5 @@ export function setupClients({ api, state, toast, confirm, onClientsChanged, nav
   on(document, "click", '[data-action="new-client"]', (event, btn) => open(null, { stage: btn.dataset.stage || null }));
   on(document, "click", "[data-client-contents]", (event, btn) => navigate("conteudos", { client_id: btn.dataset.clientContents }));
   on(document, "click", '[data-action="reload-clients"]', () => onClientsChanged());
-  on(document, "click", "[data-delete-client]", async (event, btn) => {
-    const client = state.clients.find((c) => c.id === btn.dataset.deleteClient);
-    if (!client) return;
-    const ok = await confirm({ title: `Excluir ${client.name}?`, text: "O cadastro do cliente será apagado. Esta ação não pode ser desfeita." });
-    if (!ok) return;
-    try {
-      await api.deleteClient(client.id);
-      toast("Cliente excluído");
-      navigate("clientes");
-      await onClientsChanged();
-    } catch (error) {
-      toast(error.message, "error");
-    }
-  });
-
   return { render, renderLoading, renderError, open };
 }

@@ -323,7 +323,7 @@ await step("Celular: filtros abrem pelo botão e mostram quantos estão ativos",
 await step("Celular: o ☰ abre todas as seções e fecha ao escolher", async () => {
   await page.click("[data-sidebar-open]");
   await page.waitForSelector("body.sidebar-open");
-  assert.match(await page.textContent(".sidebar"), /Aprovações.*Anúncios.*Equipe/s);
+  assert.match(await page.textContent(".sidebar"), /Demandas.*Aprovações.*Equipe/s);
   await shot("cal07-celular-menu", { fullPage: false });
   await page.click('.admin-nav [data-route="equipe"]');
   await page.waitForSelector("#team-list .member-card");

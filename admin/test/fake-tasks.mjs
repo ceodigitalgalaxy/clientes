@@ -344,5 +344,16 @@ export function createFakeTasks({ store, h }) {
     return row(next);
   }
 
-  return { route, rpc, syncFromContent, editAsOther, comments, checklist, rounds, all: () => [...tasks.values()].map(row), get: (id) => (tasks.has(id) ? row(tasks.get(id)) : null), columns, labels };
+  function remove(ids) {
+    const set = new Set(ids);
+    for (const t of tasks.values()) if (set.has(t.parent_id)) set.add(t.id);
+    let n = 0;
+    for (const id of set) if (tasks.delete(id)) { n += 1; assignees.delete(id); taskLabels.delete(id); }
+    return n;
+  }
+  function removeForClients(clientIds) {
+    const set = new Set(clientIds);
+    return remove([...tasks.values()].filter((t) => set.has(t.client_id)).map((t) => t.id));
+  }
+  return { remove, removeForClients, route, rpc, syncFromContent, editAsOther, comments, checklist, rounds, all: () => [...tasks.values()].map(row), get: (id) => (tasks.has(id) ? row(tasks.get(id)) : null), columns, labels };
 }

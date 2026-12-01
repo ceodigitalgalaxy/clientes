@@ -1,13 +1,13 @@
 # Portal de clientes · Digital Galaxy
 
-Portal onde cada cliente acompanha o planejamento de marketing da sua marca: calendário de conteúdos, aprovações, pedidos de ajuste, observações e ideias. Endereço previsto: **https://clientes.digitalgalaxy.com.br**.
+Portal onde cada cliente acompanha o planejamento de marketing da sua marca: calendário de conteúdos, aprovações, pedidos de ajuste, observações e ideias. Endereço previsto: **https://painel.digitalgalaxy.com.br**.
 
 O projeto tem duas partes, publicadas juntas pelo GitHub Pages:
 
 | Parte | Endereço | Pasta | Situação |
 |---|---|---|---|
-| **Portal do cliente** | `clientes.digitalgalaxy.com.br` | `site/` | Cada cliente entra com usuário e senha e vê o calendário com os conteúdos que a agência liberou |
-| **Painel da agência** | `clientes.digitalgalaxy.com.br/admin/` | `site/admin/` | Clientes e conteúdos no banco Supabase. Acesso só com usuário e senha da equipe |
+| **Portal do cliente** | `painel.digitalgalaxy.com.br` | `site/` | Cada cliente entra com usuário e senha e vê o calendário com os conteúdos que a agência liberou |
+| **Painel da agência** | `painel.digitalgalaxy.com.br/admin/` | `site/admin/` | Clientes e conteúdos no banco Supabase. Acesso só com usuário e senha da equipe |
 
 A pasta `admin/` tem as ferramentas que rodam **só no computador da agência** (criar usuários, prévia local, verificação do banco). Ela não é publicada.
 
@@ -15,7 +15,7 @@ A pasta `admin/` tem as ferramentas que rodam **só no computador da agência** 
 
 ### Entrar
 
-Abra `https://clientes.digitalgalaxy.com.br/admin/` e entre com o usuário e a senha. O usuário é um nome (ex.: `admdg`), sem e-mail. "Sair", no topo, encerra a sessão. A sessão dura enquanto for usada; se a senha for trocada ou o usuário removido, ela acaba na próxima renovação (até 1 hora).
+Abra `https://painel.digitalgalaxy.com.br/admin/` e entre com o usuário e a senha. O usuário é um nome (ex.: `admdg`), sem e-mail. "Sair", no topo, encerra a sessão. A sessão dura enquanto for usada; se a senha for trocada ou o usuário removido, ela acaba na próxima renovação (até 1 hora).
 
 ### Acesso dos clientes ao portal (pelo painel)
 
@@ -24,7 +24,7 @@ Na seção **Clientes**, cada cartão tem o bloco **Acesso ao portal**:
 - **Criar acesso ao portal:** usuário (sugerido pelo identificador do cliente) e senha (digite ou use **Gerar senha**). Ao salvar, o painel mostra endereço, usuário e senha uma única vez, com o botão **Copiar dados de acesso** para enviar ao cliente. A senha não fica guardada no painel.
 - **Trocar senha** e **Remover** (com confirmação) para cada login do cliente.
 
-Isso passa pela função `supabase/functions/acesso-cliente` (Supabase Edge Function). Ela guarda a chave secreta no servidor, confere a cada pedido que quem chama é da equipe (`agency_members`) e só mexe em logins de **cliente**: nunca cria, altera ou remove usuários da equipe. Aceita pedidos só do site (`clientes.digitalgalaxy.com.br`) e da prévia local.
+Isso passa pela função `supabase/functions/acesso-cliente` (Supabase Edge Function). Ela guarda a chave secreta no servidor, confere a cada pedido que quem chama é da equipe (`agency_members`) e só mexe em logins de **cliente**: nunca cria, altera ou remove usuários da equipe. Aceita pedidos só do site (`painel.digitalgalaxy.com.br`) e da prévia local.
 
 ### Início, comentários e avisos
 
@@ -197,7 +197,7 @@ Menu **Aprovações** no painel:
 1. **Novo lote**: cliente, título, mês e a etapa — **Ideia (planejamento)** ou **Conteúdo final**.
 2. **Adicionar conteúdo**: marque os conteúdos do mês do cliente (ou crie um novo dali mesmo). Ordene com as setas; retirar um conteúdo preserva o histórico.
 3. **Gerar link para aprovação**: escolha os conteúdos, título, mensagem de abertura, expiração opcional e se o cliente pode aprovar um a um e/ou todos de uma vez. Cada conteúdo enviado vira uma **versão congelada**: o cliente aprova exatamente o que viu. O link é copiado na hora; **Copiar mensagem WhatsApp** já traz o texto pronto com o link.
-4. O cliente abre `https://clientes.digitalgalaxy.com.br/aprovacao/#<código>` (sem conta, sem senha), vê o tipo de aprovação (explicação ao tocar), o progresso, a lista de cartões compactos (data, status, título, formato; a miniatura da arte só aparece quando há arte) ou o calendário (no celular vira agenda), com filtros. O cartão abre o detalhe (painel amplo no computador, tela cheia no celular) com anterior/próximo ("Conteúdo 2 de 6", setas do teclado, deslizar o dedo no celular), a ideia, o roteiro, a legenda e informações extras em seções que abrem, e as ações **Aprovar conteúdo** (com confirmação) ou **Solicitar ajuste** (comentário obrigatório); depois de decidir, "Próximo pendente". No celular, o botão **Aprovar todos os pendentes** fica fixo no rodapé da tela (confirmação com a quantidade; quem tem ajuste pedido não entra). Na primeira ação pedimos um nome para o histórico (identifica a sessão, não comprova identidade).
+4. O cliente abre `https://painel.digitalgalaxy.com.br/aprovacao/#<código>` (sem conta, sem senha), vê o tipo de aprovação (explicação ao tocar), o progresso, a lista de cartões compactos (data, status, título, formato; a miniatura da arte só aparece quando há arte) ou o calendário (no celular vira agenda), com filtros. O cartão abre o detalhe (painel amplo no computador, tela cheia no celular) com anterior/próximo ("Conteúdo 2 de 6", setas do teclado, deslizar o dedo no celular), a ideia, o roteiro, a legenda e informações extras em seções que abrem, e as ações **Aprovar conteúdo** (com confirmação) ou **Solicitar ajuste** (comentário obrigatório); depois de decidir, "Próximo pendente". No celular, o botão **Aprovar todos os pendentes** fica fixo no rodapé da tela (confirmação com a quantidade; quem tem ajuste pedido não entra). Na primeira ação pedimos um nome para o histórico (identifica a sessão, não comprova identidade).
 5. As respostas aparecem no painel: contagens e status geral de cada lote, quem precisa aprovar, **Avisos** (a cada 30 s, sem recarregar), histórico de cada lote e de cada conteúdo, e **Relatório PDF**.
 6. Ajuste pedido: edite o conteúdo e clique em **Reenviar nova versão**; o cliente vê "Revisado e reenviado" com o pedido anterior. Conteúdo alterado depois do envio fica marcado no painel até ser reenviado.
 7. **Regenerar link** (o anterior para na hora), **Desativar link**, **Visualizar como cliente** (pré-visualização só para a equipe), **Arquivar lote** e **Excluir** (no cartão ou em "Gerenciar conteúdos"; com confirmação). Excluir um lote já enviado desativa o link na hora e apaga o histórico de decisões daquele lote; os conteúdos continuam no calendário e os que ainda aguardavam aprovação voltam para rascunho. Não dá para desfazer: para só tirar da lista, arquive.
@@ -208,7 +208,7 @@ Status separados no conteúdo: **Aprovação** (rascunho, aguardando aprovação
 
 ### Gerador de artes do cliente
 
-O cliente cria artes prontas (oferta de produto, plano/pacote de serviço e aviso de feriado ou horário) com a identidade visual da marca dele, em **stories** (1080×1920), **feed** (1080×1080) e **A4 para impressão** (2480×3508). Fica em `clientes.digitalgalaxy.com.br/artes/` e aparece como a aba **Criar artes** no portal, só para clientes com a identidade liberada.
+O cliente cria artes prontas (oferta de produto, plano/pacote de serviço e aviso de feriado ou horário) com a identidade visual da marca dele, em **stories** (1080×1920), **feed** (1080×1080) e **A4 para impressão** (2480×3508). Fica em `painel.digitalgalaxy.com.br/artes/` e aparece como a aba **Criar artes** no portal, só para clientes com a identidade liberada.
 
 - **Na agência (painel → Clientes → botão ✦ "Identidade para artes"):** logos (símbolo, principal e alternativo, de preferência PNG sem fundo), cores (principal, apoio, preço, alerta e título), unidades (nome, marca, endereço, WhatsApp e qual logo usar), campanhas liberadas (Natal, Black Friday, Verão…) e a frase depois da validade. Desmarcar "Gerador de artes liberado" tira a aba do cliente.
 - **No portal do cliente:** escolhe a unidade (o WhatsApp entra sozinho no card), o modelo, o formato e a campanha, preenche os campos obrigatórios e toca em **Gerar arte** e **Baixar imagem**. A foto pode vir do aparelho, colada da web ("Copiar imagem") ou por link; nas fotos de produto, o fundo liso (branco) sai automaticamente.
@@ -301,6 +301,7 @@ PLAYWRIGHT=$P node admin/test/financeiro-e2e.mjs # financeiro: lançar, parcial,
 PLAYWRIGHT=$P node admin/test/metas-e2e.mjs      # metas: MEI, faturamento, teto por categoria, clientes, meta do ano, repetir mês, sócio, sem acesso
 PLAYWRIGHT=$P node admin/test/mensalidades-e2e.mjs # mensalidades: cadastrar (as cobranças entram sozinhas), sem duplicar, recebeu, reajuste, pausar, sócio, sem acesso
 PLAYWRIGHT=$P node admin/test/painel-e2e.mjs      # painel novo: menu lateral, CRM (cadastro com mensalidade, Kanban, ficha, histórico, arquivo), parcelado, recorrente, Dashboard, avisos com WhatsApp, calendário, tema, sócio, sem acesso, celular
+PLAYWRIGHT=$P node admin/test/otimizacao-e2e.mjs  # exclusão definitiva com 2 confirmações (lançamentos, parcelamento, mensalidade, anúncio, demandas, cliente), cliente parcelado com datas livres, à vista, demandas rápidas com modelos e lista, anúncios por cliente
 PGHOST=/tmp PGPORT=5499 admin/test/sql/rodar.sh   # (opcional, precisa de PostgreSQL 16 local) aplica TODAS as migrações e confere CRM, parcelas, recorrências e permissões
 PLAYWRIGHT=$P SHOTS=pasta node admin/test/painel-shots.mjs   # só capturas do painel novo (claro, escuro e celular), com dados de teste
 PLAYWRIGHT=$P node admin/test/busca-e2e.mjs       # busca rápida (Ctrl+K): demandas, conteúdos, clientes e seções; teclado; permissões; celular
@@ -317,7 +318,7 @@ Os testes de ponta a ponta usam um Supabase de mentira em memória (**só para t
 
 ## Portal do cliente (`site/`)
 
-O cliente entra em `https://clientes.digitalgalaxy.com.br` com o usuário e a senha criados no painel (Clientes → Acesso ao portal) ou pelo `equipe.mjs criar-cliente` e vê o calendário com os conteúdos do cliente dele que estão **Aguardando aprovação**, **Aprovados** ou **Publicados**. Sem login, nenhum dado é pedido ao banco.
+O cliente entra em `https://painel.digitalgalaxy.com.br` com o usuário e a senha criados no painel (Clientes → Acesso ao portal) ou pelo `equipe.mjs criar-cliente` e vê o calendário com os conteúdos do cliente dele que estão **Aguardando aprovação**, **Aprovados** ou **Publicados**. Sem login, nenhum dado é pedido ao banco.
 
 - **Só o calendário, sem aprovar pelo portal:** a aprovação é combinada no grupo do cliente. Cada conteúdo é explicado em campos guiados que a equipe preenche no painel: **A ideia**, **Como vai ser** (cenas, slides ou o que aparece), **Texto na arte**, **Objetivo** e **Legenda**. A **referência** (link de inspiração) fica só para a equipe: o banco não a entrega ao cliente. A aba de anúncios está desligada no portal (`PORTAL_FEATURES` em `site/js/config.js`).
 
@@ -394,4 +395,4 @@ Hoje `Client`, `Activity` (com a arte final) e `Approval` vêm do banco. `Plan`,
 
 ## Publicação
 
-Antes de publicar uma mudança de CSS ou JS, rode `node admin/versao.mjs` (coloca a mesma versão em todos os arquivos, para o navegador nunca misturar arquivo novo com antigo do cache). O workflow `.github/workflows/pages.yml` publica a pasta `site/` (portal e `site/admin/`) no GitHub Pages a cada push na `main`, em `https://clientes.digitalgalaxy.com.br`. As páginas têm `noindex`. A pasta `admin/` (ferramentas locais) não é publicada. Antes de publicar mudanças no painel, deixe o cadastro aberto do Supabase desligado (`node admin/equipe.mjs verificar`).
+Antes de publicar uma mudança de CSS ou JS, rode `node admin/versao.mjs` (coloca a mesma versão em todos os arquivos, para o navegador nunca misturar arquivo novo com antigo do cache). O workflow `.github/workflows/pages.yml` publica a pasta `site/` (portal e `site/admin/`) no GitHub Pages a cada push na `main`, em `https://painel.digitalgalaxy.com.br`. As páginas têm `noindex`. A pasta `admin/` (ferramentas locais) não é publicada. Antes de publicar mudanças no painel, deixe o cadastro aberto do Supabase desligado (`node admin/equipe.mjs verificar`).
