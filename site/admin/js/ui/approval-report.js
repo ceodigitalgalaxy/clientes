@@ -2,10 +2,10 @@
    (data, horário, título, formato, rede, status) e o histórico resumido das
    decisões. Montado no navegador com lib/pdf.js; nada vai para servidor. */
 
-import { createPdf, fitText, wrapText, textWidth } from "../../../js/lib/pdf.js?v=d6edbeaab5";
-import { monthLabel, timeLabel, fromISO } from "../../../js/lib/dates.js?v=d6edbeaab5";
-import { APPROVAL_STATUS, APPROVAL_MODES, APPROVAL_EVENTS } from "../../../js/domain/approvals.js?v=d6edbeaab5";
-import { NETWORKS, FORMATS } from "../domain/rules.js?v=d6edbeaab5";
+import { createPdf, fitText, wrapText, textWidth } from "../../../js/lib/pdf.js?v=99f1541f36";
+import { monthLabel, timeLabel, fromISO } from "../../../js/lib/dates.js?v=99f1541f36";
+import { APPROVAL_STATUS, APPROVAL_MODES, APPROVAL_EVENTS } from "../../../js/domain/approvals.js?v=99f1541f36";
+import { NETWORKS, FORMATS } from "../domain/rules.js?v=99f1541f36";
 
 const C = { brand: "#5A1AC7", text: "#160B2E", muted: "#5E5774", subtle: "#8F88A3", line: "#E4DEF0", soft: "#F6F3FC" };
 const TONE = { aguardando: "#C27C0E", aprovado: "#1E9E63", ajustes: "#D9483B", reenviado: "#0A5D73", neutral: "#8F88A3" };

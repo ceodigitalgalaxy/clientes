@@ -5,11 +5,11 @@
      que estão à vista para o perfil dela.
    - Busca ao abrir (e reaproveita por 60 s); ignora acentos e maiúsculas. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=d6edbeaab5";
-import { icon } from "../../../js/lib/icons.js?v=d6edbeaab5";
-import { closeDialog, wireDialog } from "../ui/dialogs.js?v=d6edbeaab5";
-import { TASK_STATUS, dueParts } from "../domain/tasks.js?v=d6edbeaab5";
-import { FORMATS } from "../domain/rules.js?v=d6edbeaab5";
+import { $, esc, on } from "../../../js/lib/dom.js?v=99f1541f36";
+import { icon } from "../../../js/lib/icons.js?v=99f1541f36";
+import { closeDialog, wireDialog } from "../ui/dialogs.js?v=99f1541f36";
+import { TASK_STATUS, dueParts } from "../domain/tasks.js?v=99f1541f36";
+import { FORMATS } from "../domain/rules.js?v=99f1541f36";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const shortDay = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().slice(0, 2).join("/") : "");

@@ -203,8 +203,8 @@ await ok("receptor: mostra o aviso e, ao tocar, só abre endereço do próprio p
   const posted = [];
   let windows = [];
   const self = {
-    location: { origin: "https://clientes.digitalgalaxy.com.br" },
-    registration: { scope: "https://clientes.digitalgalaxy.com.br/admin/", showNotification: async (title, options) => { shown.push({ title, ...options }); } },
+    location: { origin: "https://painel.digitalgalaxy.com.br" },
+    registration: { scope: "https://painel.digitalgalaxy.com.br/admin/", showNotification: async (title, options) => { shown.push({ title, ...options }); } },
     clients: { claim: async () => {}, matchAll: async () => windows, openWindow: async (url) => { opened.push(url); } },
     skipWaiting: () => {},
     addEventListener: (type, fn) => { listeners[type] = fn; }
@@ -213,20 +213,20 @@ await ok("receptor: mostra o aviso e, ao tocar, só abre endereço do próprio p
   const fire = async (type, event) => { let wait = null; listeners[type]({ ...event, waitUntil: (p) => { wait = p; } }); await wait; };
   await fire("push", { data: { json: () => ({ title: "Bruna te passou uma demanda", body: "Campanha", url: "/admin/?abrir=demanda.abc", tag: "n1" }) } });
   assert.equal(shown[0].title, "Bruna te passou uma demanda");
-  assert.equal(shown[0].data.url, "https://clientes.digitalgalaxy.com.br/admin/?abrir=demanda.abc");
+  assert.equal(shown[0].data.url, "https://painel.digitalgalaxy.com.br/admin/?abrir=demanda.abc");
   await fire("push", { data: { json: () => { throw new Error("lixo"); } } });
   assert.equal(shown[1].title, "Painel Digital Galaxy", "aviso ilegível ainda aparece, sem quebrar");
   for (const bad of ["https://evil.example.com/admin/", "//evil.example.com", "/aprovacao/", "javascript:alert(1)"]) {
     await fire("push", { data: { json: () => ({ title: "x", url: bad }) } });
-    assert.equal(shown.at(-1).data.url, "https://clientes.digitalgalaxy.com.br/admin/", bad);
+    assert.equal(shown.at(-1).data.url, "https://painel.digitalgalaxy.com.br/admin/", bad);
   }
   const click = (url) => fire("notificationclick", { notification: { close: () => {}, data: { url } } });
-  await click("https://clientes.digitalgalaxy.com.br/admin/?abrir=demanda.abc");
-  assert.deepEqual(opened, ["https://clientes.digitalgalaxy.com.br/admin/?abrir=demanda.abc"], "painel fechado: abre");
+  await click("https://painel.digitalgalaxy.com.br/admin/?abrir=demanda.abc");
+  assert.deepEqual(opened, ["https://painel.digitalgalaxy.com.br/admin/?abrir=demanda.abc"], "painel fechado: abre");
   await click("https://evil.example.com/");
-  assert.equal(opened.at(-1), "https://clientes.digitalgalaxy.com.br/admin/", "endereço de fora vira o painel");
-  windows = [{ url: "https://clientes.digitalgalaxy.com.br/admin/#/inicio", postMessage: (m) => posted.push(m), focus: async () => {} }];
-  await click("https://clientes.digitalgalaxy.com.br/admin/?abrir=demanda.abc");
+  assert.equal(opened.at(-1), "https://painel.digitalgalaxy.com.br/admin/", "endereço de fora vira o painel");
+  windows = [{ url: "https://painel.digitalgalaxy.com.br/admin/#/inicio", postMessage: (m) => posted.push(m), focus: async () => {} }];
+  await click("https://painel.digitalgalaxy.com.br/admin/?abrir=demanda.abc");
   assert.equal(opened.length, 2, "painel aberto: não abre outra janela");
   assert.equal(posted[0].type, "abrir-aviso");
 });

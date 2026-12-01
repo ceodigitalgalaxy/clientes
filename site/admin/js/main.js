@@ -9,36 +9,36 @@
    O banco aplica as mesmas regras (RLS): esconder a tela não é a proteção.
    ========================================================================== */
 
-import { $, on } from "../../js/lib/dom.js?v=d6edbeaab5";
-import { icon, brandMark } from "../../js/lib/icons.js?v=d6edbeaab5";
-import { toast } from "../../js/ui/toast.js?v=d6edbeaab5";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=d6edbeaab5";
-import { createAuth } from "../../js/lib/auth.js?v=d6edbeaab5";
-import { createStorage } from "../../js/lib/storage.js?v=d6edbeaab5";
-import { createSupabaseStore } from "./data/store.js?v=d6edbeaab5";
-import { createApi } from "./api.js?v=d6edbeaab5";
-import { validateContentFilters } from "./domain/rules.js?v=d6edbeaab5";
-import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=d6edbeaab5";
-import { setupClients } from "./views/clients.js?v=d6edbeaab5";
-import { setupContents } from "./views/contents.js?v=d6edbeaab5";
-import { setupAccess } from "./views/access.js?v=d6edbeaab5";
-import { setupImport } from "./views/import.js?v=d6edbeaab5";
-import { setupAds } from "./views/ads.js?v=d6edbeaab5";
-import { setupBrand } from "./views/brand.js?v=d6edbeaab5";
-import { setupApprovals } from "./views/approvals.js?v=d6edbeaab5";
-import { setupTeam } from "./views/team.js?v=d6edbeaab5";
-import { setupTasks } from "./views/tasks.js?v=d6edbeaab5";
-import { setupBoard } from "./views/board.js?v=d6edbeaab5";
-import { formatFromContent } from "./domain/tasks.js?v=d6edbeaab5";
-import { setupHome } from "./views/home.js?v=d6edbeaab5";
-import { setupInbox } from "./views/inbox.js?v=d6edbeaab5";
-import { setupPush } from "./views/push.js?v=d6edbeaab5";
-import { wireMenus } from "./ui/menu.js?v=d6edbeaab5";
-import { setupSearch } from "./views/search.js?v=d6edbeaab5";
-import { setupFinance } from "./views/finance.js?v=d6edbeaab5";
-import { setupCrm } from "./views/crm.js?v=d6edbeaab5";
-import { setupDashboard } from "./views/dashboard.js?v=d6edbeaab5";
-import { setupSettings } from "./views/settings.js?v=d6edbeaab5";
+import { $, on } from "../../js/lib/dom.js?v=99f1541f36";
+import { icon, brandMark } from "../../js/lib/icons.js?v=99f1541f36";
+import { toast } from "../../js/ui/toast.js?v=99f1541f36";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=99f1541f36";
+import { createAuth } from "../../js/lib/auth.js?v=99f1541f36";
+import { createStorage } from "../../js/lib/storage.js?v=99f1541f36";
+import { createSupabaseStore } from "./data/store.js?v=99f1541f36";
+import { createApi } from "./api.js?v=99f1541f36";
+import { validateContentFilters } from "./domain/rules.js?v=99f1541f36";
+import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=99f1541f36";
+import { setupClients } from "./views/clients.js?v=99f1541f36";
+import { setupContents } from "./views/contents.js?v=99f1541f36";
+import { setupAccess } from "./views/access.js?v=99f1541f36";
+import { setupImport } from "./views/import.js?v=99f1541f36";
+import { setupAds } from "./views/ads.js?v=99f1541f36";
+import { setupBrand } from "./views/brand.js?v=99f1541f36";
+import { setupApprovals } from "./views/approvals.js?v=99f1541f36";
+import { setupTeam } from "./views/team.js?v=99f1541f36";
+import { setupTasks } from "./views/tasks.js?v=99f1541f36";
+import { setupBoard } from "./views/board.js?v=99f1541f36";
+import { formatFromContent } from "./domain/tasks.js?v=99f1541f36";
+import { setupHome } from "./views/home.js?v=99f1541f36";
+import { setupInbox } from "./views/inbox.js?v=99f1541f36";
+import { setupPush } from "./views/push.js?v=99f1541f36";
+import { wireMenus } from "./ui/menu.js?v=99f1541f36";
+import { setupSearch } from "./views/search.js?v=99f1541f36";
+import { setupFinance } from "./views/finance.js?v=99f1541f36";
+import { setupCrm } from "./views/crm.js?v=99f1541f36";
+import { setupDashboard } from "./views/dashboard.js?v=99f1541f36";
+import { setupSettings } from "./views/settings.js?v=99f1541f36";
 
 /* O painel não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (veja .admin em admin.css). */

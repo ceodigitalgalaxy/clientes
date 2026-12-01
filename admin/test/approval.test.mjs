@@ -43,8 +43,8 @@ ok("status antigo calculado dos dois novos (e vice-versa)", () => {
   assert.deepEqual(pairFromStatus("aprovado", "aprovado", "agendado"), { approval_status: "aprovado", production_status: "agendado" });
 });
 ok("mensagem do WhatsApp com o link no lugar de [LINK]", () => {
-  const link = approvalUrl("https://clientes.digitalgalaxy.com.br/", "A".repeat(43));
-  assert.equal(link, `https://clientes.digitalgalaxy.com.br/aprovacao/#${"A".repeat(43)}`);
+  const link = approvalUrl("https://painel.digitalgalaxy.com.br/", "A".repeat(43));
+  assert.equal(link, `https://painel.digitalgalaxy.com.br/aprovacao/#${"A".repeat(43)}`);
   const msg = whatsappMessage(link);
   assert.ok(msg.includes(link) && !msg.includes("[LINK]") && /não precisa criar conta/.test(msg));
 });

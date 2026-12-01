@@ -8,15 +8,15 @@
    que ainda não existem no banco ficam escondidas.
    ========================================================================== */
 
-import { esc, on, reduceMotion } from "../lib/dom.js?v=d6edbeaab5";
-import { icon } from "../lib/icons.js?v=d6edbeaab5";
-import { longDayLabel, timeLabel, stampLabel } from "../lib/dates.js?v=d6edbeaab5";
-import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=d6edbeaab5";
-import { statusOf, latestDecision } from "../domain/status.js?v=d6edbeaab5";
-import { typeBadge, statusBadge } from "./badges.js?v=d6edbeaab5";
-import { renderFinal, wireCarousel } from "./preview.js?v=d6edbeaab5";
-import { wireMediaFallbacks } from "./media.js?v=d6edbeaab5";
-import { toast } from "./toast.js?v=d6edbeaab5";
+import { esc, on, reduceMotion } from "../lib/dom.js?v=99f1541f36";
+import { icon } from "../lib/icons.js?v=99f1541f36";
+import { longDayLabel, timeLabel, stampLabel } from "../lib/dates.js?v=99f1541f36";
+import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=99f1541f36";
+import { statusOf, latestDecision } from "../domain/status.js?v=99f1541f36";
+import { typeBadge, statusBadge } from "./badges.js?v=99f1541f36";
+import { renderFinal, wireCarousel } from "./preview.js?v=99f1541f36";
+import { wireMediaFallbacks } from "./media.js?v=99f1541f36";
+import { toast } from "./toast.js?v=99f1541f36";
 
 const LIVE_STATUS_TEXT = {
   aguardando: ["Este conteúdo espera a sua aprovação", "Leia a ideia e como ele vai ser. Para aprovar ou pedir ajustes, responda no nosso grupo."],

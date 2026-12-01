@@ -54,5 +54,6 @@ Site estático, sem build (HTML, CSS e módulos ES nativos), no mesmo padrão do
 - Textos em português, próximos e sem jargão (o cliente não precisa saber termos de marketing).
 
 ## Publicação
+- **Endereço:** `https://painel.digitalgalaxy.com.br` (portal na raiz, painel em `/admin/`, aprovação em `/aprovacao/`), desde 01/12/2026. O antigo `clientes.digitalgalaxy.com.br` redireciona (regra de redirecionamento no Cloudflare, onde fica o DNS) e continua em `ALLOWED_ORIGINS` das Edge Functions para links antigos e aparelhos que ainda tenham o endereço velho. O domínio do GitHub Pages é configurado em Settings → Pages (não há arquivo CNAME, o deploy é por Actions).
 - `.github/workflows/pages.yml` publica `site/` no GitHub Pages. Não fazer commit, push ou deploy sem autorização.
 - Ao mudar qualquer CSS ou JS, rodar `node admin/versao.mjs` antes do commit: põe a mesma versão (hash do conteúdo) nas páginas e em todos os imports, para o cache do GitHub Pages nunca misturar arquivo novo com antigo. `npm test` falha se esquecer. Não editar `?v=` à mão.
