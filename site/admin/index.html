@@ -17,11 +17,11 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=85ca91d051"></script>
+  <script src="js/theme-boot.js?v=f38b7a1c2b"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=85ca91d051">
-  <link rel="stylesheet" href="css/admin.css?v=85ca91d051">
-  <script type="module" src="js/main.js?v=85ca91d051"></script>
+  <link rel="stylesheet" href="../css/style.css?v=f38b7a1c2b">
+  <link rel="stylesheet" href="css/admin.css?v=f38b7a1c2b">
+  <script type="module" src="js/main.js?v=f38b7a1c2b"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -183,6 +183,7 @@
           <select class="field__input" data-bulk-status></select>
         </label>
         <button class="btn btn--primary btn--sm" type="button" data-bulk-apply>Aplicar</button>
+        <button class="btn btn--ghost btn--sm" type="button" data-bulk-link data-needs="send" data-icon="link">Link de aprovação</button>
         <button class="btn btn--danger-text btn--ghost btn--sm" type="button" data-bulk-delete data-needs="admin" data-icon="trash">Excluir selecionados</button>
         <button class="btn btn--ghost btn--sm" type="button" data-bulk-clear>Cancelar</button>
       </div>
@@ -1252,6 +1253,27 @@
         <button class="btn btn--ghost" type="submit" data-icon="sparkle">Criar</button>
       </form>
       <div class="modal__actions"><button class="btn btn--primary" type="button" data-action="close-modal">Pronto</button></div>
+    </div>
+  </dialog>
+
+  <!-- Link de aprovação rápido, direto do conteúdo (js/views/quick-approval.js) -->
+  <dialog class="modal modal--wide" id="quick-approval-modal" aria-labelledby="qa-title">
+    <div class="modal__form">
+      <div class="modal__head">
+        <span class="modal__icon modal__icon--brand" data-icon="link"></span>
+        <div>
+          <h2 class="modal__title" id="qa-title" data-qa-title>Link de aprovação</h2>
+          <p class="modal__text">O cliente abre sem login, vê o conteúdo e a legenda e aprova ou pede ajuste.</p>
+        </div>
+      </div>
+      <form novalidate>
+        <div class="qa-body" data-qa-body></div>
+        <div class="modal__actions">
+          <button class="btn btn--ghost" type="button" data-action="close-modal">Cancelar</button>
+          <button class="btn btn--primary" type="submit"><span>Gerar e copiar link</span></button>
+        </div>
+      </form>
+      <div class="qa-result" data-qa-result hidden></div>
     </div>
   </dialog>
 

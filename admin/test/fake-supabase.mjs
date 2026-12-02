@@ -756,7 +756,7 @@ export function createFakeSupabase({ store, publishableKey }) {
     return new Response(answer.status === 204 ? null : answer.body, { status: answer.status, headers: answer.headers });
   };
   const approvalHandler = createApprovalHandler({ url: "https://peieimwpkrattuldmjux.supabase.co", secret: FAKE_SECRET }, approvalFetch,
-    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631"] });
+    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631", "http://localhost:5748"] });
   fake.callApproval = async ({ method, url, headers, body }) => {
     const response = await approvalHandler(new Request(url, { method, headers: { ...headers, "x-forwarded-for": headers["x-forwarded-for"] || "203.0.113.7" }, body: method === "GET" || method === "HEAD" ? undefined : body }));
     return { status: response.status, headers: Object.fromEntries(response.headers), body: response.status === 204 ? "" : await response.text() };

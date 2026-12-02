@@ -333,3 +333,19 @@ html.ap-locked { overflow: hidden; }
   .ap-card__open:hover { transform: none; }
 }
 .ap-hashtags { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--brand); overflow-wrap: anywhere; }
+
+/* Link de um conteúdo só: o conteúdo aparece direto na página (sem lista, calendário nem filtros) */
+.ap-hero--single { padding-bottom: 8px; }
+.ap-single { margin: 0 auto 24px; }
+.ap-detail.ap-detail--inline { position: static; display: block; width: 100%; height: auto; max-height: none; margin: 0; inset: auto; }
+.ap-detail--inline .ap-detail__panel { display: block; height: auto; overflow: visible; }
+.ap-detail--inline .ap-detail__head { display: none; }
+.ap-detail--inline .ap-detail__scroll { overflow: visible; }
+.ap-detail--inline .ap-detail__media { position: static; }
+.ap-detail--inline .ap-detail__foot { position: sticky; bottom: 0; z-index: 2; border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+@media (max-width: 640px) {
+  .ap-detail.ap-detail--inline { height: auto; }
+  .ap-detail--inline .ap-detail__panel { border-radius: var(--radius-lg); }
+  .ap-detail--inline .ap-detail__foot { border-radius: 0; }
+  .ap-detail--inline .media--image img, .ap-detail--inline .media--video video { max-height: 60vh; }
+}

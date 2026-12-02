@@ -8,10 +8,10 @@
      vê a mesma página só para leitura (função approval_preview).
    ========================================================================== */
 
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js?v=85ca91d051";
-import { createApprovalPage, renderLinkProblem } from "./ui/approval-page.js?v=85ca91d051";
-import { createAuth } from "./lib/auth.js?v=85ca91d051";
-import { createStorage } from "./lib/storage.js?v=85ca91d051";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js?v=f38b7a1c2b";
+import { createApprovalPage, renderLinkProblem } from "./ui/approval-page.js?v=f38b7a1c2b";
+import { createAuth } from "./lib/auth.js?v=f38b7a1c2b";
+import { createStorage } from "./lib/storage.js?v=f38b7a1c2b";
 
 /* A página não abre dentro de outro site (clique disfarçado) */
 if (window.top !== window.self) throw new Error("Esta página não pode ser aberta dentro de outra.");

@@ -1,18 +1,19 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=85ca91d051";
-import { icon } from "../../../js/lib/icons.js?v=85ca91d051";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=85ca91d051";
-import { typeBadge } from "../../../js/ui/badges.js?v=85ca91d051";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=85ca91d051";
-import { PRIORITIES } from "../domain/rules.js?v=85ca91d051";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=85ca91d051";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=85ca91d051";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=85ca91d051";
-import { reviewSections, mountReview } from "./content-review.js?v=85ca91d051";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=85ca91d051";
-import { kebab } from "../ui/menu.js?v=85ca91d051";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=85ca91d051";
+import { $, esc, on } from "../../../js/lib/dom.js?v=f38b7a1c2b";
+import { setupQuickApproval } from "./quick-approval.js?v=f38b7a1c2b";
+import { icon } from "../../../js/lib/icons.js?v=f38b7a1c2b";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=f38b7a1c2b";
+import { typeBadge } from "../../../js/ui/badges.js?v=f38b7a1c2b";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=f38b7a1c2b";
+import { PRIORITIES } from "../domain/rules.js?v=f38b7a1c2b";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=f38b7a1c2b";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f38b7a1c2b";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=f38b7a1c2b";
+import { reviewSections, mountReview } from "./content-review.js?v=f38b7a1c2b";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=f38b7a1c2b";
+import { kebab } from "../ui/menu.js?v=f38b7a1c2b";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=f38b7a1c2b";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
@@ -347,6 +348,7 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
       </section>
       <div class="drawer__actions drawer__actions--top">
         ${canEdit(content) ? `<button class="btn btn--primary btn--sm" type="button" data-edit-content="${esc(content.id)}">${icon("edit")}<span>Editar</span></button>` : ""}
+        ${state.can.send ? `<button class="btn btn--primary btn--sm" type="button" data-quick-approval="${esc(content.id)}">${icon("link")}<span>Link de aprovação</span></button>` : ""}
         <button class="btn btn--ghost btn--sm" type="button" data-content-edit-request="${esc(content.id)}">${icon("play")}<span>Pedido de edição</span></button>
         ${state.can.admin ? `<button class="icon-btn" type="button" data-delete-content="${esc(content.id)}" aria-label="Excluir" title="Excluir">${icon("trash")}</button>` : ""}
       </div>
@@ -694,6 +696,18 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     } catch (error) {
       showFieldErrors(alertForm, error.fields || {}, Object.keys(error.fields || {}).length ? "" : error.message);
     } finally { setBusy(button, false); }
+  });
+
+  /* ---------- Link de aprovação rápido ---------- */
+  const quick = setupQuickApproval({ api, state, toast, onDone: async () => { await load(); } });
+  on(document, "click", "[data-quick-approval]", async (event, b) => {
+    const c = contents.find((x) => x.id === b.dataset.quickApproval) || await api.getContent(b.dataset.quickApproval).catch(() => null);
+    if (c) quick.open([c]);
+  });
+  bulk.querySelector("[data-bulk-link]")?.addEventListener("click", () => {
+    const chosen = contents.filter((c) => picked.has(c.id));
+    if (!chosen.length) return;
+    quick.open(chosen);
   });
 
   /* ---------- Exclusão em lote (só administrador): duas confirmações ---------- */

@@ -2,12 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=85ca91d051";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=85ca91d051";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=85ca91d051";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=85ca91d051";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=85ca91d051";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=85ca91d051";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=f38b7a1c2b";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=f38b7a1c2b";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=f38b7a1c2b";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=f38b7a1c2b";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=f38b7a1c2b";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=f38b7a1c2b";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -561,6 +561,12 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
       return { versions, decisions, legacy, stale: stale || [] };
     }),
     listApprovals: guard((contentId) => store.listApprovals(contentId)),
+    /** Só a legenda (link de aprovação rápido) */
+    setContentCaption: guard((contentId, caption) => {
+      const value = String(caption ?? "").trim();
+      if (value.length > 2200) throw new ApiError(422, "A legenda pode ter até 2.200 caracteres.", { caption: "Use até 2.200 caracteres." });
+      return store.updateContent(requireId(contentId), { caption: value || null });
+    }),
     sendForApproval: guard((contentId) => store.setContentStatus(contentId, "aguardando_aprovacao")),
     setContentStatus: guard((contentId, status) => store.setContentStatus(contentId, status)),
     /** Troca em massa: só status conhecido e ids válidos (até 500 por vez) */
