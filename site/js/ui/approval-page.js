@@ -16,14 +16,14 @@
    Tudo o que vem do banco passa por esc(): nada vira HTML.
    ========================================================================== */
 
-import { esc, on } from "../lib/dom.js?v=b9d27cc73a";
-import { icon, brandMark } from "../lib/icons.js?v=b9d27cc73a";
-import { monthLabel, monthName, longDayLabel, timeLabel, monthGrid, WEEKDAYS_SHORT, stampLabel, fromISO } from "../lib/dates.js?v=b9d27cc73a";
-import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=b9d27cc73a";
-import { APPROVAL_STATUS, APPROVAL_MODES, isPending } from "../domain/approvals.js?v=b9d27cc73a";
-import { renderFinal, wireCarousel } from "./preview.js?v=b9d27cc73a";
-import { wireMediaFallbacks } from "./media.js?v=b9d27cc73a";
-import { toast } from "./toast.js?v=b9d27cc73a";
+import { esc, on } from "../lib/dom.js?v=f38b7a1c2b";
+import { icon, brandMark } from "../lib/icons.js?v=f38b7a1c2b";
+import { monthLabel, monthName, longDayLabel, timeLabel, monthGrid, WEEKDAYS_SHORT, stampLabel, fromISO } from "../lib/dates.js?v=f38b7a1c2b";
+import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=f38b7a1c2b";
+import { APPROVAL_STATUS, APPROVAL_MODES, isPending } from "../domain/approvals.js?v=f38b7a1c2b";
+import { renderFinal, wireCarousel } from "./preview.js?v=f38b7a1c2b";
+import { wireMediaFallbacks } from "./media.js?v=f38b7a1c2b";
+import { toast } from "./toast.js?v=f38b7a1c2b";
 
 const NAME_KEY = "dg-aprovacao-nome";
 const SESSION_KEY = "dg-aprovacao-sessao";
@@ -130,6 +130,8 @@ export function createApprovalPage(root, { preview = false, decide, approveAll }
   wireMediaFallbacks(root); wireMediaFallbacks(dialog);
 
   const items = () => view?.items || [];
+  // Link de um conteúdo só: a página abre direto nele (sem lista, calendário nem filtros)
+  const single = () => items().filter((i) => i.content).length === 1;
   const byId = (id) => items().find((i) => i.id === id);
   const counts = () => {
     const list = items();
@@ -456,7 +458,7 @@ export function createApprovalPage(root, { preview = false, decide, approveAll }
     renderDetail({ keepScroll: false });
     dialog.querySelector(".ap-detail__scroll")?.classList.add(forward ? "is-next" : "is-prev");
   }
-  function closeDetail() { if (dialog.open) dialog.close(); }
+  function closeDetail() { if (dialog.open && !dialog.classList.contains("ap-detail--inline")) dialog.close(); }
   dialog.addEventListener("close", () => {
     document.documentElement.classList.remove("ap-locked");
     const last = current;
@@ -470,8 +472,41 @@ export function createApprovalPage(root, { preview = false, decide, approveAll }
   });
 
   /* ---------- Página ---------- */
+  /** Conteúdo único: cabeçalho enxuto e o conteúdo já aberto na página */
+  function renderSingle() {
+    const item = items().find((i) => i.content);
+    const b = view.batch;
+    const mode = APPROVAL_MODES[b.mode] || APPROVAL_MODES.planejamento;
+    root.innerHTML = `
+      ${preview ? `<div class="ap-preview-bar" role="note">${icon("eye")}<span><b>Pré-visualização da equipe.</b> É assim que o cliente vê o link; os botões de decisão ficam desligados.</span></div>` : ""}
+      <header class="ap-hero ap-hero--single">
+        <div class="ap-hero__top">
+          <div class="ap-hero__brand">
+            ${view.client.logo ? `<img class="ap-hero__logo" src="${esc(view.client.logo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ap-hero__logo ap-hero__logo--initials" aria-hidden="true">${esc((view.client.name || "·").slice(0, 2).toUpperCase())}</span>`}
+            <div><p class="ap-hero__client">${esc(view.client.name)}</p><p class="ap-hero__month">${esc(b.mode === "final" ? "Conteúdo para aprovação" : "Ideia para aprovação")}</p></div>
+          </div>
+          <details class="ap-mode ap-mode--${esc(b.mode)}">
+            <summary class="ap-mode__chip">${icon(mode.icon)}<span class="ap-mode__title">${esc(mode.short || mode.label)}</span><span class="ap-mode__help" aria-hidden="true">?</span></summary>
+            <p class="ap-mode__text">${esc(mode.note)}</p>
+          </details>
+        </div>
+        ${b.intro ? `<p class="ap-hero__text">${esc(b.intro)}</p>` : ""}
+        ${b.expires_at ? `<p class="ap-hero__expires">${icon("clock")}Link válido até ${esc(stampLabel(b.expires_at))}</p>` : ""}
+      </header>
+      <div class="ap-single" data-ap-single></div>
+      <footer class="ap-foot"><span class="ap-foot__mark">${brandMark("ap-foot__logo")}</span><p>Digital Galaxy · Dúvidas? Fale com a nossa equipe pelo canal de sempre.</p></footer>`;
+    dialog.classList.add("ap-detail--inline");
+    root.querySelector("[data-ap-single]").append(dialog);
+    if (current !== item.id) { current = item.id; confirming = null; adjusting = null; }
+    navIds = [item.id];
+    renderDetail();
+    if (!dialog.open) dialog.show();
+  }
+
   function render() {
     if (!view) return;
+    if (single()) { renderSingle(); return; }
+    if (dialog.classList.contains("ap-detail--inline")) { dialog.classList.remove("ap-detail--inline"); if (dialog.open) dialog.close(); document.body.append(dialog); }
     const scroll = window.scrollY;
     const focused = document.activeElement?.closest?.("[data-ap-filter]")?.dataset.apFilter;
     root.innerHTML = `

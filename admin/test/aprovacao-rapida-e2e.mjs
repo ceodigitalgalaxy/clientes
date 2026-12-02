@@ -93,21 +93,30 @@ await step("Conteúdo: \"Link de aprovação\" com o link do Drive e a legenda g
   await admin.waitForSelector("#content-drawer:not([open])", { state: "attached" });
 });
 
-await step("Cliente abre o link (sem login): vê o vídeo do Drive e a legenda e aprova", async () => {
+await step("Cliente abre o link (sem login): cai direto no conteúdo (vídeo do Drive e legenda), sem lista nem calendário, e aprova", async () => {
   const client = await context();
   await client.goto(link.replace(/^https?:\/\/[^/]+/, ORIGIN));
-  await client.waitForSelector(".ap-card");
-  await client.click(".ap-card [data-ap-open]");
-  await client.waitForSelector(".ap-detail[open]");
-  assert.equal(await client.getAttribute(".ap-detail[open] iframe[src*='drive.google.com/file/d/1ZyXwVuTsRqPoNmLk/preview']", "src") !== null, true, "vídeo do Drive embutido");
-  assert.match(await client.textContent(".ap-detail[open]"), /A fornada das 6h chegou!/);
+  await client.waitForSelector(".ap-detail--inline[open] .ap-detail__title");
+  assert.equal(await client.textContent(".ap-detail__title"), "Reels da fornada");
+  assert.equal(await client.locator(".ap-card").count(), 0, "sem lista");
+  assert.equal(await client.locator("[data-ap-layout]").count(), 0, "sem lista/calendário");
+  assert.equal(await client.locator(".ap-progress").count(), 0, "sem barra de progresso");
+  assert.equal(await client.isVisible("[data-ap-close]"), false, "não tem o que fechar");
+  assert.ok(await client.locator("iframe[src*='drive.google.com/file/d/1ZyXwVuTsRqPoNmLk/preview']").count() === 1, "vídeo do Drive embutido");
+  assert.match(await client.textContent(".ap-single"), /A fornada das 6h chegou!/);
   await shot(client, "qa-3-cliente");
-  await client.click(".ap-detail[open] [data-ap-approve]");
-  await client.click(".ap-detail[open] [data-ap-approve-now]");
+  await client.click(".ap-single [data-ap-approve]");
+  await client.click(".ap-single [data-ap-approve-now]");
   await client.waitForSelector("dialog.ap-dialog--small [name=name]");
   await client.fill("dialog.ap-dialog--small [name=name]", "Maria");
   await client.click("dialog.ap-dialog--small [type=submit]");
-  await client.waitForFunction(() => /1 de 1/.test(document.querySelector(".ap-progress__text")?.textContent || ""));
+  await client.waitForFunction(() => /Aprovado por Maria/.test(document.querySelector(".ap-single")?.textContent || ""));
+  // Celular: também direto no conteúdo, sem rolagem para o lado
+  await client.setViewportSize({ width: 390, height: 844 });
+  await client.reload();
+  await client.waitForSelector(".ap-detail--inline[open] .ap-detail__title");
+  assert.ok(await client.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, "sem rolagem lateral");
+  await shot(client, "qa-4-cliente-celular");
   await client.context().close();
 });
 
@@ -125,6 +134,12 @@ await step("Vários conteúdos do mesmo cliente num link só (barra de seleção
   await admin.waitForSelector(`${m} [data-qa-result]:not([hidden])`);
   const batches = await store.listBatchSummary({ client_id: padaria.id });
   assert.equal(batches.length, 2, "um lote por link");
+  const multi = await admin.inputValue(`${m} [data-qa-link]`);
+  const client = await context();
+  await client.goto(multi.replace(/^https?:\/\/[^/]+/, ORIGIN));
+  await client.waitForSelector(".ap-card");
+  assert.equal(await client.locator(".ap-card").count(), 2, "vários conteúdos: lista como antes");
+  await client.context().close();
   await admin.keyboard.press("Escape");
 });
 

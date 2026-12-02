@@ -8,14 +8,14 @@
    - Semana: os mesmos cartões de dia, mais altos e com todas as atividades.
    ========================================================================== */
 
-import { esc, on, canHover } from "../lib/dom.js?v=b9d27cc73a";
-import { icon } from "../lib/icons.js?v=b9d27cc73a";
-import { monthGrid, weekDays, WEEKDAYS_SHORT, todayISO, timeLabel, dayLabel, longDayLabel } from "../lib/dates.js?v=b9d27cc73a";
-import { ACTIVITY_TYPES, STATUS } from "../domain/model.js?v=b9d27cc73a";
-import { statusOf } from "../domain/status.js?v=b9d27cc73a";
-import { typeBadge, statusBadge, statusMark } from "./badges.js?v=b9d27cc73a";
-import { cover } from "./highlights.js?v=b9d27cc73a";
-import { coverHtml } from "./media.js?v=b9d27cc73a";
+import { esc, on, canHover } from "../lib/dom.js?v=f38b7a1c2b";
+import { icon } from "../lib/icons.js?v=f38b7a1c2b";
+import { monthGrid, weekDays, WEEKDAYS_SHORT, todayISO, timeLabel, dayLabel, longDayLabel } from "../lib/dates.js?v=f38b7a1c2b";
+import { ACTIVITY_TYPES, STATUS } from "../domain/model.js?v=f38b7a1c2b";
+import { statusOf } from "../domain/status.js?v=f38b7a1c2b";
+import { typeBadge, statusBadge, statusMark } from "./badges.js?v=f38b7a1c2b";
+import { cover } from "./highlights.js?v=f38b7a1c2b";
+import { coverHtml } from "./media.js?v=f38b7a1c2b";
 
 const MAX_CHIPS = 3;
 const DAY_STATUS_ORDER = ["aguardando", "ajustes", "aprovado", "publicado"];

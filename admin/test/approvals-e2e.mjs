@@ -507,8 +507,9 @@ await step("Do conteúdo: 'Enviar para aprovação final' cria o lote final; sem
   const link = await admin.evaluate(() => navigator.clipboard.readText());
   await client.goto("about:blank");
   await client.goto(link);
-  await client.waitForSelector(".ap-card");
-  await openDetail(client, "Promoção do café");
+  // Link de um conteúdo só: abre direto no conteúdo (sem lista)
+  await client.waitForSelector('.ap-detail--inline[open] .ap-detail__title:text-is("Promoção do café")');
+  assert.equal(await client.locator(".ap-card").count(), 0);
   assert.match(await client.textContent(DETAIL), /Legenda.*Café especial \+ pão na chapa.*#cafedamanha.*Observações.*Arte com a nova logo/s);
   await shot(client, "ap10-final-detalhe");
 });

@@ -5,14 +5,14 @@
      recente, em cartões compactos (clicar abre o conteúdo).
    Tudo vem do banco já recortado pelas permissões (cada um vê os clientes dele). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=b9d27cc73a";
-import { icon } from "../../../js/lib/icons.js?v=b9d27cc73a";
-import { todayISO, addDays, longDayLabel, monthLabel, stampLabel, timeLabel } from "../../../js/lib/dates.js?v=b9d27cc73a";
-import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=b9d27cc73a";
-import { stateBlock } from "../ui/states.js?v=b9d27cc73a";
-import { avatars, eventText, clientDotClass } from "./contents.js?v=b9d27cc73a";
-import { toneLabels, attentionItems } from "./contents-calendar.js?v=b9d27cc73a";
-import { dueParts, dueState } from "../domain/tasks.js?v=b9d27cc73a";
+import { $, esc, on } from "../../../js/lib/dom.js?v=f38b7a1c2b";
+import { icon } from "../../../js/lib/icons.js?v=f38b7a1c2b";
+import { todayISO, addDays, longDayLabel, monthLabel, stampLabel, timeLabel } from "../../../js/lib/dates.js?v=f38b7a1c2b";
+import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=f38b7a1c2b";
+import { stateBlock } from "../ui/states.js?v=f38b7a1c2b";
+import { avatars, eventText, clientDotClass } from "./contents.js?v=f38b7a1c2b";
+import { toneLabels, attentionItems } from "./contents-calendar.js?v=f38b7a1c2b";
+import { dueParts, dueState } from "../domain/tasks.js?v=f38b7a1c2b";
 
 const WITH_CLIENT = ["aguardando_aprovacao", "reenviado"];
 const DONE = ["agendado", "publicado"];
