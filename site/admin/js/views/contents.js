@@ -1,19 +1,19 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=784e38f8f1";
-import { setupQuickApproval } from "./quick-approval.js?v=784e38f8f1";
-import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=784e38f8f1";
-import { typeBadge } from "../../../js/ui/badges.js?v=784e38f8f1";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=784e38f8f1";
-import { PRIORITIES } from "../domain/rules.js?v=784e38f8f1";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=784e38f8f1";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=784e38f8f1";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=784e38f8f1";
-import { reviewSections, mountReview } from "./content-review.js?v=784e38f8f1";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=784e38f8f1";
-import { kebab } from "../ui/menu.js?v=784e38f8f1";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=784e38f8f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=63a8957df7";
+import { setupQuickApproval } from "./quick-approval.js?v=63a8957df7";
+import { icon } from "../../../js/lib/icons.js?v=63a8957df7";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=63a8957df7";
+import { typeBadge } from "../../../js/ui/badges.js?v=63a8957df7";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=63a8957df7";
+import { PRIORITIES } from "../domain/rules.js?v=63a8957df7";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=63a8957df7";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=63a8957df7";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=63a8957df7";
+import { reviewSections, mountReview } from "./content-review.js?v=63a8957df7";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=63a8957df7";
+import { kebab } from "../ui/menu.js?v=63a8957df7";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=63a8957df7";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
@@ -137,8 +137,8 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
   // Opções fixas dos selects
   bulkStatus.innerHTML = options(Object.entries(CONTENT_STATUS).map(([k, v]) => [k, v.label]), "aguardando_aprovacao");
   filtersForm.elements.status.insertAdjacentHTML("beforeend", options(Object.entries(CONTENT_STATUS).map(([k, v]) => [k, v.label])));
-  form.elements.network.innerHTML = `<option value="">Escolha a rede</option>${options(Object.entries(NETWORKS))}`;
-  form.elements.format.innerHTML = `<option value="">Escolha o formato</option>${options(Object.entries(FORMATS).map(([k, v]) => [k, v.label]))}`;
+  form.elements.network.innerHTML = `<option value="">Escolha</option>${options(Object.entries(NETWORKS))}`;
+  form.elements.format.innerHTML = `<option value="">Escolha</option>${options(Object.entries(FORMATS).map(([k, v]) => [k, v.label]))}`;
   form.elements.approval_status.innerHTML = options(Object.entries(APPROVAL_STATUS).map(([k, v]) => [k, v.label]));
   form.elements.final_status.innerHTML = options(Object.entries(APPROVAL_STATUS).map(([k, v]) => [k, v.label]));
   form.elements.production_status.innerHTML = `<option value="">Ainda não começou</option>${options(Object.entries(PRODUCTION_STATUS).map(([k, v]) => [k, v.label]))}`;

@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=784e38f8f1";
-import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState } from "../domain/tasks.js?v=784e38f8f1";
-import { wireDialog } from "../ui/dialogs.js?v=784e38f8f1";
-import { stateBlock } from "../ui/states.js?v=784e38f8f1";
-import { avatars, clientDotClass } from "./contents.js?v=784e38f8f1";
-import { setupTaskPanel } from "./task-panel.js?v=784e38f8f1";
-import { createBulk } from "../ui/bulk.js?v=784e38f8f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=63a8957df7";
+import { icon } from "../../../js/lib/icons.js?v=63a8957df7";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState } from "../domain/tasks.js?v=63a8957df7";
+import { wireDialog } from "../ui/dialogs.js?v=63a8957df7";
+import { stateBlock } from "../ui/states.js?v=63a8957df7";
+import { avatars, clientDotClass } from "./contents.js?v=63a8957df7";
+import { setupTaskPanel } from "./task-panel.js?v=63a8957df7";
+import { createBulk } from "../ui/bulk.js?v=63a8957df7";
 
 /* Modelos prontos: um clique preenche título, prazo, prioridade, etiqueta e checklist */
 export const TASK_TEMPLATES = [

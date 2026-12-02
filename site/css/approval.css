@@ -354,5 +354,8 @@ html.ap-locked { overflow: hidden; }
 @media (max-width: 420px) {
   .ap-actions--main { flex-direction: column-reverse; gap: 8px; }
   .ap-actions--main .btn { flex: none; width: 100%; min-height: 48px; }
+  /* Confirmar / enviar ajuste: botão principal em cima, largura toda */
+  .ap-actions { flex-direction: column-reverse; gap: 8px; }
+  .ap-actions .btn, .ap-confirm .ap-actions .btn, .ap-adjust .ap-actions .btn { flex: none; width: 100%; min-height: 48px; }
   .ap-single { margin-top: 12px; }
 }

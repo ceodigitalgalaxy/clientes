@@ -4,11 +4,11 @@
    O cliente abre o link (sem login), vê o vídeo e a legenda e aprova ou pede ajuste.
    Por baixo é a mesma Central de Aprovação (lote em Aprovações, com histórico e versões). */
 
-import { $, esc } from "../../../js/lib/dom.js?v=784e38f8f1";
-import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
-import { approvalUrl } from "../../../js/domain/approvals.js?v=784e38f8f1";
-import { describeMedia } from "../../../js/ui/media.js?v=784e38f8f1";
-import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=784e38f8f1";
+import { $, esc } from "../../../js/lib/dom.js?v=63a8957df7";
+import { icon } from "../../../js/lib/icons.js?v=63a8957df7";
+import { approvalUrl } from "../../../js/domain/approvals.js?v=63a8957df7";
+import { describeMedia } from "../../../js/ui/media.js?v=63a8957df7";
+import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=63a8957df7";
 
 const monthOf = (date) => (date ? `${String(date).slice(0, 7)}-01` : `${new Date().toISOString().slice(0, 7)}-01`);
 const isHttps = (url) => /^https:\/\/[^\s/@]+(\/\S*)?$/i.test(String(url || "").trim());
@@ -72,7 +72,7 @@ export function setupQuickApproval({ api, state, toast, onDone = async () => {} 
           <input class="field__input" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/..." value="${esc(firstLink)}" ${firstLink ? "readonly" : ""}></label>
         ${firstLink ? `<p class="field__hint">Este conteúdo já tem ${assets.length} ${assets.length === 1 ? "arquivo/link" : "arquivos/links"} em "Arquivos e materiais"; vão todos para o cliente.</p>`
           : assets.length ? `<p class="field__hint">Já tem ${assets.length} ${assets.length === 1 ? "arquivo" : "arquivos"} enviado(s). Pode deixar o link em branco.</p>` : ""}
-        ${firstLink ? "" : `<label class="field qa-kind"><span class="field__label">É</span><select class="field__input" name="kind"><option value="video">Vídeo</option><option value="image">Imagem</option></select></label>`}
+        ${firstLink ? "" : `<label class="field qa-kind"><span class="field__label">Tipo</span><select class="field__input" name="kind"><option value="video">Vídeo</option><option value="image">Imagem</option></select></label>`}
         <div data-qa-preview></div>
         <label class="field"><span class="field__label">Legenda</span>
           <textarea class="field__input field__input--area" name="caption" rows="6" maxlength="2200" placeholder="A legenda que vai no post">${esc(single.caption || "")}</textarea></label>

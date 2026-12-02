@@ -899,3 +899,10 @@ body.admin:not(.is-ready) { visibility: hidden; }
 .pdf-card { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); font-weight: 600; color: var(--brand-deep); background: var(--surface-muted); text-decoration: none; }
 .pdf-card .icon { flex: none; width: 18px; height: 18px; }
 .pdf-card:hover { background: var(--surface-hover); }
+
+/* Celular: texto de botão nunca vaza. Se não couber numa linha, quebra dentro do botão. */
+@media (max-width: 768px) {
+  .btn { min-width: 0; max-width: 100%; white-space: normal; text-align: center; line-height: 1.25; padding-top: 6px; padding-bottom: 6px; overflow-wrap: break-word; }
+  .btn > span:not(.icon) { min-width: 0; }
+  .btn .icon, .btn svg { flex: none; }
+}
