@@ -4,9 +4,9 @@
    Sempre pelas regras de ui/media.js (imagem proporcional, players oficiais,
    aviso + link quando não dá para mostrar). */
 
-import { esc } from "../lib/dom.js?v=85ca91d051";
-import { icon } from "../lib/icons.js?v=85ca91d051";
-import { renderMedia, mediaFallback } from "./media.js?v=85ca91d051";
+import { esc } from "../lib/dom.js?v=b9d27cc73a";
+import { icon } from "../lib/icons.js?v=b9d27cc73a";
+import { renderMedia, mediaFallback } from "./media.js?v=b9d27cc73a";
 
 const emptyArt = (activity) => {
   const noArt = ["campanha", "acao", "gravacao", "reuniao"].includes(activity.type);

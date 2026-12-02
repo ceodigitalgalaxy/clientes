@@ -7,10 +7,10 @@
    Montado no navegador (lib/pdf.js): nada é enviado a nenhum servidor.
    ========================================================================== */
 
-import { createPdf, fitText, wrapText, textWidth } from "../lib/pdf.js?v=85ca91d051";
-import { monthGrid, monthLabel, timeLabel, WEEKDAYS_SHORT, fromISO } from "../lib/dates.js?v=85ca91d051";
-import { ACTIVITY_TYPES, PLATFORMS, STATUS } from "../domain/model.js?v=85ca91d051";
-import { statusOf } from "../domain/status.js?v=85ca91d051";
+import { createPdf, fitText, wrapText, textWidth } from "../lib/pdf.js?v=b9d27cc73a";
+import { monthGrid, monthLabel, timeLabel, WEEKDAYS_SHORT, fromISO } from "../lib/dates.js?v=b9d27cc73a";
+import { ACTIVITY_TYPES, PLATFORMS, STATUS } from "../domain/model.js?v=b9d27cc73a";
+import { statusOf } from "../domain/status.js?v=b9d27cc73a";
 
 const C = {
   brand: "#5A1AC7", deep: "#3B008E", text: "#160B2E", muted: "#5E5774", subtle: "#8F88A3",
