@@ -27,6 +27,7 @@ const errors = [];
 
 async function page(opts, scheme = "light") {
   const ctx = await browser.newContext({ ...opts, colorScheme: scheme });
+  await ctx.addInitScript(() => { try { localStorage.setItem("dg-painel-conteudos-modo", "lista"); } catch { /* sem armazenamento */ } });
   await ctx.route(`${SUPABASE_URL}/**`, async (route) => {
     const req = route.request();
     const a = await fake.handle({ method: req.method(), url: req.url(), headers: await req.allHeaders(), body: req.postData(), bodyBuffer: req.postDataBuffer() });
@@ -87,7 +88,10 @@ for (const [i, t] of ["Reels: bastidores da fornada das seis da manhã com o pad
 for (const [i, t] of ["Black Friday - Carrossel com 10 produtos em destaque e frete grátis", "Remarketing site", "Promo Natal Stories"].entries()) await call(p, "ads", { client_id: [c1, longClient, c2][i].id, title: t, platform: "meta", objective: "mensagens", format: "imagem", creative_stage: "referencia", campaign_context: "Ideia geral da campanha" });
 for (const [i, t] of ["Editar reels da padaria com legenda e trilha nova para o fim de semana", "Arte promo Natal", "Relatório mensal de resultados do tráfego pago", "Ajustar logo"].entries()) await call(p, "tasks", { title: t, client_id: [c1, longClient, c2, null][i]?.id ?? null, priority: ["alta", "media", "baixa", "urgente"][i] });
 
-const SIZES = [["390", { ...devices["iPhone 13"] }], ["360", { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]];
+const phone = (w, h) => ({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// tamanho, opções, fonte aumentada?  (320 = iPhone com "Zoom de tela" / Android pequeno)
+const ALL_SIZES = [["390", { ...devices["iPhone 13"] }, false], ["360", phone(360, 740), false], ["320", phone(320, 640), false], ["390g", { ...devices["iPhone 13"] }, true], ["360g", phone(360, 740), true]];
+const SIZES = ALL_SIZES.filter(([s]) => !process.env.SIZES || process.env.SIZES.split(",").includes(s));
 const ROUTES = ["#/dashboard", "#/inicio", "#/demandas", "#/gestao?modo=quadro", "#/gestao?modo=lista", "#/anuncios", "#/conteudos", "#/aprovacoes", "#/clientes",
   `#/cliente?id=${longClient.id}`, `#/cliente?id=${c1.id}&aba=financeiro`, `#/cliente?id=${c1.id}&aba=historico`, `#/cliente?id=${c1.id}&aba=arquivos`,
   "#/financeiro", "#/entradas", "#/despesas", "#/parcelamentos", "#/pagamentos", "#/contratos", "#/relatorios", "#/equipe", "#/importar", "#/configuracoes"];
@@ -96,51 +100,107 @@ const audit = (pg) => pg.evaluate(() => {
   const out = [];
   const vw = document.documentElement.clientWidth;
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.classList].slice(0, 2).map((c) => `.${c}`).join("")}`;
-  const clipped = (el) => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o !== "visible") return true; } return false; };
-  const visible = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
-  for (const el of document.querySelectorAll("body *")) {
-    if (!visible(el) || el.closest("dialog:not([open]), [hidden], svg, .visually-hidden") || (el.closest(".sidebar") && !document.body.classList.contains("sidebar-open"))) continue;
-    const r = el.getBoundingClientRect();
+  const hidden = (el) => el.closest("dialog:not([open]), [hidden], .visually-hidden, .sr-only") || (el.closest("details:not([open])") && !el.closest("summary")) || [el, el.parentElement].some((x) => x && getComputedStyle(x).clip !== "auto" && x.getBoundingClientRect().width <= 2) || (el.closest(".sidebar") && !document.body.classList.contains("sidebar-open"));
+  const isBox = (el) => {
+    if (el === document.body) return true;
     const cs = getComputedStyle(el);
-    if ((r.right > vw + 1 || r.left < -1) && !clipped(el) && cs.position !== "fixed") out.push(`passa da tela: ${name(el)} (${Math.round(r.left)}→${Math.round(r.right)}) "${(el.textContent || "").trim().slice(0, 40)}"`);
-    const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-    if (hasText && el.scrollWidth > el.clientWidth + 2 && cs.overflowX === "visible" && cs.textOverflow !== "ellipsis" && !["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) out.push(`texto sai da caixa: ${name(el)} "${el.textContent.trim().slice(0, 40)}"`);
+    if (["BUTTON", "A", "LABEL", "TD", "TH", "LI", "SELECT"].includes(el.tagName) && (cs.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(cs.borderTopWidth) > 0)) return true;
+    if (el.tagName === "BUTTON") return true;
+    return cs.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(cs.borderLeftWidth) > 0 || parseFloat(cs.borderRightWidth) > 0 || cs.overflowX !== "visible";
+  };
+  const scrollsX = (el) => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === "auto" || o === "scroll") return a; } return null; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!el || hidden(el) || el.closest("script, style, option, svg, textarea")) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) === 0) continue;
+    const range = document.createRange(); range.selectNodeContents(n);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+    if (!rects.length) continue;
+    const left = Math.min(...rects.map((r) => r.left)), right = Math.max(...rects.map((r) => r.right));
+    const txt = n.textContent.trim().slice(0, 40);
+    // reticências de propósito: o texto é cortado com "…"
+    let ell = null; for (let a = el; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (c.textOverflow === "ellipsis" && c.overflowX !== "visible") { ell = a; break; } if (c.webkitLineClamp && c.webkitLineClamp !== "none") { ell = a; break; } }
+    if (ell) continue;
+    const sc = scrollsX(el);
+    if (!sc && (right > vw + 1 || left < -1) && getComputedStyle(el).position !== "fixed") out.push(`passa da tela: ${name(el)} "${txt}"`);
+    let box = el; while (box && !isBox(box)) box = box.parentElement;
+    if (!box || box === document.body) continue;
+    if (sc && sc.contains(box) === false) continue;
+    const b = box.getBoundingClientRect();
+    const bs = getComputedStyle(box);
+    if (box === sc) continue;
+    if (right > b.right + 1 || left < b.left - 1) out.push(`texto sai da caixa: ${name(box)} "${txt}" (${Math.round(left)}–${Math.round(right)} em ${Math.round(b.left)}–${Math.round(b.right)})`);
+    else if (box.tagName !== "TEXTAREA" && bs.overflowY === "visible" && bs.height !== "auto") {
+      const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.bottom));
+      if (bottom > b.bottom + 2 || top < b.top - 2) out.push(`texto vaza por cima/baixo: ${name(box)} "${txt}"`);
+    }
   }
-  return [...new Set(out)].slice(0, 25);
+  return [...new Set(out)].slice(0, 30);
 });
-
-const shot = async (pg, name, full = false) => { await pg.waitForTimeout(300); await pg.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full }); };
+// Fonte do celular aumentada (Android "tamanho da fonte"/Samsung): +20% em todo texto
+const bigText = (pg) => pg.evaluate(() => {
+  const els = [...document.querySelectorAll("body *")].filter((el) => !el.hasAttribute("data-big"));
+  const sizes = els.map((el) => parseFloat(getComputedStyle(el).fontSize));   // lê tudo antes de mudar (senão o filho herda e soma)
+  els.forEach((el, i) => { el.setAttribute("data-big", ""); if (sizes[i]) el.style.fontSize = `${(sizes[i] * 1.2).toFixed(1)}px`; });
+});
+const shot = async (pg, name, full = false) => { await pg.waitForTimeout(300); try { await pg.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full }); } catch { await pg.screenshot({ path: `${SHOTS}/${name}.png` }).catch(() => {}); } };
 const go = async (pg, hash) => { await pg.evaluate((h) => { location.hash = h; }, hash); await pg.waitForTimeout(600); };
 const report = [];
-for (const [size, opts] of SIZES) {
-  const m = await page(opts);
+const MODALS = [
+  ["novo-cliente", "#/clientes", ['[data-action="new-client"]:visible']],
+  ["nova-receita", "#/entradas", ['[data-fin-new="receita"]:visible']],
+  ["nova-receita-parcelada", "#/entradas", ['[data-fin-new="receita"]:visible', '.fin-kind__opt:has-text("Parcelado")']],
+  ["nova-despesa", "#/despesas", ['[data-fin-new="despesa"]:visible']],
+  ["receber", "#/entradas", ["[data-fin-quickpay]:visible"]],
+  ["lancamento", "#/entradas", ["[data-fin-open]:visible"]],
+  ["novo-contrato", "#/contratos", ["[data-contract-new]:visible"]],
+  ["nova-demanda", "#/gestao", ['[data-action="new-task"]:visible']],
+  ["demanda", "#/gestao?modo=lista", ['text="Arte promo Natal"']],
+  ["demanda-quadro", "#/gestao?modo=quadro", [".tcard:visible"]],
+  ["novo-conteudo", "#/conteudos", ['[data-action="new-content"]:visible']],
+  ["conteudo", "#/conteudos", [".row__title:visible"]],
+  ["link-aprovacao", "#/conteudos", [".row__title:visible", "#content-drawer [data-quick-approval]:visible"]],
+  ["excluir-conteudo", "#/conteudos", [".row__title:visible", "[data-delete-content]:visible"]],
+  ["excluir-2a-etapa", "#/conteudos", [".row__title:visible", "[data-delete-content]:visible", 'dialog[open] button:has-text("Continuar")']],
+  ["selecao-massa", "#/entradas", ["[data-pick-wrap]:visible"]],
+  ["anuncio", "#/anuncios", [".adg__head:visible", ".adrow__main:visible"]],
+  ["novo-anuncio", "#/anuncios", ['[data-action="new-ad"]:visible']],
+  ["novo-lote", "#/aprovacoes", ['[data-action="new-batch"]:visible']],
+  ["editar-cliente", `#/cliente?id=${c1.id}`, ["[data-crm-edit]:visible"]],
+  ["novo-membro", "#/equipe", ['[data-action="new-member"]:visible']],
+  ["pedido-edicao", "#/gestao", ['[data-action="new-edit-request"]:visible']],
+  ["avisos", "#/dashboard", ['[data-action="toggle-inbox"]']],
+  ["menu", "#/dashboard", ["[data-sidebar-open]"]]
+];
+const check = async (pg, size, big, label, full) => {
+  if (process.env.VERBOSE) console.error(size, label);
+  if (big) await bigText(pg);
+  const side = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const issues = await audit(pg);
+  if (process.env.SHOT_ALL || size === "390" || size.endsWith("g")) await shot(pg, `m-${size}-${label}`, full);
+  if (side > 0 || issues.length) report.push(`${size} ${label}: rolagem lateral ${side}px\n   ${issues.join("\n   ")}`);
+};
+for (const [size, opts, big] of SIZES) {
+  let m = await page(opts);
   for (const r of ROUTES) {
-    await go(m, r); await m.waitForTimeout(500);
-    const side = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    const issues = await audit(m);
-    const tag = `${size}-${r.replace(/id=[0-9a-f-]{36}/, "id").replace(/[#/?=&]+/g, "_").replace(/^_+/, "")}`;
-    if (size === "390") await shot(m, `m-${tag}`, true);
-    if (side > 0 || issues.length) report.push(`${size} ${r.replace(/id=[0-9a-f-]{36}/, "id=…")}: rolagem lateral ${side}px\n   ${issues.join("\n   ")}`);
+    try {
+      await go(m, r); await m.waitForTimeout(500);
+      await check(m, size, big, r.replace(/id=[0-9a-f-]{36}/, "id").replace(/[#/?=&]+/g, "_").replace(/^_+/, ""), true);
+    } catch (e) { report.push(`${size} ${r}: a verificação travou (${e.message.split("\n")[0].slice(0, 80)})`); await m.context().close().catch(() => {}); m = await page(opts); }
   }
-  const modals = [
-    ["novo-cliente", async () => { await go(m, "#/clientes"); await m.locator('[data-action="new-client"]:visible').first().click(); }],
-    ["nova-entrada", async () => { await go(m, "#/entradas"); await m.locator('[data-fin-new="receita"]:visible').first().click(); }],
-    ["nova-demanda", async () => { await go(m, "#/gestao"); await m.locator('[data-action="new-task"]:visible').first().click(); }],
-    ["novo-conteudo", async () => { await go(m, "#/conteudos"); await m.locator('[data-action="new-content"]:visible').first().click(); }],
-    ["avisos", async () => { await go(m, "#/dashboard"); await m.click('[data-action="toggle-inbox"]'); }],
-    ["menu", async () => { await go(m, "#/dashboard"); await m.click("[data-sidebar-open]"); }]
-  ];
-  for (const [n, open] of modals) {
-    try { await open(); await m.waitForTimeout(600); } catch (e) { report.push(`${size} ${n}: não abriu (${e.message.split("\n")[0]})`); continue; }
-    const issues = await audit(m);
-    if (size === "390") await shot(m, `m-${size}-${n}`);
-    if (issues.length) report.push(`${size} janela ${n}:\n   ${issues.join("\n   ")}`);
-    await m.keyboard.press("Escape"); await m.waitForTimeout(200);
+  for (const [n, route, clicks] of MODALS) {
+    try {
+      await go(m, route); await m.waitForTimeout(300);
+      for (const sel of clicks) { await m.locator(sel).first().click({ timeout: 3000 }); await m.waitForTimeout(500); }
+    } catch (e) { report.push(`${size} ${n}: não abriu (${e.message.split("\n")[0].slice(0, 120)})`); await m.reload(); await m.waitForSelector("#app:not([hidden])"); continue; }
+    await check(m, size, big, n, false);
+    await m.keyboard.press("Escape"); await m.waitForTimeout(150); await m.keyboard.press("Escape");
     await m.reload(); await m.waitForSelector("#app:not([hidden])");
   }
   await m.context().close();
 }
-
 /* ---------- Portal do cliente e página de aprovação ---------- */
 fake.addUser("padaria-teste", "Senha-padaria-123", { kind: "cliente", clientId: c1.id });
 const actor = { id: "x", member: true, username: "admdg-teste" };
@@ -152,7 +212,7 @@ const batchLink = async (ids, title) => {
 };
 const single = await batchLink(padariaContents.slice(0, 1), "Reels da semana");
 const multi = await batchLink(padariaContents, "Calendário de dezembro");
-for (const [size, opts] of SIZES) {
+for (const [size, opts, big] of SIZES) {
   const ctx = await browser.newContext({ ...opts });
   await ctx.route(`${SUPABASE_URL}/**`, async (route) => {
     const req = route.request();
@@ -161,21 +221,29 @@ for (const [size, opts] of SIZES) {
   });
   const pg = await ctx.newPage();
   pg.on("pageerror", (e) => errors.push(e.message));
-  const check = async (name) => {
-    await pg.waitForTimeout(700);
-    const side = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    const issues = await audit(pg);
-    if (size === "390") await shot(pg, `m-${size}-${name}`, true);
-    if (side > 0 || issues.length) report.push(`${size} ${name}: rolagem lateral ${side}px\n   ${issues.join("\n   ")}`);
-  };
-  for (const [name, token] of [["aprovacao-unica", single], ["aprovacao-lote", multi]]) { await pg.goto(`http://localhost:${PORT}/aprovacao/#${token}`); await check(name); }
-  await pg.goto(`http://localhost:${PORT}/`);
-  await check("portal-login");
+  const see = async (name) => { await pg.waitForTimeout(700); await check(pg, size, big, name, true); };
+  const tryClick = async (sel) => { try { await pg.locator(sel).first().click({ timeout: 3000 }); await pg.waitForTimeout(500); return true; } catch { report.push(`${size}: não achei ${sel}`); return false; } };
+  const fresh = async (url) => { await pg.goto("about:blank"); await pg.goto(url); await pg.waitForTimeout(900); };
+  const ap = `http://localhost:${PORT}/aprovacao/#`;
+  await fresh(ap + single); await see("aprovacao-unica");
+  if (await tryClick("[data-ap-request]:visible")) await see("aprovacao-unica-ajuste");
+  await fresh(ap + single);
+  if (await tryClick("[data-ap-approve]:visible")) await see("aprovacao-unica-confirmar");
+  await fresh(ap + multi); await see("aprovacao-lote");
+  if (await tryClick(".ap-card:visible, [data-ap-open]:visible")) await see("aprovacao-lote-detalhe");
+  await fresh(ap + multi);
+  if (await tryClick('button:has-text("Calendário"):visible')) await see("aprovacao-lote-calendario");
+  await fresh(ap + multi);
+  if (await tryClick('button:has-text("Aprovar todos"):visible')) await see("aprovacao-lote-todos");
+  await fresh(`http://localhost:${PORT}/`);
+  await see("portal-login");
   await pg.fill('#login-form [name="username"]', "padaria-teste");
   await pg.fill('#login-form [name="password"]', "Senha-padaria-123");
   await pg.click("#login-form [type=submit]");
-  await pg.waitForTimeout(1200);
-  await check("portal");
+  await pg.waitForTimeout(1500);
+  await see("portal");
+  if (await tryClick('button:has-text("Ver o conteúdo"):visible, a:has-text("Ver o conteúdo"):visible')) { await see("portal-conteudo"); await pg.keyboard.press("Escape"); await pg.waitForTimeout(300); }
+  if (await tryClick('[data-view-mode="week"]:visible')) await see("portal-semana");
   await ctx.close();
 }
 console.log(report.length ? report.join("\n") : "nada fora do lugar");

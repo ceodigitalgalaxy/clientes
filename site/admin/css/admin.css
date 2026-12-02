@@ -685,7 +685,7 @@ body:not(.can-send) .row__pick { visibility: hidden; }
   .view__text { display: none; }
   /* Ação principal da tela: botão flutuante acima do menu */
   .view__head > .btn--primary, .view__buttons > .btn--primary { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 40; min-height: 52px; padding: 0 20px; border-radius: 999px; box-shadow: 0 12px 28px -10px rgba(90, 26, 199, 0.6); }
-  body:has(.bulk:not([hidden])) .view__head > .btn--primary, .sidebar-open .view__head > .btn--primary, .sidebar-open .view__buttons > .btn--primary { display: none; }
+  body:has(.bulk:not([hidden])) .view__head > .btn--primary, body:has(.bulk:not([hidden])) .view__buttons > .btn--primary, .sidebar-open .view__head > .btn--primary, .sidebar-open .view__buttons > .btn--primary { display: none; }
   .view__buttons { display: flex; justify-content: flex-start; }
   .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 32px); }
   .bulk { bottom: calc(16px + env(safe-area-inset-bottom)); }
@@ -2417,6 +2417,7 @@ body.admin { background: var(--bg); }
   .adrow__status { grid-column: 2; grid-row: 2; }
   .adrow__date { display: none; }
   .adg__counts { display: none; }
+  .adg__chev { flex: none; margin-left: auto; }
   .sched__row { grid-template-columns: 40px 1fr; }
   .sched__row .input-row { grid-column: 2; }
   .ptabs__link { padding: 0 12px; }
@@ -2512,3 +2513,99 @@ body.admin { background: var(--bg); }
   .inst-card__nums { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: flex-start; }
 }
 @media (max-width: 640px) { .chart__x, .chart__y { font-size: 12px; } }
+/* Mensalidades no celular estreito: ações ganham linha própria para o nome do cliente não espremer */
+@media (max-width: 480px) {
+  .fin-mrow { grid-template-areas: "main amount" "chip chip" "actions actions"; }
+  .fin-mrow__actions { justify-content: flex-end; }
+  .fin-mrow__meta { overflow-wrap: anywhere; }
+}
+
+/* Clientes no celular: cada cliente vira um cartão (nome inteiro em cima; etapa, mensalidade e pagamento embaixo) */
+@media (max-width: 640px) {
+  .crm-table:has(tr[data-client-row]) { display: block; }
+  .crm-table:has(tr[data-client-row]) thead { display: none; }
+  .crm-table:has(tr[data-client-row]) tbody { display: block; }
+  .crm-table tr[data-client-row] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 12px; border-bottom: 1px solid var(--line); }
+  .crm-table tbody tr[data-client-row]:last-child { border-bottom: 0; }
+  .crm-table tr[data-client-row] > td { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; text-align: left; }
+  .crm-table tr[data-client-row] > td.hide-sm { display: none; }
+  .crm-table tr[data-client-row] > td.pick-col { grid-column: 1; grid-row: 1; }
+  .crm-table tr[data-client-row] > td:has(.crm-name) { grid-column: 2; grid-row: 1; }
+  .crm-table tr[data-client-row] > td.crm-actions { grid-column: 3; grid-row: 1; display: flex; gap: 4px; }
+  .crm-table tr[data-client-row] > td:not(.pick-col):not(.crm-actions):not(:has(.crm-name)) { grid-column: 2 / -1; }
+  .crm-table tr[data-client-row] > td.num::before { content: "Mensalidade "; font-weight: 400; color: var(--text-subtle); }
+  .crm-table tr[data-client-row] > td.num:has(.field__optional) { display: none; }
+  .crm-table tr[data-client-row] > td small { display: inline; margin-left: 6px; }
+  .crm-table tr[data-client-row] .crm-name b { overflow-wrap: anywhere; }
+}
+
+/* Ações no topo das gavetas (conteúdo, demanda): no celular, grade de 2 colunas com botões inteiros */
+@media (max-width: 640px) {
+  .drawer__actions--top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .drawer__actions--top .btn { width: 100%; padding: 0 10px; white-space: nowrap; }
+  .drawer__actions--top .btn > span:not(.icon) { overflow: hidden; text-overflow: ellipsis; }
+  .drawer__actions--top .icon-btn { justify-self: end; margin: 0; }
+}
+@media (max-width: 640px) {
+  /* Conteúdo: "Link de aprovação" em destaque na 1ª linha; Editar, Pedido de edição e lixeira embaixo */
+  #content-drawer .drawer__actions--top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  #content-drawer .drawer__actions--top [data-quick-approval] { grid-column: 1 / -1; order: -1; min-height: 44px; }
+}
+@media (max-width: 640px) {
+  /* Serviços por cliente (Contratos): cartão por cliente */
+  .crm-services-table .crm-table, .crm-services-table .crm-table tbody { display: block; }
+  .crm-services-table .crm-table thead { display: none; }
+  .crm-services-table .crm-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .crm-services-table .crm-table tr:last-child { border-bottom: 0; }
+  .crm-services-table .crm-table td { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .crm-services-table .crm-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-weight: 600; overflow-wrap: anywhere; }
+  .crm-services-table .crm-table td:nth-child(4) { grid-column: 2; grid-row: 1; font-weight: 700; }
+  .crm-services-table .crm-table td:nth-child(2) { grid-column: 1 / -1; font-size: 12px; color: var(--text-subtle); }
+  .crm-services-table .crm-table td:nth-child(3) { grid-column: 1 / -1; min-width: 0; }
+  .crm-services-table .crm-tags { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  /* Projeção: um bloco por mês, com os três valores rotulados lado a lado */
+  .proj { display: block; overflow: visible; white-space: normal; }
+  .proj thead { display: none; }
+  .proj tbody { display: block; }
+  .proj tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .proj tr:last-child { border-bottom: 0; }
+  .proj th, .proj td { display: block; padding: 0; border: 0; text-align: left; font-variant-numeric: tabular-nums; }
+  .proj tbody th { grid-column: 1 / -1; font-size: 14px; text-transform: capitalize; }
+  .proj td::before { display: block; font-size: 11px; font-weight: 500; color: var(--text-subtle); }
+  .proj td:nth-of-type(1)::before { content: "Entradas"; }
+  .proj td:nth-of-type(2)::before { content: "Despesas"; }
+  .proj td:nth-of-type(3)::before { content: "Resultado"; }
+  .proj__bar { margin: 2px 0 0; }
+}
+@media (max-width: 640px) {
+  /* Rodapé das janelas: Cancelar compacto, ação principal ganha o espaço */
+  .modal__actions .btn { flex: 1 1 auto; }
+  .modal__actions .btn--primary, .modal__actions .btn--danger, .modal__actions [type="submit"] { flex: 2 1 0; }
+}
+
+/* Tabelas em cartão (celular): relatórios, dashboard, metas. Rótulo de cada valor vem do
+   cabeçalho (ui/table-labels.js → data-label). A lista de Clientes e Serviços têm layout próprio acima. */
+@media (max-width: 640px) {
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) { display: block; overflow: visible; white-space: normal; }
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) thead { display: none; }
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) tbody { display: block; }
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) tr:last-child { border-bottom: 0; }
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) :is(td, th) { display: block; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) tr > :first-child { grid-column: 1 / -1; font-weight: 600; }
+  .is-labeled:is(.crm-table, .fin-hist__table):not(:has(tr[data-client-row])):not(.crm-services-table *) tr > :not(:first-child)::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 500; color: var(--text-subtle); }
+  .table-wrap:has(> .is-labeled) { overflow: visible; }
+}
+@media (max-width: 480px) { .bulk__more { display: none; } }
+@media (max-width: 640px) {
+  .crm-table tr[data-client-row] > td:has(> .field__optional:only-child) { display: none; }
+  .crm-table tr[data-client-row] .crm-name small { display: block; margin: 2px 0 0; }
+  #content-drawer .drawer__actions--top { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto; }
+}
+@media (max-width: 400px) {
+  /* Nome do cliente já abre a ficha: some a setinha para o nome respirar */
+  .crm-table tr[data-client-row] .crm-actions a[href^="#/cliente"] { display: none; }
+  .modal__actions .btn--ghost { flex: 0 0 auto; padding-left: 16px; padding-right: 16px; }
+}

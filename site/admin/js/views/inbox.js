@@ -5,10 +5,10 @@
    Novidade chegando (a cada 20 s, ao voltar para o app ou na hora, quando o
    aviso no celular está ativado) → onNew(novos): as telas se atualizam sozinhas. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=784e38f8f1";
-import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
-import { stampLabel } from "../../../js/lib/dates.js?v=784e38f8f1";
-import { formatMoney, shortDate, todayBR, daysBetween, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=784e38f8f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=63a8957df7";
+import { icon } from "../../../js/lib/icons.js?v=63a8957df7";
+import { stampLabel } from "../../../js/lib/dates.js?v=63a8957df7";
+import { formatMoney, shortDate, todayBR, daysBetween, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=63a8957df7";
 
 const KINDS = {
   atribuicao: { icon: "user", text: (n) => `${n.actor_name} te colocou como responsável` },

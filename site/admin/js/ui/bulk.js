@@ -5,8 +5,8 @@
      html: bulk.box(id, nome) em cada item, bulk.all(ids) no cabeçalho
      depois de redesenhar: bulk.sync(idsVisiveis) */
 
-import { esc } from "../../../js/lib/dom.js?v=784e38f8f1";
-import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
+import { esc } from "../../../js/lib/dom.js?v=63a8957df7";
+import { icon } from "../../../js/lib/icons.js?v=63a8957df7";
 
 export function createBulk({ host, scope, noun = ["item", "itens"], onDelete, canDelete = () => true }) {
   const picked = new Set();
@@ -19,7 +19,7 @@ export function createBulk({ host, scope, noun = ["item", "itens"], onDelete, ca
   bar.hidden = true;
   bar.dataset.bulkScope = scope;
   bar.innerHTML = `<p class="bulk__count" aria-live="polite"><b data-n>0</b> <span data-w></span></p>
-    <button class="btn btn--danger btn--sm" type="button" data-bulk-del>${icon("trash")}<span>Excluir selecionados</span></button>
+    <button class="btn btn--danger btn--sm" type="button" data-bulk-del>${icon("trash")}<span>Excluir<span class="bulk__more"> selecionados</span></span></button>
     <button class="btn btn--ghost btn--sm" type="button" data-bulk-clear>Cancelar</button>`;
   host.after(bar);
 
