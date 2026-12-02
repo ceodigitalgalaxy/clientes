@@ -2,10 +2,10 @@
    vencimentos (7 dias) e pagamentos atrasados. Só para quem vê o financeiro
    (o banco não entrega nada para os outros). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f38b7a1c2b";
-import { icon } from "../../../js/lib/icons.js?v=f38b7a1c2b";
-import { stateBlock, loadingRows } from "../ui/states.js?v=f38b7a1c2b";
-import { formatMoney, shortDate, todayBR, monthDue, monthLabel, monthRange, daysBetween, isOpenEntry, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=f38b7a1c2b";
+import { $, esc, on } from "../../../js/lib/dom.js?v=784e38f8f1";
+import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
+import { stateBlock, loadingRows } from "../ui/states.js?v=784e38f8f1";
+import { formatMoney, shortDate, todayBR, monthDue, monthLabel, monthRange, daysBetween, isOpenEntry, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=784e38f8f1";
 
 const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -81,7 +81,9 @@ export function setupDashboard({ api, state, toast, navigate, finance }) {
     if (!max) return `<section class="pcard dash-chart" aria-labelledby="dash-chart-title"><div class="pcard__head"><h2 class="pcard__title" id="dash-chart-title">Entradas × despesas</h2></div>
       <p class="field__hint">Ainda não há lançamentos nos últimos 6 meses. Quando houver, o gráfico aparece aqui.</p></section>`;
     const nice = (() => { const raw = max / 4; const p = 10 ** Math.floor(Math.log10(raw)); return Math.ceil(raw / p) * p * 4; })();
-    const W = 640, H = 240, L = 64, B = 28, T = 12, R = 8;
+    // No celular o desenho é mais estreito: os rótulos ficam do tamanho certo em vez de encolher
+    const narrow = globalThis.matchMedia?.("(max-width: 640px)").matches;
+    const W = narrow ? 360 : 640, H = narrow ? 220 : 240, L = narrow ? 46 : 64, B = 28, T = 12, R = 8;
     const plotW = W - L - R, plotH = H - B - T;
     const band = plotW / data.length;
     const barW = Math.min(28, (band - 24) / 2);

@@ -346,6 +346,13 @@ html.ap-locked { overflow: hidden; }
 @media (max-width: 640px) {
   .ap-detail.ap-detail--inline { height: auto; }
   .ap-detail--inline .ap-detail__panel { border-radius: var(--radius-lg); }
-  .ap-detail--inline .ap-detail__foot { border-radius: 0; }
+  .ap-detail--inline .ap-detail__foot { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
   .ap-detail--inline .media--image img, .ap-detail--inline .media--video video { max-height: 60vh; }
+}
+
+/* Celular estreito: Aprovar em cima, ocupando a largura toda; Solicitar ajuste embaixo */
+@media (max-width: 420px) {
+  .ap-actions--main { flex-direction: column-reverse; gap: 8px; }
+  .ap-actions--main .btn { flex: none; width: 100%; min-height: 48px; }
+  .ap-single { margin-top: 12px; }
 }

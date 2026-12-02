@@ -8,19 +8,19 @@
    - Nada é apagado: lançamento é cancelado e recebimento/pagamento é estornado,
      sempre com motivo, e tudo fica no histórico. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f38b7a1c2b";
-import { icon } from "../../../js/lib/icons.js?v=f38b7a1c2b";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f38b7a1c2b";
-import { stateBlock, loadingRows } from "../ui/states.js?v=f38b7a1c2b";
-import { createBulk } from "../ui/bulk.js?v=f38b7a1c2b";
+import { $, esc, on } from "../../../js/lib/dom.js?v=784e38f8f1";
+import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=784e38f8f1";
+import { stateBlock, loadingRows } from "../ui/states.js?v=784e38f8f1";
+import { createBulk } from "../ui/bulk.js?v=784e38f8f1";
 import {
   STATUS, statusLabel, METHODS, ACCOUNT_KINDS, REVENUE_KINDS, formatMoney, moneyInput, todayBR, monthRange, shiftMonth, monthLabel, monthTitle, shortDate,
   validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, entryTotals, newRequestId,
   GOAL_KINDS, GOAL_BASIS, validateGoal, goalReading, meiReading, percent,
   validateContract, monthlyRows, monthlyTotals, contractCovers,
   validateInstallments, installmentPreview, scheduleFrom, validateCustomInstallments, installmentLabel, isOpenEntry, projection, toCsv, centsForSheet, monthDue, daysBetween, whatsappLink, chargeMessage, parseMoney
-} from "../domain/finance.js?v=f38b7a1c2b";
-import { STAGE_LABEL } from "../domain/crm.js?v=f38b7a1c2b";
+} from "../domain/finance.js?v=784e38f8f1";
+import { STAGE_LABEL } from "../domain/crm.js?v=784e38f8f1";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const AUDIT_ACTIONS = { criou: "criou", alterou: "alterou", cancelou: "cancelou", estornou: "estornou" };

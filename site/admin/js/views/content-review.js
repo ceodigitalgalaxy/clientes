@@ -5,12 +5,12 @@
    - Aprovação e produção: status separados; o cliente aprova pelo link do lote
      (seção Aprovações). O histórico mostra cada versão enviada e a resposta. */
 
-import { esc, on } from "../../../js/lib/dom.js?v=f38b7a1c2b";
-import { icon } from "../../../js/lib/icons.js?v=f38b7a1c2b";
-import { stampLabel } from "../../../js/lib/dates.js?v=f38b7a1c2b";
-import { renderMedia, mediaFallback } from "../../../js/ui/media.js?v=f38b7a1c2b";
-import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=f38b7a1c2b";
-import { APPROVAL_STATUS, PRODUCTION_STATUS } from "../../../js/domain/approvals.js?v=f38b7a1c2b";
+import { esc, on } from "../../../js/lib/dom.js?v=784e38f8f1";
+import { icon } from "../../../js/lib/icons.js?v=784e38f8f1";
+import { stampLabel } from "../../../js/lib/dates.js?v=784e38f8f1";
+import { renderMedia, mediaFallback } from "../../../js/ui/media.js?v=784e38f8f1";
+import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=784e38f8f1";
+import { APPROVAL_STATUS, PRODUCTION_STATUS } from "../../../js/domain/approvals.js?v=784e38f8f1";
 
 const ACCEPT = UPLOAD_LIMITS.contentTypes.join(",");
 const ROLES = { midia: "Galeria / carrossel", capa: "Capa", thumbnail: "Thumbnail do vídeo" };
