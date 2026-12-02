@@ -143,6 +143,10 @@
   .planner__actions .btn { font-size: 12px; }
   .cal__cell { min-height: 56px; }
   .decision { padding: 16px 12px; }
+  /* "Dezembro 2026" inteiro: título menor e botões compactos */
+  .planner__title { font-size: 18px; }
+  .planner__nav .icon-btn { width: 36px; height: 36px; }
+  .planner__nav .btn { padding: 0 10px; min-height: 36px; }
 }
 
 /* Anúncios no celular */

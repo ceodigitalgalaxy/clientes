@@ -17,8 +17,8 @@
    A política de conteúdo (CSP) das páginas libera só esses players.
    ========================================================================== */
 
-import { esc } from "../lib/dom.js?v=f38b7a1c2b";
-import { icon } from "../lib/icons.js?v=f38b7a1c2b";
+import { esc } from "../lib/dom.js?v=784e38f8f1";
+import { icon } from "../lib/icons.js?v=784e38f8f1";
 
 const VIDEO_FILE = /\.(mp4|webm|ogv|ogg|m4v|mov)$/i;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
