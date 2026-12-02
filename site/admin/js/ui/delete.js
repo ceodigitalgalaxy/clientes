@@ -3,8 +3,8 @@
    2ª: digitar EXCLUIR → "Excluir de vez"
    Depois chama api.adminDelete(kind, ids), que apaga no banco e os arquivos. */
 
-import { $ } from "../../../js/lib/dom.js?v=63a8957df7";
-import { closeDialog, wireDialog } from "./dialogs.js?v=63a8957df7";
+import { $, esc } from "../../../js/lib/dom.js?v=ebbd339cc2";
+import { closeDialog, wireDialog } from "./dialogs.js?v=ebbd339cc2";
 
 /** Nomes curtos para a mensagem: "A", "B", "C" e mais 4 */
 export function nameList(names, max = 4) {
@@ -50,5 +50,27 @@ export function createDeleteFlow({ confirm }) {
     return typed(`Você vai excluir ${n === 1 ? `1 ${one}` : what} de vez. Não dá para desfazer.`);
   }
 
-  return { confirmDelete, typed };
+  /* Lançamento de uma série: escolher o alcance (só este / daqui em diante / todos).
+     options: [{ value, label, hint }]. Resolve o value escolhido ou null. */
+  const scopeModal = $("#delete-scope-modal");
+  const scopeForm = scopeModal.querySelector("form");
+  wireDialog(scopeModal);
+  function chooseScope({ title, text, options }) {
+    return new Promise((resolve) => {
+      scopeModal.querySelector("#delete-scope-title").textContent = title;
+      scopeModal.querySelector("#delete-scope-text").textContent = text || "";
+      scopeModal.querySelector("[data-scope-options]").innerHTML = options.map((o, i) => `
+        <label class="scope-opt"><input type="radio" name="scope" value="${esc(o.value)}"${i === 0 ? " checked" : ""}>
+          <span><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ""}</span></label>`).join("");
+      let answered = false;
+      const finish = (value) => { if (answered) return; answered = true; closeDialog(scopeModal); resolve(value); };
+      scopeForm.onsubmit = (event) => { event.preventDefault(); finish(scopeForm.elements.scope.value || null); };
+      scopeModal.querySelector("[data-scope-cancel]").onclick = () => finish(null);
+      scopeModal.addEventListener("close", () => finish(null), { once: true });
+      scopeModal.showModal();
+      scopeModal.querySelector("[data-scope-ok]").focus();
+    });
+  }
+
+  return { confirmDelete, typed, chooseScope };
 }

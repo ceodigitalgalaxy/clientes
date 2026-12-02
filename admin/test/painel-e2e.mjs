@@ -103,7 +103,7 @@ await step("Cadastrar cliente com etapa, contatos, serviços e mensalidade gera 
   assert.equal(k.amount_cents, 150000);
   assert.equal(k.due_day, 31);
   const gen = F.entries.filter((e) => e.contract_id === k.id).map((e) => e.due_date).sort();
-  assert.equal(gen.length, 2, "mês atual e o próximo");
+  assert.equal(gen.length, 12, "sem fim: 12 meses à frente");
   assert.equal(gen[0], `${month}-${String(new Date(Date.UTC(...month.split("-").map(Number), 0)).getUTCDate()).padStart(2, "0")}`, "dia 31 vira o último dia do mês");
   await admin.waitForSelector(`[data-client-row="${padaria.id}"] .pay-chip`);
 });
@@ -220,7 +220,7 @@ await step("Despesa parcelada e \"Excluir parcelas\" cancela as em aberto (com m
   assert.equal(F.groups.some((g) => g.id === group.id), false);
 });
 
-await step("Despesa recorrente: lança o mês atual e o próximo; aparece em Contratos", async () => {
+await step("Despesa recorrente: lança 12 meses à frente; aparece em Contratos", async () => {
   await go(admin, "#/despesas");
   await admin.click('[data-fin-new="despesa"]');
   await admin.click('.fin-kind__opt:has(input[value="recorrente"])');
@@ -231,7 +231,7 @@ await step("Despesa recorrente: lança o mês atual e o próximo; aparece em Con
   await admin.click("#fin-modal [type=submit]");
   await admin.waitForFunction(() => !document.querySelector("#fin-modal").open);
   const k = F.contracts.find((c) => c.direction === "despesa");
-  assert.equal(F.entries.filter((e) => e.contract_id === k.id).length, 2);
+  assert.equal(F.entries.filter((e) => e.contract_id === k.id).length, 12, "sem fim: 12 meses à frente");
   await go(admin, "#/contratos");
   await admin.waitForSelector("#fin-recurring .fin-mrow");
   assert.match(await admin.textContent("#fin-recurring"), /Canva Pro/);
