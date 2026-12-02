@@ -17,11 +17,11 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=63a8957df7"></script>
+  <script src="js/theme-boot.js?v=ebbd339cc2"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=63a8957df7">
-  <link rel="stylesheet" href="css/admin.css?v=63a8957df7">
-  <script type="module" src="js/main.js?v=63a8957df7"></script>
+  <link rel="stylesheet" href="../css/style.css?v=ebbd339cc2">
+  <link rel="stylesheet" href="css/admin.css?v=ebbd339cc2">
+  <script type="module" src="js/main.js?v=ebbd339cc2"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -1293,6 +1293,24 @@
       <div class="modal__actions">
         <button class="btn btn--ghost" type="button" data-bulk-delete-cancel>Cancelar</button>
         <button class="btn btn--danger" type="submit" disabled data-bulk-delete-ok>Excluir de vez</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Excluir lançamento de uma série (parcelamento ou recorrência): só este, daqui em diante ou todos -->
+  <dialog class="modal" id="delete-scope-modal" aria-labelledby="delete-scope-title">
+    <form class="modal__form" method="dialog" novalidate>
+      <div class="modal__head">
+        <span class="modal__icon modal__icon--danger" data-icon="trash"></span>
+        <div>
+          <h2 class="modal__title" id="delete-scope-title">Excluir</h2>
+          <p class="modal__text" id="delete-scope-text"></p>
+        </div>
+      </div>
+      <fieldset class="scope-opts"><legend class="visually-hidden">O que excluir</legend><div data-scope-options></div></fieldset>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" data-scope-cancel>Cancelar</button>
+        <button class="btn btn--danger" type="submit" data-scope-ok>Continuar</button>
       </div>
     </form>
   </dialog>

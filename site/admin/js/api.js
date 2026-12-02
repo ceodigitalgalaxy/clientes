@@ -2,12 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=63a8957df7";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=63a8957df7";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=63a8957df7";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=63a8957df7";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=63a8957df7";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=63a8957df7";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=ebbd339cc2";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=ebbd339cc2";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=ebbd339cc2";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=ebbd339cc2";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=ebbd339cc2";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=ebbd339cc2";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -798,6 +798,12 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
     updateClient: guard((id, data) => store.updateClient(id, requireValid(validateClient(data)))),
     deleteClient: guard((id) => store.deleteClient(id)),
     /** Exclusão definitiva (só administrador): apaga no banco com tudo o que depende e depois os arquivos */
+    /** Excluir a partir de um lançamento de série: "este", "daqui" (recorrência) ou "todos" */
+    finDeleteSeries: guard(async (entryId, scope) => {
+      if (!["este", "daqui", "todos"].includes(scope)) throw new ApiError(422, "Escolha o que excluir.");
+      const out = await store.finRpc("fin_delete_series", { p_entry: requireId(entryId), p_scope: scope });
+      return out?.deleted ?? 0;
+    }),
     adminDelete: guard(async (kind, ids = []) => {
       if (!["cliente", "conteudo", "anuncio", "demanda", "lancamento", "parcelamento", "recorrencia"].includes(kind)) throw new ApiError(422, "Tipo inválido.");
       const valid = [...new Set(ids)].filter(isUuid);

@@ -8,19 +8,19 @@
    - Nada é apagado: lançamento é cancelado e recebimento/pagamento é estornado,
      sempre com motivo, e tudo fica no histórico. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=63a8957df7";
-import { icon } from "../../../js/lib/icons.js?v=63a8957df7";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=63a8957df7";
-import { stateBlock, loadingRows } from "../ui/states.js?v=63a8957df7";
-import { createBulk } from "../ui/bulk.js?v=63a8957df7";
+import { $, esc, on } from "../../../js/lib/dom.js?v=ebbd339cc2";
+import { icon } from "../../../js/lib/icons.js?v=ebbd339cc2";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=ebbd339cc2";
+import { stateBlock, loadingRows } from "../ui/states.js?v=ebbd339cc2";
+import { createBulk } from "../ui/bulk.js?v=ebbd339cc2";
 import {
   STATUS, statusLabel, METHODS, ACCOUNT_KINDS, REVENUE_KINDS, formatMoney, moneyInput, todayBR, monthRange, shiftMonth, monthLabel, monthTitle, shortDate,
   validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, entryTotals, newRequestId,
   GOAL_KINDS, GOAL_BASIS, validateGoal, goalReading, meiReading, percent,
   validateContract, monthlyRows, monthlyTotals, contractCovers,
   validateInstallments, installmentPreview, scheduleFrom, validateCustomInstallments, installmentLabel, isOpenEntry, projection, toCsv, centsForSheet, monthDue, daysBetween, whatsappLink, chargeMessage, parseMoney
-} from "../domain/finance.js?v=63a8957df7";
-import { STAGE_LABEL } from "../domain/crm.js?v=63a8957df7";
+} from "../domain/finance.js?v=ebbd339cc2";
+import { STAGE_LABEL } from "../domain/crm.js?v=ebbd339cc2";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const AUDIT_ACTIONS = { criou: "criou", alterou: "alterou", cancelou: "cancelou", estornou: "estornou" };
@@ -1024,6 +1024,7 @@ export function setupFinance({ api, state, toast, confirm, navigate, del }) {
     try {
       const [entry, settlements] = await Promise.all([api.finEntry(id), api.finSettlements(id)]);
       if (st.open !== id) return;
+      st.openEntry = entry;
       renderDrawer(entry, settlements);
     } catch (error) {
       $("#fin-body").innerHTML = stateBlock({ iconName: "message", tone: "error", title: "Não foi possível abrir", text: error.message });
@@ -1356,7 +1357,14 @@ export function setupFinance({ api, state, toast, confirm, navigate, del }) {
     try {
       const entryId = await run();
       saving = false;
+      const jump = mode;
       closeDialog(modal);
+      // Lançamento novo em outro mês: a lista vai para o mês onde ele caiu (senão parece que não apareceu)
+      if (jump?.kind === "entry" && !jump.entry && st.tab === "lancamentos") {
+        const first = jump.entryKind === "recorrente" ? d.start_month : jump.entryKind === "parcelado" ? (jump.schedule || [])[0]?.due_date : d.due_date;
+        const target = String(first || "").slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(target) && target !== st.month) { st.month = target; syncTabs(); writeAddress(); toast(`Mostrando ${monthTitle(target).toLowerCase()}, onde o lançamento caiu`); }
+      }
       await afterChange(entryId);
       if (String(mode?.kind || "").startsWith("inst-")) await refreshGroup();
     } catch (error) {
@@ -1375,7 +1383,32 @@ export function setupFinance({ api, state, toast, confirm, navigate, del }) {
   on(list, "click", "[data-fin-quickpay]", async (event, b) => { const e = st.rows.find((x) => x.id === b.dataset.finQuickpay); if (e && await quickPay(e, b)) await afterChange(null); });
   on(drawer, "click", "[data-fin-settle]", () => drawer._entry && settleForm(drawer._entry));
   on(drawer, "click", "[data-fin-edit]", () => drawer._entry && entryForm(drawer._entry.direction, drawer._entry));
-  on(drawer, "click", "[data-fin-delete]", (event, b) => deleteEntries([b.dataset.finDelete]));
+  on(drawer, "click", "[data-fin-delete]", (event, b) => deleteFromDrawer(b.dataset.finDelete));
+  /* Lançamento de parcelamento ou recorrência: escolher só este, daqui em diante ou todos */
+  async function deleteFromDrawer(id) {
+    const pool = [...st.rows, ...(pc?.rows || []), ...(pi?.entries || []), ...(ms?.entries || [])];
+    const e = (st.openEntry?.id === id ? st.openEntry : null) || pool.find((r) => r.id === id);
+    if (!e || (!e.installment_group_id && !e.contract_id)) return deleteEntries([id]);
+    const month = monthLabel(e.competence_date.slice(0, 7));
+    const despesa = e.direction === "despesa";
+    const options = e.installment_group_id
+      ? [{ value: "este", label: `Só a parcela ${e.installment_number}/${e.installment_total}`, hint: `${shortDate(e.due_date)} · ${formatMoney(e.amount_cents)}. As outras parcelas continuam.` },
+         { value: "todos", label: "O parcelamento inteiro", hint: `Todas as ${e.installment_total} parcelas, inclusive as já ${despesa ? "pagas" : "recebidas"}. Use quando quitou ou desistiu.` }]
+      : [{ value: "este", label: `Só ${month}`, hint: "Os outros meses continuam." },
+         { value: "daqui", label: `De ${month} em diante`, hint: `Encerra a recorrência: este e os próximos meses somem; os anteriores ficam.` },
+         { value: "todos", label: "Todos os meses", hint: `Apaga a recorrência e todos os meses, inclusive os já ${despesa ? "pagos" : "recebidos"}.` }];
+    const scope = await del.chooseScope({ title: `Excluir "${e.description}"`, text: e.installment_group_id ? "É um parcelamento. O que você quer excluir?" : "É um lançamento recorrente. O que você quer excluir?", options });
+    if (!scope) return false;
+    const what = { este: e.installment_group_id ? "esta parcela" : `o lançamento de ${month}`, daqui: `${month} e os meses seguintes`, todos: e.installment_group_id ? "o parcelamento inteiro" : "todos os meses desta recorrência" }[scope];
+    if (!(await del.typed(`Você vai excluir ${what} de vez. Pagamentos registrados saem do saldo das contas. Não dá para desfazer.`))) return false;
+    try {
+      const n = await api.finDeleteSeries(e.id, scope);
+      toast(n === 1 ? "Lançamento excluído" : `${n} lançamentos excluídos`, "success");
+      if (drawer.open) closeDialog(drawer);
+      await afterChange();
+      return true;
+    } catch (error) { toast(error.message, "error"); return false; }
+  }
   on(drawer, "click", "[data-fin-cancel]", () => {
     const e = drawer._entry;
     if (e) reasonForm("cancel", { entry: e }, "Cancelar lançamento", `${e.description} · ${formatMoney(e.amount_cents)}. Ele continua no histórico, marcado como cancelado.`, "Cancelar lançamento");

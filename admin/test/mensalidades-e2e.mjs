@@ -115,16 +115,16 @@ await step("Validação: valor e dia do vencimento", async () => {
   await admin.waitForSelector("#fin-modal:not([open])", { state: "attached" });
 });
 
-await step("Cobranças entram sozinhas (mês atual e o próximo) como receita recorrente, sem duplicar", async () => {
+await step("Cobranças entram sozinhas (12 meses à frente; com fim, até o mês final) como receita recorrente, sem duplicar", async () => {
   assert.equal(await admin.locator(".fin-generate").count(), 0, "nada para lançar à mão");
-  assert.equal(fake.finance.entries.length, 3, "Padaria: este mês e o próximo; Estúdio: só este (termina este mês)");
+  assert.equal(fake.finance.entries.length, 13, "Padaria (sem fim): 12 meses; Estúdio: só este (termina este mês)");
   assert.ok(fake.finance.entries.every((e) => e.revenue_kind === "recorrente" && e.contract_id && e.client_id));
   const pad = fake.finance.entries.find((e) => e.client_id === padaria.id);
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
   assert.equal(pad.due_date, `${month}-${lastDay}`, "dia 31 vira o último dia do mês");
   const again = await callAs(admin, "rpc/fin_generate_monthly", { method: "POST", body: JSON.stringify({ p_month: `${month}-01` }) });
   assert.equal(again.body, "0", "lançar de novo não duplica");
-  assert.equal(fake.finance.entries.length, 3);
+  assert.equal(fake.finance.entries.length, 13);
   await shot(admin, "mensalidades");
 });
 
@@ -172,7 +172,7 @@ await step("Pausar: não lança nos meses seguintes e aparece como pausada", asy
   await admin.waitForSelector('#fin-monthly[aria-busy="false"]');
   await admin.waitForFunction(() => /Pausadas neste mês: Padaria/.test(document.querySelector("#fin-monthly")?.textContent || ""));
   const nextEntry = fake.finance.entries.find((e) => e.client_id === padaria.id && e.competence_date === `${next}-01`);
-  assert.equal(nextEntry.cancel_reason, "Recorrência pausada", "o mês seguinte, ainda em aberto, é cancelado (fica no histórico)");
+  assert.equal(nextEntry, undefined, "os meses seguintes, ainda em aberto, somem (reativar lança de novo)");
   assert.ok(fake.finance.entries.find((e) => e.client_id === padaria.id && e.competence_date === `${shiftMonth(month, 2)}-01`) === undefined, "não lança mais");
   assert.equal(await admin.locator(".fin-generate").count(), 0);
 });

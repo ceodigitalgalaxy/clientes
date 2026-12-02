@@ -176,7 +176,7 @@ export function createFakeFinance({ h }) {
     if (categories.find((c) => c.id === k.category_id)?.direction !== k.direction) return raise("categoria_de_outro_tipo");
     return null;
   }
-  function generateMonthly(body, user) {
+  function generateMonthly(body, user, only = () => true) {
     if (!manages(user)) return raise("sem_permissao");
     const month = String(body?.p_month || "").slice(0, 7);
     const range = monthRange(month);
@@ -184,7 +184,7 @@ export function createFakeFinance({ h }) {
     const last = Number(range.to.slice(8, 10));
     let n = 0;
     for (const k of contracts) {
-      if (k.paused || k.start_month > range.from || (k.end_month && k.end_month < range.from)) continue;
+      if (k.paused || k.start_month > range.from || (k.end_month && k.end_month < range.from) || !only(k, range.from)) continue;
       if (entries.some((e) => e.contract_id === k.id && e.competence_date === range.from)) continue;
       const e = { id: randomUUID(), direction: k.direction, description: k.description, amount_cents: k.amount_cents, category_id: k.category_id, account_id: k.account_id || null,
         client_id: k.client_id || null, revenue_kind: k.direction === "receita" ? "recorrente" : null, counterparty: k.counterparty || null, competence_date: range.from,
@@ -196,17 +196,48 @@ export function createFakeFinance({ h }) {
     return n;
   }
 
-  /** Como public.fin_generate_until: do mês atual até p_until (no máximo 3 meses à frente) */
+  /** Como public.fin_generate_until: do mês atual até o fim de cada recorrência (sem fim: 12 meses; teto 36) */
   function generateUntil(body, user) {
     if (!manages(user)) return raise("sem_permissao");
-    const today = todayBR();
-    let month = today.slice(0, 7);
-    const cap = monthDue(`${month}-01`, 3).slice(0, 7);
-    const until = String(body?.p_until || "").slice(0, 7);
-    const end = until < cap ? until : cap;
+    const cur = `${todayBR().slice(0, 7)}-01`;
+    const cap = monthDue(cur, 36).slice(0, 7) + "-01";
+    const until = /^\d{4}-\d{2}/.test(String(body?.p_until || "")) ? `${String(body.p_until).slice(0, 7)}-01` : cur;
+    const eleven = monthDue(cur, 11).slice(0, 7) + "-01";
+    let open = until > eleven ? until : eleven;
+    if (open > cap) open = cap;
+    const limit = (k) => { const l = k.end_month || open; return l < cap ? l : cap; };
     let n = 0;
-    while (month <= end) { n += generateMonthly({ p_month: `${month}-01` }, user); month = monthDue(`${month}-01`, 1).slice(0, 7); }
+    for (let month = cur; month <= cap; month = monthDue(month, 1).slice(0, 7) + "-01") {
+      n += generateMonthly({ p_month: month }, user, (k, m) => m <= limit(k));
+    }
     return n;
+  }
+  /** Como public.fin_delete_series: "este", "daqui" (recorrência) ou "todos" */
+  function deleteSeries(body, user) {
+    const e = entries.find((x) => x.id === body?.p_entry);
+    if (!["este", "daqui", "todos"].includes(body?.p_scope)) return raise("escopo_invalido");
+    if (!e) return raise("lancamento_nao_encontrado");
+    const scope = body.p_scope;
+    if (scope === "este" || (!e.installment_group_id && !e.contract_id)) return { deleted: deleteEntries([e.id], user) };
+    if (e.installment_group_id) {
+      if (scope !== "todos") return raise("escopo_invalido");
+      const gid = e.installment_group_id;
+      const n = deleteEntries(entries.filter((x) => x.installment_group_id === gid).map((x) => x.id), user);
+      removeWhere(groups, (g) => g.id === gid);
+      return { deleted: n };
+    }
+    const k = contracts.find((c) => c.id === e.contract_id);
+    if (scope === "todos") {
+      const n = deleteEntries(entries.filter((x) => x.contract_id === k.id).map((x) => x.id), user);
+      removeWhere(contracts, (c) => c.id === k.id);
+      return { deleted: n };
+    }
+    const paid = (x) => settlements.some((s) => s.entry_id === x.id && !s.voided_at);
+    const n = deleteEntries(entries.filter((x) => x.contract_id === k.id && x.competence_date >= e.competence_date && !paid(x)).map((x) => x.id), user);
+    const end = monthDue(e.competence_date, -1).slice(0, 7) + "-01";
+    if (end < k.start_month) { for (const x of entries) if (x.contract_id === k.id) x.contract_id = null; removeWhere(contracts, (c) => c.id === k.id); }
+    else { k.end_month = end; for (const x of entries) if (x.contract_id === k.id && x.competence_date > end) x.contract_id = null; }
+    return { deleted: n };
   }
   const openUnpaid = (e) => !e.cancelled_at && settledSum(e.id) === 0;
   function touch(e, user, changes, action = "alterou") {
@@ -220,7 +251,10 @@ export function createFakeFinance({ h }) {
     const k = contracts.find((c) => c.id === body?.p_contract);
     if (!k) return raise("mensalidade_nao_encontrada");
     const today = todayBR();
-    let n = 0;
+    const cur = `${today.slice(0, 7)}-01`;
+    const out = (e) => k.paused || (k.end_month && e.competence_date > k.end_month) || e.competence_date < k.start_month;
+    // meses futuros em aberto que saíram do período somem (reativar/esticar lança de novo)
+    let n = deleteEntries(entries.filter((x) => x.contract_id === k.id && x.competence_date > cur && out(x) && !settlements.some((s) => s.entry_id === x.id && !s.voided_at)).map((x) => x.id), user);
     for (const e of entries.filter((x) => x.contract_id === k.id && openUnpaid(x) && x.due_date >= today)) {
       if (k.paused || (k.end_month && e.competence_date > k.end_month) || e.competence_date < k.start_month) {
         touch(e, user, { cancelled_at: now(), cancelled_by: user.id, cancel_reason: k.paused ? "Recorrência pausada" : "Recorrência encerrada" }, "cancelou"); n += 1;
@@ -381,7 +415,7 @@ export function createFakeFinance({ h }) {
     return 0;
   }
 
-  const rpcs = { fin_create_installments_custom: createInstallmentsCustom, fin_generate_until: generateUntil, fin_contract_apply: contractApply, fin_create_installments: createInstallments,
+  const rpcs = { fin_delete_series: (body, user) => (isAdmin(user) ? deleteSeries(body, user) : raise("sem_permissao")), fin_create_installments_custom: createInstallmentsCustom, fin_generate_until: generateUntil, fin_contract_apply: contractApply, fin_create_installments: createInstallments,
     fin_installments_edit: installmentsEdit, fin_installments_settle: installmentsSettle, fin_installments_cancel: installmentsCancel };
 
   function route(method, table, params, body, user) {

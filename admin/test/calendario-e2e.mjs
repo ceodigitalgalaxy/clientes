@@ -190,6 +190,7 @@ await step("Excluir em lote: duas confirmações (a segunda pede EXCLUIR)", asyn
   const a1 = await make(padaria, "Apagar em lote A", plus(40));
   const a2 = await make(estudio, "Apagar em lote B", plus(41));
   await page.click('[data-cal-mode="lista"]');
+  await page.waitForSelector(".row[data-row]");   // o modo "lista" fica guardado antes de recarregar
   await page.reload();
   await page.waitForSelector(`.row [data-pick="${a1.id}"]`);
   await page.check(`[data-pick="${a1.id}"]`);
