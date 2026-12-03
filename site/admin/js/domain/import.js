@@ -11,7 +11,7 @@
    Sem dependências: roda no navegador e nos testes (Node).
    ========================================================================== */
 
-import { validateContent, NETWORKS, CONTENT_STATUS } from "./rules.js?v=32abf37fbd";
+import { validateContent, NETWORKS, CONTENT_STATUS } from "./rules.js?v=16c3599d83";
 
 export const MAX_IMPORT_ROWS = 500;
 

@@ -7,17 +7,18 @@
    O administrador (e quem edita tudo) pode ver as demandas de outra pessoa.
    Dá para mudar a etapa ali mesmo e abrir o item. */
 
-import { timeLabel } from "../../../js/lib/dates.js?v=32abf37fbd";
-import { $, esc, on } from "../../../js/lib/dom.js?v=32abf37fbd";
-import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
-import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=32abf37fbd";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=32abf37fbd";
-import { stateBlock, loadingRows } from "../ui/states.js?v=32abf37fbd";
-import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=32abf37fbd";
+import { timeLabel } from "../../../js/lib/dates.js?v=16c3599d83";
+import { $, esc, on } from "../../../js/lib/dom.js?v=16c3599d83";
+import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
+import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=16c3599d83";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=16c3599d83";
+import { stateBlock, loadingRows } from "../ui/states.js?v=16c3599d83";
+import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=16c3599d83";
 
 const FORMAT_SHORT = { post: "Post", carrossel: "Carrossel", reels: "Reels", stories: "Stories", video: "Vídeo" };
 const shortDate = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "—");
 const GROUPS = [
+  { key: "urgentes", title: "Urgentes · fixadas no topo", tone: "pinned", test: () => false },
   { key: "atrasadas", title: "Atrasadas", tone: "late", test: (n) => n !== null && n < 0 },
   { key: "agora", title: "Hoje e amanhã", tone: "urgent", test: (n) => n !== null && n <= 1 },
   { key: "semana", title: "Próximos 7 dias", tone: "soon", test: (n) => n !== null && n <= 7 },
@@ -114,10 +115,13 @@ export function setupTasks({ api, state, toast, openContent, openTask, unreadFor
     const groups = GROUPS.map((g) => ({ ...g, items: [] }));
     rows.forEach((r) => {
       const n = daysUntil(r.date);
+      // Urgente fica fixada no topo (atrasada ou não); depois por prazo
       const group = r.done ? groups.find((g) => g.key === "depois")
-        : r.kind === "demanda" && isLate(r.item) ? groups[0] : groups.find((g) => g.test(n));
+        : r.rank === 0 ? groups[0]
+        : r.kind === "demanda" && isLate(r.item) ? groups[1] : groups.find((g) => g.test(n));
       group.items.push(r);
       if (!r.done && group.key in counts) counts[group.key] += 1;
+      if (!r.done && group.key === "urgentes" && ((r.kind === "demanda" && isLate(r.item)) || (n !== null && n < 0))) counts.atrasadas += 1;
     });
     const picker = state.can.edit && state.team.length > 1
       ? `<label class="field task-summary__who"><span class="field__label">Demandas de</span><select class="field__input" data-task-person>

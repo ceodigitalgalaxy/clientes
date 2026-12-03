@@ -163,3 +163,23 @@ export function dueState(iso, status, now = new Date()) {
   if (days === 1) return { tone: "soon", label: "Amanhã", days };
   return { tone: days <= 3 ? "soon" : "ok", label: due.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), days };
 }
+
+/* ---------- Ordem de urgência (quadro, lista e Minhas demandas) ----------
+   1. Urgentes ficam fixadas no topo (prioridade "urgente", ainda não concluídas)
+   2. Depois por prazo: a mais atrasada primeiro, depois a que vence antes
+   3. Sem prazo por último
+   Empate: prioridade (alta > média > baixa) e a ordem manual (position).
+   Concluídas vão para o fim, a entregue mais recente primeiro. */
+export const isPinned = (t) => t?.priority === "urgente" && t?.status !== "concluido";
+
+export function urgencyCompare(a, b) {
+  const doneA = a.status === "concluido", doneB = b.status === "concluido";
+  if (doneA !== doneB) return doneA ? 1 : -1;
+  if (doneA) return String(b.completed_at || "").localeCompare(String(a.completed_at || "")) || (a.position ?? 0) - (b.position ?? 0);
+  const pinA = isPinned(a), pinB = isPinned(b);
+  if (pinA !== pinB) return pinA ? -1 : 1;
+  const dueA = a.due_at ? Date.parse(a.due_at) : Infinity, dueB = b.due_at ? Date.parse(b.due_at) : Infinity;
+  if (dueA !== dueB) return dueA < dueB ? -1 : 1;
+  const rank = (t) => TASK_PRIORITIES[t.priority]?.rank ?? 2;
+  return rank(a) - rank(b) || (a.position ?? 0) - (b.position ?? 0) || String(a.title || "").localeCompare(String(b.title || ""), "pt-BR");
+}

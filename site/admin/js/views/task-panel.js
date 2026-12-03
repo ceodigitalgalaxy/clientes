@@ -5,15 +5,15 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=32abf37fbd";
-import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
-import { stampLabel } from "../../../js/lib/dates.js?v=32abf37fbd";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=32abf37fbd";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=32abf37fbd";
-import { kebab } from "../ui/menu.js?v=32abf37fbd";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=32abf37fbd";
-import { seesClient, personName, clientDotClass } from "./contents.js?v=32abf37fbd";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=32abf37fbd";
+import { $, esc, on } from "../../../js/lib/dom.js?v=16c3599d83";
+import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
+import { stampLabel } from "../../../js/lib/dates.js?v=16c3599d83";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=16c3599d83";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=16c3599d83";
+import { kebab } from "../ui/menu.js?v=16c3599d83";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=16c3599d83";
+import { seesClient, personName, clientDotClass } from "./contents.js?v=16c3599d83";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=16c3599d83";
 
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
@@ -104,6 +104,10 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <div class="field"><span class="field__label">Prazo</span>
           <div class="due-quick" role="group" aria-label="Atalhos de prazo">${quickDays().map(([label, iso]) => `<button class="kind-chip" type="button" data-due-quick="${esc(iso)}" aria-pressed="${preset.due_date === iso}">${esc(label)}</button>`).join("")}</div>
           <span class="input-row"><input class="field__input" type="date" name="due_date" value="${esc(preset.due_date || "")}" aria-label="Data"><input class="field__input task-time" type="time" name="due_time" value="${esc(preset.due_time || "")}" aria-label="Hora"></span></div>
+        <fieldset class="field"><legend class="field__label">Prioridade</legend>
+          <div class="prio-pick" role="radiogroup" aria-label="Prioridade">${["baixa", "media", "alta", "urgente"].map((k) => `<label class="prio-opt prio-opt--${k}"><input type="radio" name="priority" value="${k}"${(preset.priority || "media") === k ? " checked" : ""}><span>${k === "urgente" ? icon("alert") : ""}${esc(TASK_PRIORITIES[k].label)}</span></label>`).join("")}</div>
+          <span class="field__hint" data-prio-hint${(preset.priority || "media") === "urgente" ? "" : " hidden"}>Urgente fica fixada no topo do quadro, da lista e de Minhas demandas.</span>
+        </fieldset>
         ${preset.parent_id ? "" : repeatHtml({ noun: ["demanda", "demandas"] })}
         <details class="form-fold" data-new-more>
           <summary class="form-fold__head"><span class="form-fold__icon">${icon("list")}</span><span class="form-fold__title">Mais detalhes</span><span class="form-fold__hint">descrição e etiquetas</span></summary>
@@ -115,7 +119,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         </details>
         <p class="form-error" role="alert" hidden></p>
         <div class="task-new__actions">
-          <span class="field__hint">Prioridade, subtarefas e checklist você completa depois.</span>
+          <span class="field__hint">Subtarefas e checklist você completa depois.</span>
           <button class="btn btn--ghost" type="submit" value="open" data-open-after>Criar e abrir</button>
           <button class="btn btn--primary" type="submit" value="close">${icon("check")}<span>Criar demanda</span></button>
         </div>
@@ -230,6 +234,9 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     closeDialog(drawer);
     document.dispatchEvent(new CustomEvent("new-content-request", { detail: { client_id: carry.client_id, title: carry.title, scheduled_date: carry.due_date } }));
   });
+  on(body, "change", "[data-task-new] [name=priority]", (event, input) => {
+    input.form.querySelector("[data-prio-hint]").hidden = input.value !== "urgente";
+  });
   on(body, "change", "[data-task-new] [name=client_id]", (event, select) => {
     const chosen = [...body.querySelectorAll("[data-task-new] [name=assignee]:checked")].map((b) => b.value);
     body.querySelector("[data-new-people]").innerHTML = peoplePicker(select.value, chosen);
@@ -253,7 +260,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         for (const date of repeat.dates) {
           const t = await api.createTask({
             title: data.title, client_id: data.client_id, description: data.description, due_date: date, due_time: data.due_time || "18:00",
-            column_id: data.column_id || undefined, content_id: data.content_id || undefined, series_id: series
+            column_id: data.column_id || undefined, content_id: data.content_id || undefined, series_id: series, priority: data.priority || "media"
           }, { assignees, labels });
           board.upsert(t);
           made.push(t);
@@ -264,7 +271,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       }
       const created = await api.createTask({
         title: data.title, client_id: data.client_id, description: data.description, due_date: data.due_date, due_time: data.due_time,
-        column_id: data.column_id || undefined, parent_id: data.parent_id || undefined, content_id: data.content_id || undefined
+        column_id: data.column_id || undefined, parent_id: data.parent_id || undefined, content_id: data.content_id || undefined, priority: data.priority || "media"
       }, { assignees, labels });
       board.upsert(created);
       toast("Demanda criada");
