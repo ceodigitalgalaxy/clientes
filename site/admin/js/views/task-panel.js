@@ -5,14 +5,14 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=ebbd339cc2";
-import { icon } from "../../../js/lib/icons.js?v=ebbd339cc2";
-import { stampLabel } from "../../../js/lib/dates.js?v=ebbd339cc2";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=ebbd339cc2";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=ebbd339cc2";
-import { kebab } from "../ui/menu.js?v=ebbd339cc2";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=ebbd339cc2";
-import { seesClient, personName, clientDotClass } from "./contents.js?v=ebbd339cc2";
+import { $, esc, on } from "../../../js/lib/dom.js?v=1bf7e9202c";
+import { icon } from "../../../js/lib/icons.js?v=1bf7e9202c";
+import { stampLabel } from "../../../js/lib/dates.js?v=1bf7e9202c";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=1bf7e9202c";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=1bf7e9202c";
+import { kebab } from "../ui/menu.js?v=1bf7e9202c";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=1bf7e9202c";
+import { seesClient, personName, clientDotClass } from "./contents.js?v=1bf7e9202c";
 
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");

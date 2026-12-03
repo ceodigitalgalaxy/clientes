@@ -12,11 +12,11 @@
    Embaixo, os números do mês, pequenos.
    ========================================================================== */
 
-import { esc, reduceMotion } from "../lib/dom.js?v=ebbd339cc2";
-import { icon } from "../lib/icons.js?v=ebbd339cc2";
-import { addDays, longDayLabel, dayLabel, timeLabel, monthName } from "../lib/dates.js?v=ebbd339cc2";
-import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=ebbd339cc2";
-import { mediaCover, coverHtml, embedCover } from "./media.js?v=ebbd339cc2";
+import { esc, reduceMotion } from "../lib/dom.js?v=1bf7e9202c";
+import { icon } from "../lib/icons.js?v=1bf7e9202c";
+import { addDays, longDayLabel, dayLabel, timeLabel, monthName } from "../lib/dates.js?v=1bf7e9202c";
+import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=1bf7e9202c";
+import { mediaCover, coverHtml, embedCover } from "./media.js?v=1bf7e9202c";
 
 const AUTOPLAY_MS = 6000;
 const MAX_PUBLISHED = 4;

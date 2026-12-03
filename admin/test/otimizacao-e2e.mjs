@@ -157,7 +157,16 @@ await step("Excluir vários lançamentos de uma vez (marcar e Excluir selecionad
   await admin.waitForSelector('[data-bulk-scope="fin"]:not([hidden])');
   assert.match(await admin.textContent('[data-bulk-scope="fin"]'), new RegExp(`${ids.length} lançamento`));
   await admin.click('[data-bulk-scope="fin"] [data-bulk-del]');
-  await confirmTwice(admin);
+  // São parcelas de um parcelamento: primeiro pergunta se é só o marcado ou a série inteira
+  await admin.waitForSelector("#delete-scope-modal[open]");
+  assert.equal(await admin.isChecked('#delete-scope-modal input[value="este"]'), true, "padrão: só o que foi marcado");
+  await admin.click("#delete-scope-modal [data-scope-ok]");
+  if (ids.length > 1) await confirmTwice(admin);
+  else {
+    await admin.waitForSelector("#bulk-delete-modal[open]");
+    await admin.fill('#bulk-delete-modal [name="word"]', "EXCLUIR");
+    await admin.click("#bulk-delete-modal [data-bulk-delete-ok]");
+  }
   await admin.waitForFunction((n) => document.querySelectorAll("[data-pick-fin]").length >= 0 && !document.querySelector('[data-bulk-scope="fin"]:not([hidden])'), ids.length);
   assert.ok(ids.every((id) => !F.entries.some((e) => e.id === id)));
 });
