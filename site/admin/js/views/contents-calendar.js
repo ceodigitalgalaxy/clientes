@@ -8,13 +8,13 @@
      a etapa (no celular, um seletor no cartão faz o mesmo).
    Só monta o HTML; os cliques e o arrastar ficam em contents.js. */
 
-import { esc } from "../../../js/lib/dom.js?v=32abf37fbd";
-import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
-import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=32abf37fbd";
-import { typeBadge } from "../../../js/ui/badges.js?v=32abf37fbd";
-import { TONES, alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=32abf37fbd";
-import { kebab } from "../ui/menu.js?v=32abf37fbd";
-import { PRODUCTION_STATUS } from "../domain/rules.js?v=32abf37fbd";
+import { esc } from "../../../js/lib/dom.js?v=16c3599d83";
+import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
+import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=16c3599d83";
+import { typeBadge } from "../../../js/ui/badges.js?v=16c3599d83";
+import { TONES, alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=16c3599d83";
+import { kebab } from "../ui/menu.js?v=16c3599d83";
+import { PRODUCTION_STATUS } from "../domain/rules.js?v=16c3599d83";
 
 export const CAL_MODES = { mes: "Mês", semana: "Semana", dia: "Dia", quadro: "Quadro", lista: "Lista" };
 /** Colunas do quadro: "" = ainda não começou */

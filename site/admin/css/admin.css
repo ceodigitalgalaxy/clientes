@@ -2653,3 +2653,19 @@ body.admin { background: var(--bg); }
   .repeat__day span { font-size: 12px; }
   .repeat__range { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Demandas urgentes: fixadas no topo, com faixa vermelha e etiqueta */
+.tcard.is-pinned { border-color: color-mix(in srgb, var(--ajustes) 45%, var(--line)); box-shadow: inset 3px 0 0 var(--ajustes), var(--shadow-card); }
+.pin-tag { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 6px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--ajustes-ink); background: var(--ajustes-soft); }
+.pin-tag .icon { width: 12px; height: 12px; }
+.trow.is-pinned { box-shadow: inset 3px 0 0 var(--ajustes); background: color-mix(in srgb, var(--ajustes-soft) 45%, var(--surface)); }
+.task-group--pinned .task-group__title { color: var(--ajustes-ink); }
+.prio-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.prio-opt { position: relative; cursor: pointer; }
+.prio-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.prio-opt span { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-muted); background: var(--surface); }
+.prio-opt span .icon { width: 14px; height: 14px; }
+.prio-opt input:focus-visible + span { box-shadow: var(--ring); }
+.prio-opt input:checked + span { color: #fff; border-color: var(--brand-deep, var(--brand)); background: var(--brand-deep, var(--brand)); }
+.prio-opt--alta input:checked + span { border-color: #B4570C; background: #B4570C; }
+.prio-opt--urgente input:checked + span { border-color: var(--ajustes); background: var(--ajustes); }

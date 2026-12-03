@@ -5,14 +5,14 @@
      recente, em cartões compactos (clicar abre o conteúdo).
    Tudo vem do banco já recortado pelas permissões (cada um vê os clientes dele). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=32abf37fbd";
-import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
-import { todayISO, addDays, longDayLabel, monthLabel, stampLabel, timeLabel } from "../../../js/lib/dates.js?v=32abf37fbd";
-import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=32abf37fbd";
-import { stateBlock } from "../ui/states.js?v=32abf37fbd";
-import { avatars, eventText, clientDotClass } from "./contents.js?v=32abf37fbd";
-import { toneLabels, attentionItems } from "./contents-calendar.js?v=32abf37fbd";
-import { dueParts, dueState } from "../domain/tasks.js?v=32abf37fbd";
+import { $, esc, on } from "../../../js/lib/dom.js?v=16c3599d83";
+import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
+import { todayISO, addDays, longDayLabel, monthLabel, stampLabel, timeLabel } from "../../../js/lib/dates.js?v=16c3599d83";
+import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=16c3599d83";
+import { stateBlock } from "../ui/states.js?v=16c3599d83";
+import { avatars, eventText, clientDotClass } from "./contents.js?v=16c3599d83";
+import { toneLabels, attentionItems } from "./contents-calendar.js?v=16c3599d83";
+import { dueParts, dueState } from "../domain/tasks.js?v=16c3599d83";
 
 const WITH_CLIENT = ["aguardando_aprovacao", "reenviado"];
 const DONE = ["agendado", "publicado"];
@@ -63,17 +63,17 @@ export function setupHome({ api, state, navigate, openContent, openTask, openFor
     const producing = rows.filter((c) => c.production_status === "em_producao").length;
     const published = rows.filter((c) => c.production_status === "publicado" && (c.scheduled_date || "").startsWith(month)).length;
     const me = state.me?.user_id;
-    // Minhas: conteúdos e demandas do quadro (inclusive subtarefas) que estão comigo, do prazo mais apertado
+    // Minhas: conteúdos e demandas do quadro (inclusive subtarefas) que estão comigo: urgentes primeiro, depois o prazo mais apertado
     const TONE = { late: "urgente", today: "urgente", soon: "atencao", ok: "producao", done: "concluido" };
     const linked = new Set(boardTasks.filter((t) => t.content_id && !t.parent_id && (t.task_assignees || []).some((a) => a.user_id === me)).map((t) => t.content_id));
     const mineContents = open.filter((c) => (c.assignees || []).includes(me) && !linked.has(c.id)).map((c) => {
       const n = daysFrom(today, nearestDeadline(c));
-      return { id: c.id, key: `${nearestDeadline(c) || "9999"}`, html: () => item(c, { when: c.due_date || c.scheduled_date ? `${whenLabel(n)} · ${shortDay(nearestDeadline(c))}` : "Sem data", tone: toneOf(c) }) };
+      return { id: c.id, key: `${c.priority === "urgente" ? "0" : "1"}${nearestDeadline(c) || "9999"}`, html: () => item(c, { when: c.due_date || c.scheduled_date ? `${whenLabel(n)} · ${shortDay(nearestDeadline(c))}` : "Sem data", tone: toneOf(c) }) };
     });
     const mineTasks = boardTasks.filter((t) => t.status !== "concluido" && (t.task_assignees || []).some((a) => a.user_id === me)).map((t) => {
       const due = dueState(t.due_at, t.status);
       const { date, time } = dueParts(t.due_at);
-      return { id: t.content_id || t.id, key: `${date || "9999"}T${time}`, html: () => item({ ...t, assignees: (t.task_assignees || []).map((a) => a.user_id) }, { task: true, when: due ? `${due.label} · ${timeLabel(time)}` : "Sem data", tone: due ? TONE[due.tone] : "nao_iniciado" }) };
+      return { id: t.content_id || t.id, key: `${t.priority === "urgente" ? "0" : "1"}${date || "9999"}T${time}`, html: () => item({ ...t, assignees: (t.task_assignees || []).map((a) => a.user_id) }, { task: true, when: due ? `${due.label} · ${timeLabel(time)}` : "Sem data", tone: due ? TONE[due.tone] : "nao_iniciado" }) };
     });
     const mine = [...mineTasks, ...mineContents].sort((a, b) => a.key.localeCompare(b.key)).slice(0, 6);
     const shown = new Set(mine.map((x) => x.id));

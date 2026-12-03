@@ -1,8 +1,8 @@
 /* Pequenos elementos repetidos: etiqueta de tipo e selo de status */
 
-import { esc } from "../lib/dom.js?v=32abf37fbd";
-import { icon } from "../lib/icons.js?v=32abf37fbd";
-import { ACTIVITY_TYPES, STATUS } from "../domain/model.js?v=32abf37fbd";
+import { esc } from "../lib/dom.js?v=16c3599d83";
+import { icon } from "../lib/icons.js?v=16c3599d83";
+import { ACTIVITY_TYPES, STATUS } from "../domain/model.js?v=16c3599d83";
 
 export const typeBadge = (type, long = false) => {
   const t = ACTIVITY_TYPES[type] || ACTIVITY_TYPES.outro;

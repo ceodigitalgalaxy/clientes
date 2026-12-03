@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=32abf37fbd";
-import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState } from "../domain/tasks.js?v=32abf37fbd";
-import { wireDialog } from "../ui/dialogs.js?v=32abf37fbd";
-import { stateBlock } from "../ui/states.js?v=32abf37fbd";
-import { avatars, clientDotClass } from "./contents.js?v=32abf37fbd";
-import { setupTaskPanel } from "./task-panel.js?v=32abf37fbd";
-import { createBulk } from "../ui/bulk.js?v=32abf37fbd";
+import { $, esc, on } from "../../../js/lib/dom.js?v=16c3599d83";
+import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, urgencyCompare, isPinned } from "../domain/tasks.js?v=16c3599d83";
+import { wireDialog } from "../ui/dialogs.js?v=16c3599d83";
+import { stateBlock } from "../ui/states.js?v=16c3599d83";
+import { avatars, clientDotClass } from "./contents.js?v=16c3599d83";
+import { setupTaskPanel } from "./task-panel.js?v=16c3599d83";
+import { createBulk } from "../ui/bulk.js?v=16c3599d83";
 
 /* Modelos prontos: um clique preenche título, prazo, prioridade, etiqueta e checklist */
 export const TASK_TEMPLATES = [
@@ -117,7 +117,8 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     const comments = t.task_comments?.[0]?.count || 0;
     const round = Math.max(1, ...(t.task_rounds || []).map((r) => r.round));
     return `
-      <article class="tcard${t.status === "concluido" ? " is-done" : ""}" draggable="true" data-tcard="${esc(t.id)}">
+      <article class="tcard${t.status === "concluido" ? " is-done" : ""}${isPinned(t) ? " is-pinned" : ""}" draggable="true" data-tcard="${esc(t.id)}">
+        ${isPinned(t) ? `<p class="pin-tag">${icon("alert")}Urgente · fixada no topo</p>` : ""}
         <button class="tcard__open" type="button" data-task-open-card="${esc(t.id)}" aria-label="Abrir ${esc(t.title)}"></button>
         ${tLabels.length ? `<p class="tcard__labels">${tLabels.map((l) => `<span class="label-chip label-chip--${esc(l.color)}">${esc(l.name)}</span>`).join("")}</p>` : ""}
         <p class="tcard__title">${esc(t.title)}</p>
@@ -170,7 +171,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     const st = TASK_STATUS[t.status] || TASK_STATUS.a_fazer;
     const subs = tasks.filter((s) => s.parent_id === t.id);
     const checks = t.task_checklist || [];
-    return `<li class="trow${t.status === "concluido" ? " is-done" : ""}" data-pick-row>
+    return `<li class="trow${t.status === "concluido" ? " is-done" : ""}${isPinned(t) ? " is-pinned" : ""}" data-pick-row>
       ${tbulk.box(t.id, t.title)}
       <button class="trow__main" type="button" data-task-open-card="${esc(t.id)}">
         <span class="trow__title">${esc(t.title)}</span>
@@ -184,13 +185,15 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
   }
 
   function renderList(top) {
-    const items = top.filter(passesQuick).sort((a, b) => (a.status === "concluido") - (b.status === "concluido") || String(a.due_at || "9999").localeCompare(String(b.due_at || "9999")));
+    const items = top.filter(passesQuick).sort(urgencyCompare);
     const keyOf = (t) => (groupBy === "pessoa" ? ((t.task_assignees || [])[0]?.user_id || "") : groupBy === "etapa" ? t.status : (t.client_id || ""));
     const nameOf = (k) => (groupBy === "pessoa" ? (k ? (state.team.find((m) => m.user_id === k)?.name || "Pessoa") : "Sem responsável") : groupBy === "etapa" ? (TASK_STATUS[k]?.label || k) : clientName(k || null));
     const groups = new Map();
     for (const t of items) { const k = keyOf(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
     const order = groupBy === "etapa" ? Object.keys(TASK_STATUS) : null;
-    const entries = [...groups.entries()].sort((a, b) => (order ? order.indexOf(a[0]) - order.indexOf(b[0]) : nameOf(a[0]).localeCompare(nameOf(b[0]), "pt-BR")));
+    // Por etapa: na ordem do fluxo. Por cliente/pessoa: o grupo com a demanda mais urgente vem primeiro
+    // (os itens já chegam em ordem de urgência, então a ordem de entrada no Map é a certa)
+    const entries = order ? [...groups.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])) : [...groups.entries()];
     const tools = `<div class="tlist__tools">
       <div class="chips" role="group" aria-label="Atalhos">${QUICK.map(([k, l]) => `<button class="chip-btn" type="button" data-quick="${k}" aria-pressed="${quick === k}">${esc(l)}${k ? ` <b>${top.filter((t) => { const q = quick; quick = k; const ok = passesQuick(t); quick = q; return ok; }).length}</b>` : ""}</button>`).join("")}</div>
       <label class="tlist__group"><span>Agrupar por</span><select class="field__input" data-group-by>${options(GROUPS, groupBy)}</select></label>
@@ -220,7 +223,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     const any = Object.values(filters).some(Boolean);
     view.querySelector("[data-board-count]").textContent = `${top.length} ${top.length === 1 ? "demanda" : "demandas"}${any ? " com esses filtros" : ""}`;
     root.innerHTML = visible.map((c) => {
-      const items = top.filter((t) => columnOf(t)?.id === c.id).sort((a, b) => a.position - b.position);
+      const items = top.filter((t) => columnOf(t)?.id === c.id).sort(urgencyCompare);   // urgentes fixadas, depois a mais atrasada
       return `
         <section class="tcol tcol--${esc(c.color)}" data-tcol="${esc(c.id)}" aria-label="${esc(c.name)}">
           <header class="tcol__head"><span class="tcol__dot" aria-hidden="true"></span><h2 class="tcol__name">${esc(c.name)}</h2><span class="tcol__count">${items.length}</span></header>

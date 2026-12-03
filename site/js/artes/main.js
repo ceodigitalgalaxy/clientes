@@ -6,13 +6,13 @@
    A arte é desenhada no navegador (engine.js) e baixada em PNG.
    ========================================================================== */
 
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../config.js?v=32abf37fbd";
-import { createAuth } from "../lib/auth.js?v=32abf37fbd";
-import { createSupabaseRepository } from "../data/supabase-repository.js?v=32abf37fbd";
-import { icon, brandMark } from "../lib/icons.js?v=32abf37fbd";
-import { $, esc } from "../lib/dom.js?v=32abf37fbd";
-import { createEngine, FORMATS, CAMPAIGNS, STATUS, MODELS, STYLES, isMoney, formatPhone } from "./engine.js?v=32abf37fbd";
-import { imageFromBlob, imageFromUrl, removeBackgroundSmart, thumbnail } from "./photos.js?v=32abf37fbd";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../config.js?v=16c3599d83";
+import { createAuth } from "../lib/auth.js?v=16c3599d83";
+import { createSupabaseRepository } from "../data/supabase-repository.js?v=16c3599d83";
+import { icon, brandMark } from "../lib/icons.js?v=16c3599d83";
+import { $, esc } from "../lib/dom.js?v=16c3599d83";
+import { createEngine, FORMATS, CAMPAIGNS, STATUS, MODELS, STYLES, isMoney, formatPhone } from "./engine.js?v=16c3599d83";
+import { imageFromBlob, imageFromUrl, removeBackgroundSmart, thumbnail } from "./photos.js?v=16c3599d83";
 
 const auth = createAuth({ url: SUPABASE_URL, apiKey: SUPABASE_PUBLISHABLE_KEY, kind: "cliente" });
 const repo = createSupabaseRepository({ url: SUPABASE_URL, apiKey: SUPABASE_PUBLISHABLE_KEY, auth });
