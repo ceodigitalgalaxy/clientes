@@ -206,6 +206,51 @@ await step("Lançamento avulso continua com a exclusão simples (duas confirmaç
   assert.equal(F.entries.length, before);
 });
 
+
+await step("Caixinha marcada num recorrente + Excluir da barra: pergunta e apaga de todos os meses", async () => {
+  await admin.keyboard.press("Escape");
+  await go(`#/despesas?mes=${month}`);
+  await newRecurring("Claude Pro", "110,00", month, "");
+  await go(`#/despesas?mes=${shiftMonth(month, 1)}`);
+  const id = F.entries.find((e) => e.description === "Claude Pro" && e.competence_date.startsWith(shiftMonth(month, 1))).id;
+  await admin.check(`[data-pick-fin="${id}"]`);
+  await admin.click('[data-bulk-scope="fin"] [data-bulk-del]');
+  await admin.waitForSelector("#delete-scope-modal[open]");
+  assert.equal(await admin.locator("#delete-scope-modal .scope-opt").count(), 3, "só este / daqui em diante / todos");
+  await admin.click('#delete-scope-modal .scope-opt:has(input[value="todos"])');
+  await admin.click("#delete-scope-modal [data-scope-ok]");
+  await admin.waitForSelector("#bulk-delete-modal[open]");
+  await admin.fill('#bulk-delete-modal [name="word"]', "EXCLUIR");
+  await admin.click("#bulk-delete-modal [data-bulk-delete-ok]");
+  await admin.waitForFunction(() => !document.querySelector("#bulk-delete-modal").open);
+  await admin.waitForSelector('#fin-list[aria-busy="false"]');
+  assert.equal(months("Claude Pro").length, 0, "sumiu de todos os meses");
+  assert.ok(!F.contracts.some((c) => c.description === "Claude Pro"));
+  for (const ym of [month, shiftMonth(month, 5)]) { await go(`#/despesas?mes=${ym}`); assert.doesNotMatch(await listText(), /Claude Pro/); }
+});
+
+await step("Vários marcados (recorrente + avulso): escolher só os marcados ou as séries inteiras", async () => {
+  await go(`#/despesas?mes=${month}`);
+  await newRecurring("Canva", "35,00", month, "");
+  await go(`#/despesas?mes=${month}`);
+  const canva = F.entries.find((e) => e.description === "Canva" && e.competence_date.startsWith(month)).id;
+  const hosp = F.entries.find((e) => e.description === "Hospedagem do site" && e.competence_date.startsWith(month)).id;
+  await admin.check(`[data-pick-fin="${canva}"]`);
+  await admin.check(`[data-pick-fin="${hosp}"]`);
+  await admin.click('[data-bulk-scope="fin"] [data-bulk-del]');
+  await admin.waitForSelector("#delete-scope-modal[open]");
+  assert.equal(await admin.locator("#delete-scope-modal .scope-opt").count(), 2);
+  await admin.click('#delete-scope-modal .scope-opt:has(input[value="todos"])');
+  await admin.click("#delete-scope-modal [data-scope-ok]");
+  await admin.waitForSelector("#bulk-delete-modal[open]");
+  await admin.fill('#bulk-delete-modal [name="word"]', "EXCLUIR");
+  await admin.click("#bulk-delete-modal [data-bulk-delete-ok]");
+  await admin.waitForFunction(() => !document.querySelector("#bulk-delete-modal").open);
+  await admin.waitForSelector('#fin-list[aria-busy="false"]');
+  assert.equal(months("Canva").length, 0);
+  assert.equal(months("Hospedagem do site").length, 0);
+});
+
 await step("Sem erros no console", async () => { assert.deepEqual(consoleErrors, []); });
 
 await browser.close(); server.close();

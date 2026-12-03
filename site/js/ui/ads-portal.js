@@ -11,12 +11,12 @@
        Solicitar alterações → comentário obrigatório → registrado.
    ========================================================================== */
 
-import { esc, on, reduceMotion } from "../lib/dom.js?v=a355fd0110";
-import { icon } from "../lib/icons.js?v=a355fd0110";
-import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "./ad-preview.js?v=a355fd0110";
-import { coverHtml, mediaCover, embedCoverHtml, wireMediaFallbacks } from "./media.js?v=a355fd0110";
-import { wireCarousel } from "./preview.js?v=a355fd0110";
-import { AD_STATUS, AD_FORMATS, AD_LIMITS, platformLabel } from "../domain/ads.js?v=a355fd0110";
+import { esc, on, reduceMotion } from "../lib/dom.js?v=32abf37fbd";
+import { icon } from "../lib/icons.js?v=32abf37fbd";
+import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "./ad-preview.js?v=32abf37fbd";
+import { coverHtml, mediaCover, embedCoverHtml, wireMediaFallbacks } from "./media.js?v=32abf37fbd";
+import { wireCarousel } from "./preview.js?v=32abf37fbd";
+import { AD_STATUS, AD_FORMATS, AD_LIMITS, platformLabel } from "../domain/ads.js?v=32abf37fbd";
 
 const TABS = [
   ["", "Todos"],

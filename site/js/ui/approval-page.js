@@ -16,14 +16,14 @@
    Tudo o que vem do banco passa por esc(): nada vira HTML.
    ========================================================================== */
 
-import { esc, on } from "../lib/dom.js?v=a355fd0110";
-import { icon, brandMark } from "../lib/icons.js?v=a355fd0110";
-import { monthLabel, monthName, longDayLabel, timeLabel, monthGrid, WEEKDAYS_SHORT, stampLabel, fromISO } from "../lib/dates.js?v=a355fd0110";
-import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=a355fd0110";
-import { APPROVAL_STATUS, APPROVAL_MODES, isPending } from "../domain/approvals.js?v=a355fd0110";
-import { renderFinal, wireCarousel } from "./preview.js?v=a355fd0110";
-import { wireMediaFallbacks } from "./media.js?v=a355fd0110";
-import { toast } from "./toast.js?v=a355fd0110";
+import { esc, on } from "../lib/dom.js?v=32abf37fbd";
+import { icon, brandMark } from "../lib/icons.js?v=32abf37fbd";
+import { monthLabel, monthName, longDayLabel, timeLabel, monthGrid, WEEKDAYS_SHORT, stampLabel, fromISO } from "../lib/dates.js?v=32abf37fbd";
+import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=32abf37fbd";
+import { APPROVAL_STATUS, APPROVAL_MODES, isPending } from "../domain/approvals.js?v=32abf37fbd";
+import { renderFinal, wireCarousel } from "./preview.js?v=32abf37fbd";
+import { wireMediaFallbacks } from "./media.js?v=32abf37fbd";
+import { toast } from "./toast.js?v=32abf37fbd";
 
 const NAME_KEY = "dg-aprovacao-nome";
 const SESSION_KEY = "dg-aprovacao-sessao";

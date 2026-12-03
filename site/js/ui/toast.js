@@ -2,8 +2,8 @@
    Com um painel ou modal aberto, o aviso aparece dentro dele (camada do topo),
    para não ficar atrás do fundo escurecido. */
 
-import { esc } from "../lib/dom.js?v=a355fd0110";
-import { icon } from "../lib/icons.js?v=a355fd0110";
+import { esc } from "../lib/dom.js?v=32abf37fbd";
+import { icon } from "../lib/icons.js?v=32abf37fbd";
 
 function container() {
   const open = document.querySelector("dialog[open]:not(.is-closing)");

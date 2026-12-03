@@ -8,19 +8,19 @@
    - Nada é apagado: lançamento é cancelado e recebimento/pagamento é estornado,
      sempre com motivo, e tudo fica no histórico. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a355fd0110";
-import { icon } from "../../../js/lib/icons.js?v=a355fd0110";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a355fd0110";
-import { stateBlock, loadingRows } from "../ui/states.js?v=a355fd0110";
-import { createBulk } from "../ui/bulk.js?v=a355fd0110";
+import { $, esc, on } from "../../../js/lib/dom.js?v=32abf37fbd";
+import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=32abf37fbd";
+import { stateBlock, loadingRows } from "../ui/states.js?v=32abf37fbd";
+import { createBulk } from "../ui/bulk.js?v=32abf37fbd";
 import {
   STATUS, statusLabel, METHODS, ACCOUNT_KINDS, REVENUE_KINDS, formatMoney, moneyInput, todayBR, monthRange, shiftMonth, monthLabel, monthTitle, shortDate,
   validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, entryTotals, newRequestId,
   GOAL_KINDS, GOAL_BASIS, validateGoal, goalReading, meiReading, percent,
   validateContract, monthlyRows, monthlyTotals, contractCovers,
   validateInstallments, installmentPreview, scheduleFrom, validateCustomInstallments, installmentLabel, isOpenEntry, projection, toCsv, centsForSheet, monthDue, daysBetween, whatsappLink, chargeMessage, parseMoney
-} from "../domain/finance.js?v=a355fd0110";
-import { STAGE_LABEL } from "../domain/crm.js?v=a355fd0110";
+} from "../domain/finance.js?v=32abf37fbd";
+import { STAGE_LABEL } from "../domain/crm.js?v=32abf37fbd";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const AUDIT_ACTIONS = { criou: "criou", alterou: "alterou", cancelou: "cancelou", estornou: "estornou" };
@@ -34,7 +34,39 @@ export function setupFinance({ api, state, toast, confirm, navigate, del }) {
   const view = $("#view-financeiro");
   const list = $("#fin-list");
   // Exclusão definitiva: marcar vários lançamentos e excluir de uma vez (só administrador)
-  const fbulk = createBulk({ host: list, scope: "fin", noun: ["lançamento", "lançamentos"], canDelete: () => manages(), onDelete: (ids) => deleteEntries(ids) });
+  const fbulk = createBulk({ host: list, scope: "fin", noun: ["lançamento", "lançamentos"], canDelete: () => manages(), onDelete: (ids) => deleteSelected(ids) });
+  /* Caixinhas marcadas: se tiver lançamento recorrente ou parcelado, pergunta se é só o mês marcado
+     ou a série inteira (todos os meses / todas as parcelas) */
+  async function deleteSelected(ids) {
+    const chosen = ids.map((id) => st.rows.find((r) => r.id === id)).filter(Boolean);
+    const series = chosen.filter((r) => r.contract_id || r.installment_group_id);
+    if (!series.length) return deleteEntries(ids);
+    if (ids.length === 1) return deleteFromDrawer(ids[0]);
+    const scope = await del.chooseScope({
+      title: `Excluir ${ids.length} lançamentos`,
+      text: `${series.length === 1 ? "1 deles é recorrente ou parcelado" : `${series.length} deles são recorrentes ou parcelados`}. O que você quer excluir?`,
+      options: [
+        { value: "este", label: "Só os lançamentos marcados", hint: "Os outros meses e parcelas continuam." },
+        { value: "todos", label: "Os marcados e todos os meses deles", hint: "Recorrentes somem de todos os meses e parcelados inteiros, inclusive o que já foi pago." }
+      ]
+    });
+    if (!scope) return false;
+    if (scope === "este") return deleteEntries(ids);
+    if (!(await del.typed(`Você vai excluir ${ids.length} lançamentos e todos os meses/parcelas das séries deles, de vez. Pagamentos registrados saem do saldo das contas. Não dá para desfazer.`))) return false;
+    try {
+      const seen = new Set();
+      let n = 0;
+      for (const r of chosen) {
+        const key = r.contract_id ? `c:${r.contract_id}` : r.installment_group_id ? `g:${r.installment_group_id}` : `e:${r.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        n += await api.finDeleteSeries(r.id, key.startsWith("e:") ? "este" : "todos");
+      }
+      toast(n === 1 ? "Lançamento excluído" : `${n} lançamentos excluídos`, "success");
+      await afterChange();
+      return true;
+    } catch (error) { toast(error.message, "error"); await afterChange(); return false; }
+  }
   async function deleteEntries(ids, after = null) {
     const pool = [...st.rows, ...(pc?.rows || []), ...(pi?.entries || []), ...(ms?.entries || [])];
     const chosen = ids.map((id) => pool.find((r) => r.id === id) || (st.open?.id === id ? st.open : null)).filter(Boolean);

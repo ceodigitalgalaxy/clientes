@@ -1,20 +1,20 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a355fd0110";
-import { setupQuickApproval } from "./quick-approval.js?v=a355fd0110";
-import { icon } from "../../../js/lib/icons.js?v=a355fd0110";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=a355fd0110";
-import { typeBadge } from "../../../js/ui/badges.js?v=a355fd0110";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=a355fd0110";
-import { PRIORITIES } from "../domain/rules.js?v=a355fd0110";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=a355fd0110";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a355fd0110";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=a355fd0110";
-import { reviewSections, mountReview } from "./content-review.js?v=a355fd0110";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=a355fd0110";
-import { kebab } from "../ui/menu.js?v=a355fd0110";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=a355fd0110";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=a355fd0110";
+import { $, esc, on } from "../../../js/lib/dom.js?v=32abf37fbd";
+import { setupQuickApproval } from "./quick-approval.js?v=32abf37fbd";
+import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=32abf37fbd";
+import { typeBadge } from "../../../js/ui/badges.js?v=32abf37fbd";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=32abf37fbd";
+import { PRIORITIES } from "../domain/rules.js?v=32abf37fbd";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=32abf37fbd";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=32abf37fbd";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=32abf37fbd";
+import { reviewSections, mountReview } from "./content-review.js?v=32abf37fbd";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=32abf37fbd";
+import { kebab } from "../ui/menu.js?v=32abf37fbd";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=32abf37fbd";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=32abf37fbd";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
