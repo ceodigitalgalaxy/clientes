@@ -435,7 +435,7 @@ export function createFakeSupabase({ store, publishableKey }) {
         return ("approval_status" in pair && (pair.approval_status ?? "rascunho") !== c.approval_status) || ("final_status" in next && next.final_status !== (c.final_status || "rascunho"));
       };
       if (method === "GET" && id) { const c = store.peekContent(id); if (c && !sees(user, c.client_id)) return []; return [await store.getContent(id)]; }
-      if (method === "GET") return (await store.listContents({ client_id: eq(params, "client_id"), status: eq(params, "status"), ...range(params, "scheduled_date") })).filter((c) => sees(user, c.client_id)).map(({ assets_count, assignees, ...c }) => ({ ...c, content_assets: [{ count: assets_count }], content_assignees: assignees.map((user_id) => ({ user_id })) }));
+      if (method === "GET") return (await store.listContents({ client_id: eq(params, "client_id"), status: eq(params, "status"), ...range(params, "scheduled_date") })).filter((c) => sees(user, c.client_id) && (!eq(params, "series_id") || c.series_id === eq(params, "series_id"))).map(({ assets_count, assignees, ...c }) => ({ ...c, content_assets: [{ count: assets_count }], content_assignees: assignees.map((user_id) => ({ user_id })) }));
       if (method === "POST") {
         const rows = [].concat(body);
         if (rows.some((r) => !editsClient(user, r.client_id))) return rlsDenied();
@@ -756,7 +756,7 @@ export function createFakeSupabase({ store, publishableKey }) {
     return new Response(answer.status === 204 ? null : answer.body, { status: answer.status, headers: answer.headers });
   };
   const approvalHandler = createApprovalHandler({ url: "https://peieimwpkrattuldmjux.supabase.co", secret: FAKE_SECRET }, approvalFetch,
-    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631", "http://localhost:5748", "http://localhost:5749", "http://localhost:5751"] });
+    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631", "http://localhost:5748", "http://localhost:5749", "http://localhost:5751", "http://localhost:5752"] });
   fake.callApproval = async ({ method, url, headers, body }) => {
     const response = await approvalHandler(new Request(url, { method, headers: { ...headers, "x-forwarded-for": headers["x-forwarded-for"] || "203.0.113.7" }, body: method === "GET" || method === "HEAD" ? undefined : body }));
     return { status: response.status, headers: Object.fromEntries(response.headers), body: response.status === 204 ? "" : await response.text() };

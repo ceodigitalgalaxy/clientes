@@ -1,19 +1,20 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=1bf7e9202c";
-import { setupQuickApproval } from "./quick-approval.js?v=1bf7e9202c";
-import { icon } from "../../../js/lib/icons.js?v=1bf7e9202c";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=1bf7e9202c";
-import { typeBadge } from "../../../js/ui/badges.js?v=1bf7e9202c";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=1bf7e9202c";
-import { PRIORITIES } from "../domain/rules.js?v=1bf7e9202c";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=1bf7e9202c";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=1bf7e9202c";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=1bf7e9202c";
-import { reviewSections, mountReview } from "./content-review.js?v=1bf7e9202c";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=1bf7e9202c";
-import { kebab } from "../ui/menu.js?v=1bf7e9202c";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=1bf7e9202c";
+import { $, esc, on } from "../../../js/lib/dom.js?v=32abf37fbd";
+import { setupQuickApproval } from "./quick-approval.js?v=32abf37fbd";
+import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=32abf37fbd";
+import { typeBadge } from "../../../js/ui/badges.js?v=32abf37fbd";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=32abf37fbd";
+import { PRIORITIES } from "../domain/rules.js?v=32abf37fbd";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=32abf37fbd";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=32abf37fbd";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=32abf37fbd";
+import { reviewSections, mountReview } from "./content-review.js?v=32abf37fbd";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=32abf37fbd";
+import { kebab } from "../ui/menu.js?v=32abf37fbd";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=32abf37fbd";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=32abf37fbd";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
@@ -324,7 +325,7 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     const scroll = keepScroll ? body.scrollTop : 0;
     openId = content.id;
     requestAnimationFrame(() => { body.scrollTop = scroll; });
-    $("#drawer-badges").innerHTML = `${typeBadge(content.format, true)}${statusChip(content.status)}`;
+    $("#drawer-badges").innerHTML = `${typeBadge(content.format, true)}${statusChip(content.status)}${content.series_id ? `<span class="appr-chip appr-chip--neutral" title="Criado pela opção Repetir">${icon("repeat")}Recorrente</span>` : ""}`;
     // Referência: só a equipe vê (o portal do cliente não recebe este link)
     const block = (rows) => rows.filter(([, text]) => text).map(([label, text]) => `<div class="detail"><h3 class="detail__title">${label}</h3><p class="caption-text">${esc(text)}</p></div>`).join("");
     const plan = block([["A ideia", content.idea], ["Roteiro / como vai ser", content.content_plan], ["Observações do planejamento", content.planning_notes], ["Objetivo <span class=\"field__optional\">· só a equipe vê</span>", content.objective], ["Pilar editorial <span class=\"field__optional\">· só a equipe vê</span>", content.pillar]])
@@ -387,7 +388,7 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
         await load();
         if (fresh && drawer.open && openId === content.id && review.isConnected) {
           // Atualiza só status e versão; a seção de arte final continua como está
-          $("#drawer-badges").innerHTML = `${typeBadge(fresh.format, true)}${statusChip(fresh.status)}`;
+          $("#drawer-badges").innerHTML = `${typeBadge(fresh.format, true)}${statusChip(fresh.status)}${fresh.series_id ? `<span class="appr-chip appr-chip--neutral" title="Criado pela opção Repetir">${icon("repeat")}Recorrente</span>` : ""}`;
           $("#drawer-body .drawer__version").textContent = versionLine(fresh);
           reviewer.update(fresh);
         }
@@ -455,6 +456,7 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     submit.querySelector("span").textContent = content ? "Salvar alterações" : "Cadastrar conteúdo";
     form.elements.client_id.innerHTML = `<option value="">Escolha o cliente</option>${options(active.map((c) => [c.id, c.name]))}`;
     form.querySelector("[data-make-task]").hidden = Boolean(content);   // só ao cadastrar
+    form.querySelector("[data-repeat-slot]").innerHTML = content ? "" : repeatHtml({ noun: ["post", "posts"] });
     if (content) {
       ["client_id", "title", "scheduled_date", "network", "format", "media_url", "pillar", "idea", "content_plan", "art_text", "objective", "caption", "hashtags", "cta", "client_notes", "planning_notes", "internal_notes", "approval_status", "final_status", "production_status", "due_date"].forEach((name) => { form.elements[name].value = content[name] || ""; });
       form.elements.priority.value = content.priority || "media";
@@ -509,9 +511,12 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
   form.elements.format.addEventListener("change", () => { syncFormat(); if (!editing?.media_kind) { form.elements.media_kind.value = ""; syncMediaKind(); } });
   form.elements.caption.addEventListener("input", syncCaption);
 
+  wireRepeat(form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const data = Object.fromEntries(new FormData(form));
+    const repeat = editing ? null : readRepeat(form);
+    if (repeat && Object.keys(repeat.errors).length) { showErrors({}, Object.values(repeat.errors)[0]); return; }
+    const data = Object.fromEntries([...new FormData(form)].filter(([k]) => !k.startsWith("repeat_")));
     const chosen = [...form.querySelectorAll("[name=assignee]:checked")].map((b) => b.value);
     delete data.assignee;
     const makeTask = !editing && form.elements.make_task.checked;
@@ -524,6 +529,30 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     saving = true;
     setBusy(submit, true);
     try {
+      // Repetir: um post para cada data (mesma série); o prazo interno anda junto com a data
+      if (repeat) {
+        const series = crypto.randomUUID();
+        const gap = data.due_date && data.scheduled_date ? (Date.parse(data.due_date) - Date.parse(data.scheduled_date)) / 864e5 : null;
+        const shift = (iso, days) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
+        let made = 0;
+        let first = null;
+        for (const date of repeat.dates) {
+          const one = await api.createContent({ ...data, scheduled_date: date, due_date: gap === null ? data.due_date : shift(date, gap), series_id: series });
+          if (state.can.edit) one.assignees = await api.setAssignees(one.id, chosen, []);
+          if (makeTask) {
+            try { await api.createTask({ title: one.title, client_id: one.client_id, content_id: one.id, priority: one.priority || "media", due_date: one.due_date || one.scheduled_date, due_time: "18:00", series_id: series }, { assignees: chosen }); }
+            catch (error) { toast(`Post salvo, mas a demanda não foi criada: ${error.message}`, "info"); }
+          }
+          made += 1;
+          first = first || one;
+        }
+        closeDialog(dialog);
+        toast(`${made} posts cadastrados${repeat.label && !repeat.label.includes("datas") ? ` (${repeat.label})` : ""}${makeTask ? " · demandas criadas no quadro" : ""}`);
+        document.dispatchEvent(new CustomEvent("content-saved", { detail: first }));
+        const callback = afterSave; afterSave = null;
+        if (callback) await callback(first); else await load();
+        return;
+      }
       const saved = editing ? await api.updateContent(editing.id, data) : await api.createContent(data);
       if (state.can.edit) saved.assignees = await api.setAssignees(saved.id, chosen, editing?.assignees || []);
       // Demanda de produção ligada ao conteúdo (vira um card na Gestão de demandas)
@@ -549,6 +578,33 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
 
   /* ---------- Exclusão ---------- */
   async function remove(content) {
+    // Post recorrente: só este, este e os próximos, ou a série inteira
+    if (content.series_id) {
+      let items = [];
+      try { items = await api.seriesItems("contents", content.series_id); } catch { items = []; }
+      if (items.length > 1) {
+        const later = items.filter((x) => x.date >= String(content.scheduled_date || ""));
+        const scope = await del.chooseScope({
+          title: `Excluir "${content.title}"`,
+          text: `Este post se repete (${items.length} na série). O que você quer excluir?`,
+          options: [
+            { value: "este", label: "Só este post", hint: "Os outros da série continuam no calendário." },
+            { value: "daqui", label: `Este e os próximos (${later.length})`, hint: "Os anteriores continuam." },
+            { value: "todos", label: `Todos da série (${items.length})`, hint: "Inclusive os já aprovados ou enviados ao cliente." }
+          ]
+        });
+        if (!scope) return;
+        const ids = scope === "este" ? [content.id] : (scope === "daqui" ? later : items).map((x) => x.id);
+        if (!(await del.typed(`Você vai excluir ${ids.length === 1 ? `"${content.title}"` : `${ids.length} posts da série`} de vez, com arquivos, comentários e aprovações. Não dá para desfazer.`))) return;
+        try {
+          await api.adminDelete("conteudo", ids);
+          if (drawer.open) closeDialog(drawer);
+          toast(ids.length === 1 ? "Conteúdo excluído" : `${ids.length} posts excluídos`);
+          await load();
+        } catch (error) { toast(error.message, "error"); }
+        return;
+      }
+    }
     // Deixa claro o que some junto (o banco apaga em cascata)
     const parts = [];
     if (content.assets_count) parts.push(`${content.assets_count} ${content.assets_count === 1 ? "arquivo da arte" : "arquivos da arte"}`);

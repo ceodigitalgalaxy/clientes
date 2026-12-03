@@ -4,11 +4,11 @@
    O cliente abre o link (sem login), vê o vídeo e a legenda e aprova ou pede ajuste.
    Por baixo é a mesma Central de Aprovação (lote em Aprovações, com histórico e versões). */
 
-import { $, esc } from "../../../js/lib/dom.js?v=1bf7e9202c";
-import { icon } from "../../../js/lib/icons.js?v=1bf7e9202c";
-import { approvalUrl } from "../../../js/domain/approvals.js?v=1bf7e9202c";
-import { describeMedia } from "../../../js/ui/media.js?v=1bf7e9202c";
-import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=1bf7e9202c";
+import { $, esc } from "../../../js/lib/dom.js?v=32abf37fbd";
+import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
+import { approvalUrl } from "../../../js/domain/approvals.js?v=32abf37fbd";
+import { describeMedia } from "../../../js/ui/media.js?v=32abf37fbd";
+import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=32abf37fbd";
 
 const monthOf = (date) => (date ? `${String(date).slice(0, 7)}-01` : `${new Date().toISOString().slice(0, 7)}-01`);
 const isHttps = (url) => /^https:\/\/[^\s/@]+(\/\S*)?$/i.test(String(url || "").trim());

@@ -137,14 +137,15 @@ export function createFakeTasks({ store, h }) {
     if (table === "tasks") {
       if (method === "GET") {
         const id = eq(params, "id");
+        const series = eq(params, "series_id");
         const archived = params.get("archived_at");
-        return [...tasks.values()].filter((t) => seesRow(user, t) && (!id || t.id === id)
+        return [...tasks.values()].filter((t) => seesRow(user, t) && (!id || t.id === id) && (!series || t.series_id === series)
           && (archived === "is.null" ? !t.archived_at : archived === "not.is.null" ? Boolean(t.archived_at) : true))
           .sort((a, b) => a.position - b.position).map(row);
       }
       if (method === "POST") {
         const t = { id: randomUUID(), parent_id: null, client_id: null, project_id: null, content_id: null, description: null, status: "a_fazer", column_id: null, priority: "media", due_at: null, position: 0, completed_at: null, completed_by: null, archived_at: null, created_at: now(), updated_at: now(),
-          kind: "geral", drive_url: null, reference_url: null, video_format: null, video_duration: null, ...body, created_by: user.id, version: 1 };
+          kind: "geral", drive_url: null, reference_url: null, video_format: null, video_duration: null, series_id: null, ...body, created_by: user.id, version: 1 };
         if (!["geral", "edicao"].includes(t.kind) || !okUrl(t.drive_url) || !okUrl(t.reference_url)) return raise("check");
         if (!t.position) t.position = Date.now() / 1000 + Math.random();
         if (!STATUSES.includes(t.status)) return raise("check");

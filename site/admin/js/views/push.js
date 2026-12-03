@@ -7,8 +7,8 @@
    O aparelho assina com a chave pública da agência; o envio é da função
    "avisos-push" (supabase/functions/avisos-push). */
 
-import { on } from "../../../js/lib/dom.js?v=1bf7e9202c";
-import { icon } from "../../../js/lib/icons.js?v=1bf7e9202c";
+import { on } from "../../../js/lib/dom.js?v=32abf37fbd";
+import { icon } from "../../../js/lib/icons.js?v=32abf37fbd";
 
 const OWNER_KEY = "dg-painel-avisos-de";   // quem ativou os avisos neste navegador
 const bytes = (b64) => Uint8Array.from(atob(String(b64).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));

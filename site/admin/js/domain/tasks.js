@@ -103,7 +103,7 @@ export function validateTask(input = {}, { creating = false } = {}) {
     value.client_id = clean(input.client_id) || null;
     if (value.client_id && !isId(value.client_id)) errors.client_id = "Escolha o cliente.";
   }
-  for (const key of ["project_id", "content_id", "parent_id", "column_id"]) {
+  for (const key of ["project_id", "content_id", "parent_id", "column_id", "series_id"]) {
     if (key in input) {
       value[key] = clean(input[key]) || null;
       if (value[key] && !isId(value[key])) errors[key] = "Registro inválido.";

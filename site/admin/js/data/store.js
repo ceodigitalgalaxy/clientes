@@ -12,7 +12,7 @@
    português.
    ========================================================================== */
 
-import { FINANCE_ERRORS } from "../domain/finance.js?v=1bf7e9202c";
+import { FINANCE_ERRORS } from "../domain/finance.js?v=32abf37fbd";
 
 export class StoreError extends Error {
   constructor(status, message, code) {
@@ -25,7 +25,7 @@ export class StoreError extends Error {
 const CLIENT_FIELDS = "id,name,slug,segment,contact_name,contact_email,notes,active,logo_path,created_at,updated_at,stage,whatsapp,instagram,document,city,services,start_date,tags,stage_changed_at";
 const AD_FIELDS = "id,client_id,title,campaign_context,objective,platform,platform_other,format,creative_stage,primary_text,headline,description,cta,destination_url,client_notes,internal_notes,status,version,submitted_at,submitted_by,first_submitted_at,created_by,created_at,updated_at";
 const TASK_COMMENT_FIELDS = "id,task_id,parent_id,author_id,author_name,body,mentions,edited_at,deleted_at,created_at";
-const TASK_FIELDS = "id,parent_id,client_id,project_id,content_id,title,description,status,column_id,priority,due_at,position,created_by,completed_at,completed_by,archived_at,version,created_at,updated_at,kind,drive_url,reference_url,video_format,video_duration";
+const TASK_FIELDS = "id,parent_id,client_id,project_id,content_id,title,description,status,column_id,priority,due_at,position,created_by,completed_at,completed_by,archived_at,version,created_at,updated_at,kind,drive_url,reference_url,video_format,video_duration,series_id";
 const ROUND_FIELDS = "id,task_id,round,requested_notes,requested_name,requested_at,delivery_url,delivery_note,delivered_name,delivered_at,decision,decided_at";
 const MEMBER_FIELDS = "user_id,role,active,name,email,job_title,all_clients,edit_scope,can_send_approval,finance_access";
 const FIN_ENTRY_FIELDS = "id,direction,description,amount_cents,category_id,account_id,client_id,revenue_kind,counterparty,competence_date,due_date,confirmed,invoice_number,notes,cancelled_at,cancel_reason,request_id,version,created_by,created_at,updated_at,settled_cents,open_cents,last_paid_on,status,contract_id,method,installment_group_id,installment_number,installment_total";
@@ -71,7 +71,7 @@ export const AD_ERRORS = {
   conteudos_demais: "Use até 200 conteúdos por lote.",
   expiracao_no_passado: "A data de expiração precisa ser no futuro."
 };
-const CONTENT_FIELDS = "id,client_id,title,scheduled_date,scheduled_time,network,format,media_url,media_kind,pillar,idea,content_plan,art_text,objective,caption,hashtags,cta,internal_notes,client_notes,planning_notes,status,approval_status,final_status,production_status,due_date,priority,version,created_at,updated_at";
+const CONTENT_FIELDS = "id,client_id,title,scheduled_date,scheduled_time,network,format,media_url,media_kind,pillar,idea,content_plan,art_text,objective,caption,hashtags,cta,internal_notes,client_notes,planning_notes,status,approval_status,final_status,production_status,due_date,priority,version,created_at,updated_at,series_id";
 const ASSET_FIELDS = "id,content_id,kind,role,name,storage_path,url,position,created_at";
 
 /** Traduz erros do PostgREST/PostgreSQL para mensagens do painel */
@@ -421,6 +421,11 @@ export function createSupabaseStore({ url, apiKey, secretKey, getToken, onUnauth
     },
     async getTask(id) {
       return request(`tasks?select=${TASK_FIELDS},task_assignees(user_id),task_labels(label_id),task_comments(count),task_checklist(done),task_rounds(round,delivered_at,decision)&task_comments.deleted_at=is.null&id=eq.${enc(id)}`, { single: true });
+    },
+    /** Itens de uma série (demanda/conteúdo recorrente): id e data, em ordem */
+    async seriesItems(table, seriesId) {
+      const date = table === "tasks" ? "due_at" : "scheduled_date";
+      return request(`${table}?select=id,${date}&series_id=eq.${enc(seriesId)}&order=${date}.asc.nullslast`);
     },
     async createTask(value) {
       return request(`tasks?select=${TASK_FIELDS}`, { method: "POST", body: value, single: true, prefer: "return=representation" });

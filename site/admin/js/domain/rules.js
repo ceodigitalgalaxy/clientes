@@ -7,8 +7,8 @@
    Sem dependências: roda no navegador e no Node.
    ========================================================================== */
 
-import { APPROVAL_STATUS, PRODUCTION_STATUS, statusFromPair, pairFromStatus } from "../../../js/domain/approvals.js?v=1bf7e9202c";
-import { validateCrm } from "./crm.js?v=1bf7e9202c";
+import { APPROVAL_STATUS, PRODUCTION_STATUS, statusFromPair, pairFromStatus } from "../../../js/domain/approvals.js?v=32abf37fbd";
+import { validateCrm } from "./crm.js?v=32abf37fbd";
 export { APPROVAL_STATUS, PRODUCTION_STATUS, statusFromPair, pairFromStatus };
 
 /** Situação no calendário (coluna antiga "status", calculada da aprovação + produção) */
@@ -159,6 +159,11 @@ export function validateContent(input = {}) {
     value.priority = clean(input.priority) || "media";
     if (!PRIORITIES[value.priority]) errors.priority = "Escolha a prioridade.";
   }
+  // Conteúdo recorrente: mesma série (só agrupa; criado pela opção Repetir)
+  if (input.series_id !== undefined && input.series_id !== "") {
+    value.series_id = clean(input.series_id);
+    if (!isUuid(value.series_id)) errors.series_id = "Série inválida.";
+  }
   // Aprovação final: separada da aprovação da ideia
   if (input.final_status !== undefined) {
     value.final_status = clean(input.final_status) || "rascunho";
@@ -250,11 +255,11 @@ export function validateMember(input = {}) {
 }
 
 /* Regras de usuário e senha: as mesmas do portal do cliente (site/js/domain/accounts.js) */
-export { USERNAME_LIMITS, PASSWORD_LIMITS, normalizeUsername, parseUsername, loginEmail, usernameFromEmail, accountKind, passwordProblem } from "../../../js/domain/accounts.js?v=1bf7e9202c";
+export { USERNAME_LIMITS, PASSWORD_LIMITS, normalizeUsername, parseUsername, loginEmail, usernameFromEmail, accountKind, passwordProblem } from "../../../js/domain/accounts.js?v=32abf37fbd";
 
 /* ---------- Anúncios ---------- */
-export { AD_STAGES, AD_STATUS, AD_CLIENT_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, AD_LIMITS, AD_EVENTS, platformLabel, adCanSend, adSendBlock } from "../../../js/domain/ads.js?v=1bf7e9202c";
-import { AD_STAGES as STAGES_OF_ADS, AD_STATUS as STATUS_OF_ADS, AD_PLATFORMS as PLATFORMS_OF_ADS, AD_OBJECTIVES as OBJECTIVES_OF_ADS, AD_FORMATS as FORMATS_OF_ADS, AD_LIMITS as L } from "../../../js/domain/ads.js?v=1bf7e9202c";
+export { AD_STAGES, AD_STATUS, AD_CLIENT_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, AD_LIMITS, AD_EVENTS, platformLabel, adCanSend, adSendBlock } from "../../../js/domain/ads.js?v=32abf37fbd";
+import { AD_STAGES as STAGES_OF_ADS, AD_STATUS as STATUS_OF_ADS, AD_PLATFORMS as PLATFORMS_OF_ADS, AD_OBJECTIVES as OBJECTIVES_OF_ADS, AD_FORMATS as FORMATS_OF_ADS, AD_LIMITS as L } from "../../../js/domain/ads.js?v=32abf37fbd";
 
 const isHttpUrl = (value) => { try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; } };
 
