@@ -43,19 +43,19 @@ do $$ begin
 end $$;
 select pg_temp.check(true, 'recorrência de despesa com categoria de receita recusada');
 select public.fin_generate_until((date_trunc('month', private.fin_today()) + interval '1 month')::date);
-select pg_temp.check((select count(*) from public.fin_entries where contract_id is not null) = 4, 'gera 2 meses de cada recorrência (4 lançamentos)');
+select pg_temp.check((select count(*) from public.fin_entries where contract_id is not null) = 24, 'sem fim: gera 12 meses de cada recorrência (24 lançamentos)');
 select public.fin_generate_until((date_trunc('month', private.fin_today()) + interval '1 month')::date);
-select pg_temp.check((select count(*) from public.fin_entries where contract_id is not null) = 4, 'gerar de novo não duplica');
-select pg_temp.check((select count(*) from public.fin_entries where contract_id is not null and direction = 'despesa' and counterparty = 'Canva') = 2, 'despesa recorrente com fornecedor');
+select pg_temp.check((select count(*) from public.fin_entries where contract_id is not null) = 24, 'gerar de novo não duplica');
+select pg_temp.check((select count(*) from public.fin_entries where contract_id is not null and direction = 'despesa' and counterparty = 'Canva') = 12, 'despesa recorrente com fornecedor');
 
 -- Muda o valor da mensalidade: meses futuros não pagos acompanham
 update public.fin_contracts set amount_cents = 180000 where client_id is not null;
 select public.fin_contract_apply(id) from public.fin_contracts where client_id is not null;
 select pg_temp.check((select count(*) from public.fin_entries where contract_id is not null and direction = 'receita' and amount_cents = 180000 and due_date >= private.fin_today()) >= 1, 'valor novo nos meses em aberto');
--- Pausa: meses futuros em aberto são cancelados
+-- Pausa: o mês atual em aberto é cancelado; os meses futuros em aberto somem (reativar lança de novo)
 update public.fin_contracts set paused = true where direction = 'despesa';
 select public.fin_contract_apply(id) from public.fin_contracts where direction = 'despesa';
-select pg_temp.check((select count(*) from public.fin_entries_view where contract_id is not null and direction = 'despesa' and status = 'cancelado' and due_date >= private.fin_today()) >= 1, 'pausar cancela meses em aberto');
+select pg_temp.check((select count(*) from public.fin_entries_view where contract_id is not null and direction = 'despesa' and status <> 'cancelado' and due_date >= private.fin_today()) = 0, 'pausar: nada em aberto daqui para frente (mês atual cancelado, meses futuros apagados)');
 
 -- Parcelado: R$ 1.000,00 em 3x (sobra na última), 1ª em 31/01
 select public.fin_create_installments('despesa', 'Notebook', (select id from public.fin_categories where name = 'Equipamentos'), 'total', 100000, 3,

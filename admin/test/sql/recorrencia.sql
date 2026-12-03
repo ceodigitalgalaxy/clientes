@@ -88,7 +88,7 @@ select pg_temp.check(true, 'recorrência conferida');
 update public.fin_contracts set paused = true where description = 'Hospedagem';
 select public.fin_contract_apply((select id from public.fin_contracts where description = 'Hospedagem'));
 select pg_temp.check((select count(*) from public.fin_entries where description = 'Hospedagem' and competence_date > pg_temp.mes(0)) = 0, 'pausar: meses futuros em aberto somem');
-select pg_temp.check((select cancel_reason from public.fin_entries where description = 'Hospedagem' and competence_date = pg_temp.mes(0)) = 'Recorrência pausada', 'pausar: o mês atual fica cancelado no histórico');
+select pg_temp.check((select cancel_reason = 'Recorrência pausada' or due_date < private.fin_today() from public.fin_entries where description = 'Hospedagem' and competence_date = pg_temp.mes(0)), 'pausar: o mês atual (se ainda vai vencer) fica cancelado no histórico');
 update public.fin_contracts set paused = false where description = 'Hospedagem';
 select public.fin_contract_apply((select id from public.fin_contracts where description = 'Hospedagem'));
 select public.fin_generate_until(pg_temp.mes(1));

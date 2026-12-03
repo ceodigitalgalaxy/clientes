@@ -2,12 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=ebbd339cc2";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=ebbd339cc2";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=ebbd339cc2";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=ebbd339cc2";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=ebbd339cc2";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=ebbd339cc2";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=a355fd0110";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=a355fd0110";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=a355fd0110";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=a355fd0110";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=a355fd0110";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=a355fd0110";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -642,6 +642,12 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
     listTasks: guard((opts) => store.listTasks(opts)),
     getTask: guard((id) => store.getTask(requireId(id))),
     /** Cria a demanda (ou subtarefa) e já põe responsáveis e etiquetas */
+    /** Demandas ou conteúdos da mesma série (criados juntos pelo "Repetir") */
+    seriesItems: guard(async (kind, seriesId) => {
+      if (!["tasks", "contents"].includes(kind)) throw new ApiError(422, "Tipo inválido.");
+      const rows = await store.seriesItems(kind, requireId(seriesId));
+      return rows.map((r) => ({ id: r.id, date: String(r.due_at || r.scheduled_date || "") }));
+    }),
     createTask: guard(async (data, { assignees = [], labels = [], checklist = [] } = {}) => {
       const { value, errors } = validateTask(data, { creating: true });
       if (Object.keys(errors).length) throw new ApiError(422, "Confira os campos destacados.", errors);

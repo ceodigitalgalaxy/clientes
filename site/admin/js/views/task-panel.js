@@ -5,14 +5,15 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=ebbd339cc2";
-import { icon } from "../../../js/lib/icons.js?v=ebbd339cc2";
-import { stampLabel } from "../../../js/lib/dates.js?v=ebbd339cc2";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=ebbd339cc2";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=ebbd339cc2";
-import { kebab } from "../ui/menu.js?v=ebbd339cc2";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=ebbd339cc2";
-import { seesClient, personName, clientDotClass } from "./contents.js?v=ebbd339cc2";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a355fd0110";
+import { icon } from "../../../js/lib/icons.js?v=a355fd0110";
+import { stampLabel } from "../../../js/lib/dates.js?v=a355fd0110";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=a355fd0110";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a355fd0110";
+import { kebab } from "../ui/menu.js?v=a355fd0110";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=a355fd0110";
+import { seesClient, personName, clientDotClass } from "./contents.js?v=a355fd0110";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=a355fd0110";
 
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
@@ -44,6 +45,7 @@ const lastEditor = () => { try { return localStorage.getItem(LAST_EDITOR) || "";
 export function setupTaskPanel({ api, state, toast, confirm, del, board, openContent }) {
   const drawer = $("#task-drawer");
   const body = $("#task-body");
+  wireRepeat(body);
   const tools = $("#task-tools");
   const badges = $("#task-badges");
   let current = null;        // tarefa aberta
@@ -102,6 +104,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <div class="field"><span class="field__label">Prazo</span>
           <div class="due-quick" role="group" aria-label="Atalhos de prazo">${quickDays().map(([label, iso]) => `<button class="kind-chip" type="button" data-due-quick="${esc(iso)}" aria-pressed="${preset.due_date === iso}">${esc(label)}</button>`).join("")}</div>
           <span class="input-row"><input class="field__input" type="date" name="due_date" value="${esc(preset.due_date || "")}" aria-label="Data"><input class="field__input task-time" type="time" name="due_time" value="${esc(preset.due_time || "")}" aria-label="Hora"></span></div>
+        ${preset.parent_id ? "" : repeatHtml({ noun: ["demanda", "demandas"] })}
         <details class="form-fold" data-new-more>
           <summary class="form-fold__head"><span class="form-fold__icon">${icon("list")}</span><span class="form-fold__title">Mais detalhes</span><span class="form-fold__hint">descrição e etiquetas</span></summary>
           <div class="form-fold__body task-new__more">
@@ -238,9 +241,27 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     const assignees = [...form.querySelectorAll("[name=assignee]:checked")].map((b) => b.value);
     const labels = [...form.querySelectorAll("[name=label]:checked")].map((b) => b.value);
     const submit = event.submitter || form.querySelector("[type=submit]");
+    const repeat = readRepeat(form);
+    if (repeat && Object.keys(repeat.errors).length) { showFieldErrors(form, {}, Object.values(repeat.errors)[0]); return; }
     saving = true;
     setBusy(submit, true);
     try {
+      // Repetir: uma demanda por data, todas com o mesmo series_id (para excluir a série depois)
+      if (repeat) {
+        const series = crypto.randomUUID();
+        const made = [];
+        for (const date of repeat.dates) {
+          const t = await api.createTask({
+            title: data.title, client_id: data.client_id, description: data.description, due_date: date, due_time: data.due_time || "18:00",
+            column_id: data.column_id || undefined, content_id: data.content_id || undefined, series_id: series
+          }, { assignees, labels });
+          board.upsert(t);
+          made.push(t);
+        }
+        toast(`${made.length} demandas criadas${repeat.label && !repeat.label.includes("datas") ? ` (${repeat.label})` : ""}`);
+        if (openAfter) await open(made[0].id); else closeDialog(drawer);
+        return;
+      }
       const created = await api.createTask({
         title: data.title, client_id: data.client_id, description: data.description, due_date: data.due_date, due_time: data.due_time,
         column_id: data.column_id || undefined, parent_id: data.parent_id || undefined, content_id: data.content_id || undefined
@@ -449,7 +470,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     const due = dueState(t.due_at, t.status);
     const projects = board.projects().filter((p) => p.client_id === t.client_id && !p.archived_at);
     const assigned = assigneesOf(t);
-    badges.innerHTML = `<span class="col-chip col-chip--${esc(col?.color || TASK_STATUS[t.status].color)}">${esc(col?.name || TASK_STATUS[t.status].label)}</span>${t.archived_at ? `<span class="appr-chip appr-chip--neutral">${icon("box")}Arquivada</span>` : ""}<span class="save-state${lastFlash ? ` save-state--${lastFlash.tone}` : ""}" data-save-state aria-live="polite">${lastFlash ? esc(lastFlash.text) : ""}</span>`;
+    badges.innerHTML = `<span class="col-chip col-chip--${esc(col?.color || TASK_STATUS[t.status].color)}">${esc(col?.name || TASK_STATUS[t.status].label)}</span>${t.archived_at ? `<span class="appr-chip appr-chip--neutral">${icon("box")}Arquivada</span>` : ""}${t.series_id ? `<span class="appr-chip appr-chip--neutral" title="Criada pela opção Repetir">${icon("repeat")}Recorrente</span>` : ""}<span class="save-state${lastFlash ? ` save-state--${lastFlash.tone}` : ""}" data-save-state aria-live="polite">${lastFlash ? esc(lastFlash.text) : ""}</span>`;
     tools.innerHTML = kebab([
       { label: "Duplicar", icon: "copy", attrs: 'data-task-act="duplicate"' },
       t.archived_at ? { label: "Restaurar", icon: "refresh", attrs: 'data-task-act="restore"' } : { label: "Arquivar", icon: "box", attrs: 'data-task-act="archive"' },
@@ -649,6 +670,33 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       }
     }
     if (act === "delete") {
+      // Demanda recorrente: só esta, esta e as próximas, ou a série inteira
+      if (t.series_id) {
+        let items = [];
+        try { items = await api.seriesItems("tasks", t.series_id); } catch { items = []; }
+        if (items.length > 1) {
+          const later = items.filter((x) => x.date >= String(t.due_at || ""));
+          const scope = await del.chooseScope({
+            title: `Excluir "${t.title}"`,
+            text: `Esta demanda se repete (${items.length} na série). O que você quer excluir?`,
+            options: [
+              { value: "este", label: "Só esta demanda", hint: "As outras da série continuam." },
+              { value: "daqui", label: `Esta e as próximas (${later.length})`, hint: "As anteriores continuam." },
+              { value: "todos", label: `Todas da série (${items.length})`, hint: "Inclusive as já concluídas, com subtarefas e histórico." }
+            ]
+          });
+          if (!scope) return;
+          const ids = scope === "este" ? [t.id] : (scope === "daqui" ? later : items).map((x) => x.id);
+          if (!(await del.typed(`Você vai excluir ${ids.length === 1 ? `"${t.title}"` : `${ids.length} demandas da série`} de vez. Não dá para desfazer.`))) return;
+          try {
+            await api.adminDelete("demanda", ids);
+            ids.forEach((id) => board.remove(id));
+            closeDialog(drawer);
+            toast(ids.length === 1 ? "Demanda excluída" : `${ids.length} demandas excluídas`);
+          } catch (error) { toast(error.message, "error"); }
+          return;
+        }
+      }
       const subs = board.tasks().filter((x) => x.parent_id === t.id).length;
       const ok = await confirm({ title: `Excluir "${t.title}" de vez?`, text: `Some para toda a equipe junto com ${subs ? `${subs} ${subs === 1 ? "subtarefa" : "subtarefas"}, ` : ""}responsáveis, etiquetas e histórico. Prefira arquivar se puder precisar depois. Não dá para desfazer.`, confirmLabel: "Continuar" });
       if (!ok || !(await del.typed(`Você vai excluir "${t.title}" de vez. Não dá para desfazer.`))) return;
