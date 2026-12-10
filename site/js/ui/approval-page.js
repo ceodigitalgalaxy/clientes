@@ -16,14 +16,14 @@
    Tudo o que vem do banco passa por esc(): nada vira HTML.
    ========================================================================== */
 
-import { esc, on } from "../lib/dom.js?v=16c3599d83";
-import { icon, brandMark } from "../lib/icons.js?v=16c3599d83";
-import { monthLabel, monthName, longDayLabel, timeLabel, monthGrid, WEEKDAYS_SHORT, stampLabel, fromISO } from "../lib/dates.js?v=16c3599d83";
-import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=16c3599d83";
-import { APPROVAL_STATUS, APPROVAL_MODES, isPending } from "../domain/approvals.js?v=16c3599d83";
-import { renderFinal, wireCarousel } from "./preview.js?v=16c3599d83";
-import { wireMediaFallbacks } from "./media.js?v=16c3599d83";
-import { toast } from "./toast.js?v=16c3599d83";
+import { esc, on } from "../lib/dom.js?v=a28b0037d9";
+import { icon, brandMark } from "../lib/icons.js?v=a28b0037d9";
+import { monthLabel, monthName, longDayLabel, timeLabel, monthGrid, WEEKDAYS_SHORT, stampLabel, fromISO } from "../lib/dates.js?v=a28b0037d9";
+import { ACTIVITY_TYPES, PLATFORMS } from "../domain/model.js?v=a28b0037d9";
+import { APPROVAL_STATUS, APPROVAL_MODES, isPending } from "../domain/approvals.js?v=a28b0037d9";
+import { renderFinal, wireCarousel } from "./preview.js?v=a28b0037d9";
+import { wireMediaFallbacks } from "./media.js?v=a28b0037d9";
+import { toast } from "./toast.js?v=a28b0037d9";
 
 const NAME_KEY = "dg-aprovacao-nome";
 const SESSION_KEY = "dg-aprovacao-sessao";
@@ -84,7 +84,7 @@ function mediaBlock(item, mode) {
   if (ordered.length) {
     parts.push(`<div class="ap-media${mode === "planejamento" ? " ap-media--draft" : ""}">
       ${mode === "planejamento" ? `<span class="ap-media__tag">${icon("lightbulb")}Prévia: não é a arte final</span>` : ""}
-      ${renderFinal({ title: item.content.title, final: ordered.map((a) => ({ kind: a.kind, src: a.src })) })}
+      ${renderFinal({ title: item.content.title, format: item.content.format, poster: (item.content.assets || []).find((a) => a.role === "thumbnail" && a.src)?.src || "", final: ordered.map((a) => ({ kind: a.kind, src: a.src })) })}
     </div>`);
   }
   if (pdfs.length) {
@@ -363,8 +363,8 @@ export function createApprovalPage(root, { preview = false, decide, approveAll }
     } else {
       parts.push(`
         <div class="ap-actions ap-actions--main">
-          <button class="btn btn--ghost" type="button" data-ap-request="${esc(item.id)}" ${working ? "disabled" : ""}>${icon("edit")}Solicitar ajuste</button>
-          <button class="btn btn--primary" type="button" data-ap-approve="${esc(item.id)}" ${working ? "disabled" : ""}>${icon("check")}Aprovar conteúdo</button>
+          <button class="btn btn--ghost" type="button" data-ap-request="${esc(item.id)}" ${working ? "disabled" : ""}>${icon("edit")}<span class="ap-long">Solicitar ajuste</span><span class="ap-short" aria-hidden="true">Pedir ajuste</span></button>
+          <button class="btn btn--primary" type="button" data-ap-approve="${esc(item.id)}" ${working ? "disabled" : ""}>${icon("check")}Aprovar<span class="ap-long"> conteúdo</span></button>
         </div>`);
     }
     return parts.join("");

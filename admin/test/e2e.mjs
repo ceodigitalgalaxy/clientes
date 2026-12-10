@@ -260,7 +260,7 @@ await step("Visualizar conteúdo (detalhes e observação interna)", async () =>
   assert.equal(await page.textContent("#drawer-title"), "Lançamento do pão de fermentação natural");
   assert.match(await page.textContent(".internal__text"), /Gravar na quinta/);
   assert.match(await page.textContent(".drawer__version"), /Ainda não aparece para o cliente · versão 1/);
-  assert.equal(await page.getAttribute(".media-ref video", "src"), "https://example.com/video.mp4");
+  assert.equal(await page.getAttribute(".media-ref video", "src"), "https://example.com/video.mp4#t=0.1", "mostra o primeiro quadro");
   await shot("06-detalhes");
 });
 

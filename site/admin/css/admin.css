@@ -159,9 +159,9 @@ select.field__input { padding-right: 40px; appearance: none; background-image: u
 /* Detalhes do conteúdo */
 /* Prévia da referência: a mesma do portal (js/ui/media.js) */
 .media-ref { margin-top: 24px; padding: 16px; border-radius: var(--radius-lg); background: linear-gradient(160deg, #F7F4FE, #EFEAFB); }
-.media-ref .media--image img, .media-ref .media--video video { max-height: 240px; }
+.media-ref .media { --media-h: 240px; }
 .media-ref .media--wide .media__frame { max-width: 420px; }
-.media-ref .media--vertical .media__frame { max-width: 200px; }
+
 .internal { margin-top: 24px; padding: 16px; border: 1px dashed var(--aguardando-line); border-radius: var(--radius); background: var(--aguardando-soft); }
 .internal__label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--aguardando-ink); }
 .internal__label .icon { width: 14px; height: 14px; }
@@ -236,7 +236,7 @@ select.field__input { padding-right: 40px; appearance: none; background-image: u
 .final-item { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 .final-item__n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 12px; font-weight: 700; color: #fff; background: var(--brand); }
 .final-item__media { min-width: 0; }
-.final-item__media .media--image img, .final-item__media .media--video video { max-height: 280px; }
+.final-item__media .media { --media-h: 280px; }
 .final-item__actions { grid-column: 2; display: flex; gap: 8px; }
 .final-art__add { display: grid; gap: 8px; margin-top: 12px; }
 .final-art__choose { justify-self: start; cursor: pointer; }
@@ -2669,3 +2669,24 @@ body.admin { background: var(--bg); }
 .prio-opt input:checked + span { color: #fff; border-color: var(--brand-deep, var(--brand)); background: var(--brand-deep, var(--brand)); }
 .prio-opt--alta input:checked + span { border-color: #B4570C; background: #B4570C; }
 .prio-opt--urgente input:checked + span { border-color: var(--ajustes); background: var(--ajustes); }
+
+/* Link de aprovação: enviar o arquivo do vídeo/arte direto */
+.qa-source { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; }
+.qa-source legend { padding: 0 4px; }
+.qa-source .seg__opt { flex: 1 1 160px; }
+.qa-source .seg__opt span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.qa-source .seg__opt .icon { width: 16px; height: 16px; }
+.qa-file { display: grid; gap: 8px; }
+.qa-file[hidden], [data-qa-for][hidden] { display: none; }
+.qa-drop { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px; border: 2px dashed var(--line-strong); border-radius: var(--radius); background: var(--surface-muted); cursor: pointer; }
+.qa-drop:hover, .qa-drop:focus-within { border-color: var(--brand); background: var(--brand-soft); }
+.qa-drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.qa-drop__icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; color: var(--brand); background: var(--surface); }
+.qa-drop__icon .icon { width: 22px; height: 22px; }
+.qa-drop__text { display: grid; gap: 2px; min-width: 0; }
+.qa-drop__text b { overflow-wrap: anywhere; font-size: 14px; }
+.qa-drop__text small { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+.qa-progress { height: 8px; overflow: hidden; border-radius: 999px; background: var(--brand-soft); }
+.qa-progress span { display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--brand); transition: width 200ms var(--ease); }
+.qa-warn { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; color: var(--aguardando-ink); background: var(--aguardando-soft); }
+.qa-warn .icon { width: 16px; height: 16px; flex: none; margin-top: 2px; }

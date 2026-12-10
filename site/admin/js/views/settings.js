@@ -1,9 +1,9 @@
 /* Configurações: aparência (tema e menu, valem para este aparelho) e atalhos
    para os cadastros do painel conforme o perfil. */
 
-import { $, esc } from "../../../js/lib/dom.js?v=16c3599d83";
-import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
-import { passwordProblem } from "../../../js/domain/accounts.js?v=16c3599d83";
+import { $, esc } from "../../../js/lib/dom.js?v=a28b0037d9";
+import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
+import { passwordProblem } from "../../../js/domain/accounts.js?v=a28b0037d9";
 
 const THEMES = [["auto", "Igual ao aparelho"], ["claro", "Claro"], ["escuro", "Escuro"]];
 
