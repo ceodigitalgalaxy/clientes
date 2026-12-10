@@ -4,13 +4,14 @@
    O cliente abre o link (sem login), vê o vídeo e a legenda e aprova ou pede ajuste.
    Por baixo é a mesma Central de Aprovação (lote em Aprovações, com histórico e versões). */
 
-import { $, esc } from "../../../js/lib/dom.js?v=16c3599d83";
-import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
-import { approvalUrl } from "../../../js/domain/approvals.js?v=16c3599d83";
-import { describeMedia } from "../../../js/ui/media.js?v=16c3599d83";
-import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=16c3599d83";
+import { $, esc } from "../../../js/lib/dom.js?v=a28b0037d9";
+import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
+import { approvalUrl } from "../../../js/domain/approvals.js?v=a28b0037d9";
+import { describeMedia } from "../../../js/ui/media.js?v=a28b0037d9";
+import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=a28b0037d9";
 
 const monthOf = (date) => (date ? `${String(date).slice(0, 7)}-01` : `${new Date().toISOString().slice(0, 7)}-01`);
+const UPLOAD_MB = 50;   // limite por arquivo do armazenamento (content-media)
 const isHttps = (url) => /^https:\/\/[^\s/@]+(\/\S*)?$/i.test(String(url || "").trim());
 
 /** Mensagem pronta para o WhatsApp do cliente */
@@ -43,7 +44,9 @@ export function setupQuickApproval({ api, state, toast, onDone = async () => {} 
     if (!url) { box.innerHTML = ""; return; }
     if (!isHttps(url)) { box.innerHTML = `<p class="field__error">Use um link que comece com https://</p>`; return; }
     const m = describeMedia(url, kind);
-    box.innerHTML = m && m.type === "embed" ? `<p class="qa-ok">${icon("check")}<span>${esc(m.provider)}: o cliente vai ver o vídeo direto no link.${m.hint ? ` ${esc(m.hint)}` : ""}</span></p>`
+    box.innerHTML = m && m.type === "embed" && m.provider === "Google Drive"
+      ? `<p class="qa-ok">${icon("check")}<span>Google Drive: o cliente vê o vídeo direto no link.</span></p><p class="qa-warn">${icon("alert")}<span><b>Antes de mandar:</b> no Drive, abra o arquivo → Compartilhar → Acesso geral → <b>Qualquer pessoa com o link</b>. Se não, o cliente vê uma tela pedindo login. Dica: "Enviar o arquivo" evita isso e carrega mais rápido.</span></p>`
+      : m && m.type === "embed" ? `<p class="qa-ok">${icon("check")}<span>${esc(m.provider)}: o cliente vai ver o vídeo direto no link.${m.hint ? ` ${esc(m.hint)}` : ""}</span></p>`
       : m && (m.type === "video" || m.type === "image") ? `<p class="qa-ok">${icon("check")}<span>O cliente vai ver o arquivo direto no link.</span></p>`
       : `<p class="field__hint">Esse link aparece para o cliente como botão "Abrir" (não dá para mostrar o vídeo dentro). Links que aparecem direto: Google Drive (arquivo), YouTube, Vimeo, TikTok, Instagram ou .mp4.</p>`;
   }
@@ -68,18 +71,39 @@ export function setupQuickApproval({ api, state, toast, onDone = async () => {} 
       </fieldset>
       ${single ? `
       <div class="qa-final">
-        <label class="field"><span class="field__label">Link do vídeo ou da arte <span class="field__optional">(Drive, YouTube, Vimeo, Instagram...)</span></span>
+        ${firstLink ? "" : `<fieldset class="field qa-source"><legend class="field__label">Como mandar o vídeo ou a arte</legend>
+          <label class="seg__opt"><input type="radio" name="source" value="file" checked><span>${icon("upload")}Enviar o arquivo</span></label>
+          <label class="seg__opt"><input type="radio" name="source" value="link"><span>${icon("link")}Colar um link</span></label>
+        </fieldset>
+        <div class="qa-file" data-qa-for="file">
+          <label class="qa-drop"><input type="file" name="file" accept="video/mp4,video/quicktime,video/webm,image/png,image/jpeg,image/webp">
+            <span class="qa-drop__icon">${icon("upload")}</span>
+            <span class="qa-drop__text"><b data-qa-file-name>Escolher vídeo ou imagem</b><small>MP4, MOV ou imagem · até ${UPLOAD_MB} MB · o cliente assiste direto no link, sem login</small></span></label>
+          <div class="qa-progress" data-qa-progress hidden><span data-qa-progress-bar></span></div>
+        </div>`}
+        <label class="field" data-qa-for="link" ${firstLink ? "" : "hidden"}><span class="field__label">Link do vídeo ou da arte <span class="field__optional">(Drive, YouTube, Vimeo, Instagram...)</span></span>
           <input class="field__input" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/..." value="${esc(firstLink)}" ${firstLink ? "readonly" : ""}></label>
         ${firstLink ? `<p class="field__hint">Este conteúdo já tem ${assets.length} ${assets.length === 1 ? "arquivo/link" : "arquivos/links"} em "Arquivos e materiais"; vão todos para o cliente.</p>`
           : assets.length ? `<p class="field__hint">Já tem ${assets.length} ${assets.length === 1 ? "arquivo" : "arquivos"} enviado(s). Pode deixar o link em branco.</p>` : ""}
-        ${firstLink ? "" : `<label class="field qa-kind"><span class="field__label">Tipo</span><select class="field__input" name="kind"><option value="video">Vídeo</option><option value="image">Imagem</option></select></label>`}
-        <div data-qa-preview></div>
+        ${firstLink ? "" : `<label class="field qa-kind" data-qa-for="link" hidden><span class="field__label">Tipo</span><select class="field__input" name="kind"><option value="video">Vídeo</option><option value="image">Imagem</option></select></label>`}
+        <div data-qa-preview data-qa-for="link" ${firstLink ? "" : "hidden"}></div>
         <label class="field"><span class="field__label">Legenda</span>
           <textarea class="field__input field__input--area" name="caption" rows="6" maxlength="2200" placeholder="A legenda que vai no post">${esc(single.caption || "")}</textarea></label>
       </div>` : `<p class="field__hint qa-final">Cada conteúdo vai com os arquivos/links e a legenda que já estão nele. Para colocar o link do vídeo de um por um, gere o link de cada conteúdo separado.</p>`}
       <p class="form-error" role="alert" hidden></p>`;
     const syncMode = () => { body.querySelectorAll(".qa-final").forEach((el) => { el.hidden = form.elements.mode.value !== "final"; }); };
     form.querySelectorAll("[name=mode]").forEach((r) => r.addEventListener("change", syncMode));
+    const syncSource = () => {
+      const src = form.elements.source?.value || "link";
+      body.querySelectorAll("[data-qa-for]").forEach((el) => { el.hidden = el.dataset.qaFor !== src; });
+    };
+    form.querySelectorAll("[name=source]").forEach((r) => r.addEventListener("change", syncSource));
+    syncSource();
+    form.elements.file?.addEventListener("change", () => {
+      const f = form.elements.file.files[0];
+      body.querySelector("[data-qa-file-name]").textContent = f ? `${f.name} · ${(f.size / 1048576).toFixed(1).replace(".", ",")} MB` : "Escolher vídeo ou imagem";
+      showError(f && f.size > UPLOAD_MB * 1048576 ? `Esse arquivo tem ${(f.size / 1048576).toFixed(0)} MB; o limite é ${UPLOAD_MB} MB. Exporte em 1080p com tamanho menor ou use "Colar um link" (Drive ou YouTube).` : "");
+    });
     form.elements.url?.addEventListener("input", previewLink);
     form.elements.kind?.addEventListener("change", previewLink);
     previewLink();
@@ -95,7 +119,11 @@ export function setupQuickApproval({ api, state, toast, onDone = async () => {} 
     if (busy) return;
     const mode = form.elements.mode.value;
     const single = chosen.length === 1 ? chosen[0] : null;
-    const url = form.elements.url && !form.elements.url.readOnly ? form.elements.url.value.trim() : "";
+    const source = form.elements.source?.value || "link";
+    const file = source === "file" ? form.elements.file?.files[0] || null : null;
+    const url = source === "link" && form.elements.url && !form.elements.url.readOnly ? form.elements.url.value.trim() : "";
+    if (single && mode === "final" && source === "file" && !file && !(await api.listAssets(single.id).catch(() => [])).length) { showError("Escolha o arquivo do vídeo ou da arte (ou troque para \"Colar um link\")."); return; }
+    if (file && file.size > UPLOAD_MB * 1048576) { showError(`O limite é ${UPLOAD_MB} MB por arquivo. Exporte o vídeo menor ou use "Colar um link".`); return; }
     const caption = form.elements.caption ? form.elements.caption.value : null;
     if (url && !isHttps(url)) { showError("O link precisa começar com https://"); return; }
     showError("");
@@ -105,6 +133,15 @@ export function setupQuickApproval({ api, state, toast, onDone = async () => {} 
     try {
       // 1) O que o cliente vai ver: link do vídeo/arte e legenda
       if (single && mode === "final") {
+        if (file) {
+          const bar = body.querySelector("[data-qa-progress]");
+          const fill = body.querySelector("[data-qa-progress-bar]");
+          bar.hidden = false;
+          const label = submit.querySelector("span");
+          const assets = await api.listAssets(single.id).catch(() => []);
+          await api.addAssetFile(single, file, { position: assets.length, onProgress: (p) => { const pct = Math.round(Math.min(1, Math.max(0, Number(p) || 0)) * 100); fill.style.setProperty("--p", `${pct}%`); label.textContent = `Enviando… ${pct}%`; } });
+          label.textContent = "Gerando o link…";
+        }
         if (url) {
           const assets = await api.listAssets(single.id).catch(() => []);
           if (!assets.some((a) => a.url === url)) await api.addAssetLink(single, { url, kind: form.elements.kind?.value || "video", position: assets.length });

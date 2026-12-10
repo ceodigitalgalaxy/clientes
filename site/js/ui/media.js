@@ -5,6 +5,8 @@
    - Imagem: mostrada inteira e proporcional (sem cortar nem esticar).
    - Vídeo de plataforma suportada: player OFICIAL de incorporação
        YouTube (youtube-nocookie.com), Vimeo, TikTok e Google Drive.
+     YouTube aparece como capa + play e só carrega o player ao tocar (mais leve).
+     Drive e Vimeo usam o formato do post para o quadro (Reels em pé, Post 4:5).
    - Post ou reel público do Instagram: página oficial de incorporação
        (instagram.com/p/<código>/embed), sem scripts do Instagram no site.
    - Arquivo de vídeo (.mp4, .webm, .ogg, .m4v, .mov): player do navegador,
@@ -17,8 +19,8 @@
    A política de conteúdo (CSP) das páginas libera só esses players.
    ========================================================================== */
 
-import { esc } from "../lib/dom.js?v=16c3599d83";
-import { icon } from "../lib/icons.js?v=16c3599d83";
+import { esc } from "../lib/dom.js?v=a28b0037d9";
+import { icon } from "../lib/icons.js?v=a28b0037d9";
 
 const VIDEO_FILE = /\.(mp4|webm|ogv|ogg|m4v|mov)$/i;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -31,6 +33,11 @@ const LINK_ONLY = {
   "x.com": "X (Twitter)", "twitter.com": "X (Twitter)", "pinterest.com": "Pinterest",
   "canva.com": "Canva", "dropbox.com": "Dropbox", "wa.me": "WhatsApp"
 };
+
+/** Quadro do player quando a plataforma não diz a proporção (Drive, Vimeo): segue o formato do post.
+    Reels/Stories em pé (9:16); Post/Carrossel 4:5; o resto deitado (16:9). */
+const FORMAT_RATIO = { reels: "vertical", stories: "vertical", post: "portrait", carrossel: "portrait" };
+export const ratioForFormat = (format) => FORMAT_RATIO[format] || null;
 
 function youtube(url) {
   const h = host(url);
@@ -89,14 +96,18 @@ function drive(url) {
  * @param {"image"|"video"} kind  o que a agência marcou no cadastro
  * @returns {{type: "image"|"video"|"embed"|"link"|"invalid", src?: string, provider?: string, ratio?: string, reason?: string, hint?: string, original?: string}}
  */
-export function describeMedia(rawUrl, kind = "image") {
+export function describeMedia(rawUrl, kind = "image", format = "") {
   let url;
   try { url = new URL(String(rawUrl || "").trim()); } catch { return { type: "invalid", reason: "O link da referência está incompleto ou com erro." }; }
   if (!["https:", "http:"].includes(url.protocol)) return { type: "invalid", reason: "O link da referência não é um endereço da web." };
   const original = url.href;
 
   const known = youtube(url) || vimeo(url) || tiktok(url) || instagram(url) || drive(url);
-  if (known) return { ...known, original };
+  if (known) {
+    // Drive e Vimeo não dizem se o vídeo é em pé: usa o formato do post (Reels → 9:16)
+    const ratio = ["Google Drive", "Vimeo"].includes(known.provider) && ratioForFormat(format) ? ratioForFormat(format) : known.ratio;
+    return { ...known, ratio, original };
+  }
 
   const linkOnly = LINK_ONLY[host(url)] || LINK_ONLY[url.hostname];
   if (linkOnly) return { type: "link", provider: linkOnly, original, reason: `O ${linkOnly} não permite mostrar este conteúdo dentro do portal.` };
@@ -166,8 +177,8 @@ export function mediaFallback({ original, reason, title = "Não foi possível mo
  * HTML da prévia.
  * @param {{url: string, kind?: "image"|"video", title?: string}} media
  */
-export function renderMedia({ url, kind = "image", title = "" }) {
-  const media = describeMedia(url, kind);
+export function renderMedia({ url, kind = "image", title = "", format = "", poster = "" }) {
+  const media = describeMedia(url, kind, format);
   const label = title ? `Referência de ${title}` : "Mídia de referência";
   if (media.type === "image") {
     return `
@@ -179,8 +190,22 @@ export function renderMedia({ url, kind = "image", title = "" }) {
   if (media.type === "video") {
     return `
       <figure class="media media--video" data-media-box data-original="${esc(media.original)}">
-        <video src="${esc(media.src)}" controls playsinline preload="metadata" aria-label="${esc(label)}" data-media></video>
+        <video src="${esc(media.src.includes("#") ? media.src : `${media.src}#t=0.1`)}" controls playsinline preload="metadata"${poster ? ` poster="${esc(poster)}"` : ""} aria-label="${esc(label)}" data-media></video>
         <figcaption class="media__foot">${openLink(media.original, "Abrir vídeo original")}</figcaption>
+      </figure>`;
+  }
+  if (media.type === "embed" && media.provider === "YouTube") {
+    // Capa + play: o player do YouTube (pesado) só carrega quando a pessoa toca
+    const play = `${media.src}${media.src.includes("?") ? "&" : "?"}autoplay=1&playsinline=1`;
+    return `
+      <figure class="media media--embed media--${media.ratio}" data-provider="YouTube">
+        <div class="media__frame">
+          <button class="media__facade" type="button" data-embed-src="${esc(play)}" data-embed-title="${esc(`Vídeo do YouTube: ${title || "referência"}`)}" aria-label="Assistir ${esc(title || "o vídeo")}">
+            <img src="${esc(media.poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+            <span class="media__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+          </button>
+        </div>
+        <figcaption class="media__foot">${openLink(media.original, "Abrir no YouTube")}</figcaption>
       </figure>`;
   }
   if (media.type === "embed") {
@@ -201,8 +226,22 @@ export function renderMedia({ url, kind = "image", title = "" }) {
   return mediaFallback({ original: media.original, reason: media.reason, title: media.provider ? `Prévia indisponível para links do ${media.provider}` : undefined });
 }
 
-/** Imagem ou arquivo de vídeo que não carregou vira o aviso com o link */
+/** Imagem ou arquivo de vídeo que não carregou vira o aviso com o link.
+    Também troca a capa do YouTube pelo player quando a pessoa toca no play. */
 export function wireMediaFallbacks(root) {
+  root.addEventListener("click", (event) => {
+    const facade = event.target.closest?.("[data-embed-src]");
+    if (!facade) return;
+    const frame = document.createElement("iframe");
+    frame.src = facade.dataset.embedSrc;
+    frame.title = facade.dataset.embedTitle || "Vídeo";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox");
+    facade.replaceWith(frame);
+    frame.focus();
+  });
   root.addEventListener("error", (event) => {
     const element = event.target;
     if (!(element instanceof HTMLElement) || !element.matches("[data-media]")) return;

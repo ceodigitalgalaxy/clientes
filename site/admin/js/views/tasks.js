@@ -7,13 +7,13 @@
    O administrador (e quem edita tudo) pode ver as demandas de outra pessoa.
    Dá para mudar a etapa ali mesmo e abrir o item. */
 
-import { timeLabel } from "../../../js/lib/dates.js?v=16c3599d83";
-import { $, esc, on } from "../../../js/lib/dom.js?v=16c3599d83";
-import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
-import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=16c3599d83";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=16c3599d83";
-import { stateBlock, loadingRows } from "../ui/states.js?v=16c3599d83";
-import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=16c3599d83";
+import { timeLabel } from "../../../js/lib/dates.js?v=a28b0037d9";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
+import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
+import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=a28b0037d9";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=a28b0037d9";
+import { stateBlock, loadingRows } from "../ui/states.js?v=a28b0037d9";
+import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=a28b0037d9";
 
 const FORMAT_SHORT = { post: "Post", carrossel: "Carrossel", reels: "Reels", stories: "Stories", video: "Vídeo" };
 const shortDate = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "—");

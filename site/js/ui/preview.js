@@ -4,9 +4,9 @@
    Sempre pelas regras de ui/media.js (imagem proporcional, players oficiais,
    aviso + link quando não dá para mostrar). */
 
-import { esc } from "../lib/dom.js?v=16c3599d83";
-import { icon } from "../lib/icons.js?v=16c3599d83";
-import { renderMedia, mediaFallback } from "./media.js?v=16c3599d83";
+import { esc } from "../lib/dom.js?v=a28b0037d9";
+import { icon } from "../lib/icons.js?v=a28b0037d9";
+import { renderMedia, mediaFallback } from "./media.js?v=a28b0037d9";
 
 const emptyArt = (activity) => {
   const noArt = ["campanha", "acao", "gravacao", "reuniao"].includes(activity.type);
@@ -22,7 +22,7 @@ const emptyArt = (activity) => {
 export function renderPreview(activity) {
   const media = activity.media || [];
   if (!media.length) return emptyArt(activity);
-  return media.map((item) => renderMedia({ url: item.src, kind: item.kind, title: activity.title })).join("");
+  return media.map((item) => renderMedia({ url: item.src, kind: item.kind, title: activity.title, format: activity.format || activity.type || "" })).join("");
 }
 
 /** Arte final: um item ou carrossel com setas e contador */
@@ -32,7 +32,7 @@ export function renderFinal(activity) {
   const slides = items.map((item, i) => `
     <div class="carousel__slide" data-slide="${i}" ${items.length > 1 ? `role="group" aria-label="${i + 1} de ${items.length}"` : ""}>
       ${item.src
-        ? renderMedia({ url: item.src, kind: item.kind, title: items.length > 1 ? `${activity.title} (${i + 1})` : activity.title })
+        ? renderMedia({ url: item.src, kind: item.kind, title: items.length > 1 ? `${activity.title} (${i + 1})` : activity.title, format: activity.format || activity.type || "", poster: item.kind === "video" ? activity.poster || "" : "" })
         : mediaFallback({ title: "Não foi possível abrir este arquivo agora", reason: "Feche e abra os detalhes de novo em instantes." })}
     </div>`).join("");
   if (items.length === 1) return `<div class="final-single">${slides}</div>`;

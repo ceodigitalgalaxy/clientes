@@ -12,6 +12,10 @@ import { createMemoryStore } from "./memory-store.mjs";
 import { createFakeSupabase } from "./fake-supabase.mjs";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../site/js/config.js";
 import { validateContent } from "../../site/admin/js/domain/rules.js";
+import path from "node:path";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+const FIXTURE = (name) => path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", name);
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
 const PORT = 5748;
@@ -24,6 +28,7 @@ const make = (title, n, extra = {}) => store.createContent(validateContent({ cli
 const reels = await make("Reels da fornada", 3);
 const post1 = await make("Post do pão", 4, { caption: "Pão quentinho todo dia." });
 const post2 = await make("Post do café", 5, { caption: "Café especial." });
+const enviado = await make("Reels do forno a lenha", 6, { caption: "Forno a lenha aceso desde as 5h." });
 await store.addAsset({ content_id: post1.id, kind: "image", url: "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view", position: 0 });
 fake.addUser("admdg-teste", "Senha-de-teste-123", { name: "Bruna Admin" });
 
@@ -72,6 +77,8 @@ await step("Conteúdo: \"Link de aprovação\" com o link do Drive e a legenda g
   const m = "#quick-approval-modal";
   await admin.waitForSelector(`${m}[open]`);
   assert.equal(await admin.isChecked(`${m} [name=mode][value="final"]`), true, "padrão: conteúdo pronto");
+  assert.equal(await admin.isChecked(`${m} [name=source][value=file]`), true, "padrão: enviar o arquivo");
+  await admin.click(`${m} .qa-source .seg__opt:has(input[value=link])`);
   await admin.fill(`${m} [name=url]`, "https://drive.google.com/file/d/1ZyXwVuTsRqPoNmLk/view?usp=sharing");
   await admin.waitForSelector(`${m} .qa-ok`);
   assert.match(await admin.textContent(`${m} [data-qa-preview]`), /Google Drive/);
@@ -160,6 +167,57 @@ await step("Sem vídeo nem legenda: avisa o que falta e não deixa lote sobrando
   assert.match(await admin.textContent(`${m} .form-error`), /arte|legenda/i);
   assert.equal((await store.listBatchSummary({ client_id: padaria.id })).length, before, "lote desfeito");
   await admin.keyboard.press("Escape");
+});
+
+await step("Enviar o arquivo do vídeo: sobe pelo painel e o cliente assiste no próprio link, inteiro no celular", async () => {
+  await go("#/conteudos");
+  await admin.waitForSelector(`[data-row="${enviado.id}"]`);
+  await admin.click('.row__title:text("Reels do forno a lenha")');
+  await admin.waitForSelector(`#content-drawer[open] [data-quick-approval="${enviado.id}"]`);
+  await admin.click(`[data-quick-approval="${enviado.id}"]`);
+  const m = "#quick-approval-modal";
+  await admin.waitForSelector(`${m}[open] [name=file]`);
+  assert.equal(await admin.isVisible(`${m} [name=url]`), false, "o campo de link fica escondido");
+  await admin.click(`${m} [type=submit]`);
+  await admin.waitForSelector(`${m} .form-error:not([hidden])`);
+  assert.match(await admin.textContent(`${m} .form-error`), /Escolha o arquivo/);
+  await admin.setInputFiles(`${m} [name=file]`, FIXTURE("video-vertical.webm"));
+  assert.match(await admin.textContent(`${m} [data-qa-file-name]`), /video-vertical\.webm · 0,3 MB/);
+  await shot(admin, "qa-5-arquivo");
+  await admin.click(`${m} [type=submit]`);
+  await admin.waitForSelector(`${m} [data-qa-result]:not([hidden]) [data-qa-link]`, { timeout: 15000 });
+  const url = await admin.inputValue(`${m} [data-qa-link]`);
+  const assets = await store.listAssets?.(enviado.id) ?? [];
+  assert.ok(assets.some((a) => a.kind === "video" && a.storage_path), "arquivo guardado no armazenamento do painel");
+  // O roteador do navegador de teste não repassa o corpo de um File enviado por XHR (chega vazio);
+  // no Supabase de verdade o arquivo chega inteiro. Recoloca os bytes para conferir a tela do cliente.
+  const stored = fake.files.get(`content-media/${assets.find((a) => a.storage_path).storage_path}`);
+  assert.equal(stored.type, "video/webm");
+  if (!stored.body.length) stored.body = readFileSync(FIXTURE("video-vertical.webm"));
+  await admin.keyboard.press("Escape");
+  await admin.waitForSelector(`${m}:not([open])`, { state: "attached" });
+  await admin.keyboard.press("Escape");
+  // Cliente no iPhone: o vídeo (em pé) aparece inteiro acima dos botões, já carregado
+  const phone = await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "pt-BR" });
+  await phone.route(`${SUPABASE_URL}/**`, async (route) => {
+    const req = route.request();
+    const a = await fake.handle({ method: req.method(), url: req.url(), headers: await req.allHeaders(), body: req.postData(), bodyBuffer: req.postDataBuffer() });
+    return a === "abort" ? route.abort("failed") : route.fulfill(a);
+  });
+  const c = await phone.newPage();
+  await c.goto(url.replace(/^https?:\/\/[^/]+/, ORIGIN));
+  await c.waitForSelector(".ap-detail--inline[open] video");
+  await c.waitForFunction(() => document.querySelector(".ap-single video")?.videoWidth > 0, null, { timeout: 10000 });
+  const fit = await c.evaluate(() => {
+    const v = document.querySelector(".ap-single video").getBoundingClientRect();
+    const foot = document.querySelector(".ap-single .ap-detail__foot").getBoundingClientRect();
+    return { top: v.top, bottom: v.bottom, w: v.width, h: v.height, footTop: foot.top };
+  });
+  assert.ok(fit.h > fit.w * 1.5, `vídeo em pé, sem faixas pretas (${Math.round(fit.w)}x${Math.round(fit.h)})`);
+  assert.ok(fit.top >= 0 && fit.bottom <= fit.footTop + 1, `vídeo inteiro acima dos botões (${Math.round(fit.bottom)} ≤ ${Math.round(fit.footTop)})`);
+  assert.match(await c.textContent(".ap-single [data-ap-approve]"), /Aprovar/);
+  await shot(c, "qa-6-cliente-celular");
+  await phone.close();
 });
 
 await step("Sem erros no console", async () => { if (consoleErrors.length) console.log(consoleErrors.join(" || ")); assert.deepEqual(consoleErrors, []); });

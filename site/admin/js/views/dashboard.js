@@ -2,10 +2,10 @@
    vencimentos (7 dias) e pagamentos atrasados. Só para quem vê o financeiro
    (o banco não entrega nada para os outros). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=16c3599d83";
-import { icon } from "../../../js/lib/icons.js?v=16c3599d83";
-import { stateBlock, loadingRows } from "../ui/states.js?v=16c3599d83";
-import { formatMoney, shortDate, todayBR, monthDue, monthLabel, monthRange, daysBetween, isOpenEntry, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=16c3599d83";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
+import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
+import { stateBlock, loadingRows } from "../ui/states.js?v=a28b0037d9";
+import { formatMoney, shortDate, todayBR, monthDue, monthLabel, monthRange, daysBetween, isOpenEntry, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=a28b0037d9";
 
 const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

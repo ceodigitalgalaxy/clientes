@@ -172,13 +172,18 @@ await step("Arte final: enviar duas imagens e um link de vídeo, na ordem", asyn
   await admin.fill('#content-drawer [name="asset_url"]', "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   await admin.click("#content-drawer [data-final-link] [type=submit]");
   await admin.waitForFunction(() => document.querySelectorAll("#content-drawer .final-item").length === 3);
-  await admin.waitForFunction(() => [...document.querySelectorAll("#content-drawer .final-item img")].every((i) => i.naturalWidth > 0));
+  await admin.waitForFunction(() => [...document.querySelectorAll("#content-drawer .final-item .media--image img")].every((i) => i.naturalWidth > 0));
+  // YouTube: capa + play; o player oficial só carrega ao tocar
+  await admin.waitForSelector("#content-drawer .final-item:nth-child(3) [data-embed-src]");
+  assert.match(await admin.getAttribute("#content-drawer .final-item:nth-child(3) [data-embed-src] img", "src"), /i\.ytimg\.com\/vi\/dQw4w9WgXcQ/);
+  await admin.click("#content-drawer .final-item:nth-child(3) [data-embed-src]");
   await admin.waitForSelector("#content-drawer .final-item:nth-child(3) iframe");
   assert.equal(await admin.locator("#content-drawer .final-item iframe").count(), 1, "link do YouTube no player oficial");
+  assert.match(await admin.getAttribute("#content-drawer .final-item:nth-child(3) iframe", "src"), /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?rel=0&autoplay=1/);
   assert.equal([...fake.files.keys()].filter((k) => k.startsWith("content-media/")).length, 2);
   // Ordem: o vídeo passa para o 2º lugar
   await admin.click("#content-drawer .final-item:nth-child(3) [data-asset-move='-1']");
-  await admin.waitForFunction(() => document.querySelector("#content-drawer .final-item:nth-child(2) iframe"));
+  await admin.waitForFunction(() => document.querySelector("#content-drawer .final-item:nth-child(2) [data-embed-src], #content-drawer .final-item:nth-child(2) iframe"));
   assert.ok((await store.getContent(lancamento.id)).version > 1, "arte final sobe a versão");
   await shot(admin, "r02-arte-final");
 });
@@ -220,6 +225,8 @@ await step("Portal: carrossel com a arte final, sem a referência", async () => 
   assert.match(await portal.getAttribute("#drawer .carousel__slide img", "src"), /\/storage\/v1\/object\/sign\/content-media\/.+\?token=/, "arquivo privado por link assinado");
   await portal.click('#drawer [data-carousel-step="1"]');
   await portal.waitForFunction(() => document.querySelector("#drawer .carousel__count b").textContent === "2");
+  assert.equal(await portal.locator("#drawer .carousel__slide:nth-child(2) [data-embed-src]").count(), 1, "vídeo do YouTube com capa e play");
+  await portal.click("#drawer .carousel__slide:nth-child(2) [data-embed-src]");
   assert.equal(await portal.locator("#drawer .carousel__slide:nth-child(2) iframe").count(), 1);
   assert.doesNotMatch(await portal.textContent("#drawer"), /Referência/, "a referência é só da equipe");
   assert.ok(!(await portal.content()).includes(lancamento.media_url), "o link da referência nem chega ao navegador");
