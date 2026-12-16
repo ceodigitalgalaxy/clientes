@@ -382,5 +382,8 @@ export function createFakeTasks({ store, h }) {
     const set = new Set(clientIds);
     return remove([...tasks.values()].filter((t) => set.has(t.client_id)).map((t) => t.id));
   }
-  return { remove, removeForClients, route, rpc, syncFromContent, editAsOther, comments, checklist, rounds, all: () => [...tasks.values()].map(row), get: (id) => (tasks.has(id) ? row(tasks.get(id)) : null), columns, labels };
+  /** Como private.member_sees_task (vale também para demanda na Lixeira) */
+  const seesTask = (u, id) => { const t = tasks.get(id); return Boolean(t) && seesRow(u, { ...t, deleted_at: null }); };
+  const taskExists = (id) => tasks.has(id);
+  return { seesTask, taskExists, remove, removeForClients, route, rpc, syncFromContent, editAsOther, comments, checklist, rounds, all: () => [...tasks.values()].map(row), get: (id) => (tasks.has(id) ? row(tasks.get(id)) : null), columns, labels };
 }

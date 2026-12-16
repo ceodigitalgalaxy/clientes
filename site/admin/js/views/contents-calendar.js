@@ -8,13 +8,13 @@
      a etapa (no celular, um seletor no cartão faz o mesmo).
    Só monta o HTML; os cliques e o arrastar ficam em contents.js. */
 
-import { esc } from "../../../js/lib/dom.js?v=a209d09b75";
-import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
-import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=a209d09b75";
-import { typeBadge } from "../../../js/ui/badges.js?v=a209d09b75";
-import { TONES, alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=a209d09b75";
-import { kebab } from "../ui/menu.js?v=a209d09b75";
-import { PRODUCTION_STATUS } from "../domain/rules.js?v=a209d09b75";
+import { esc } from "../../../js/lib/dom.js?v=416cc6641e";
+import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
+import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=416cc6641e";
+import { typeBadge } from "../../../js/ui/badges.js?v=416cc6641e";
+import { TONES, alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=416cc6641e";
+import { kebab } from "../ui/menu.js?v=416cc6641e";
+import { PRODUCTION_STATUS } from "../domain/rules.js?v=416cc6641e";
 
 export const CAL_MODES = { mes: "Mês", semana: "Semana", dia: "Dia", quadro: "Quadro", lista: "Lista" };
 /** Colunas do quadro: "" = ainda não começou */
@@ -190,14 +190,14 @@ const shortDay = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") 
 function boardCard(ctx, c) {
   const tone = toneOf(ctx, c);
   const editable = ctx.canEdit(c);
-  const due = c.due_date ? `<span class="kcard__due" title="Prazo interno">${icon("clock")}${esc(shortDay(c.due_date))}</span>` : "";
+  const due = c.due_date ? `<span class="kcard__due" title="Prazo interno">${icon("clock")}Entrega ${esc(shortDay(c.due_date))}</span>` : "";
   return `
     <article class="kcard tone--${tone}"${editable ? ` draggable="true" data-kdrag="${esc(c.id)}"` : ""} data-kcard="${esc(c.id)}">
       <button class="kcard__open" type="button" data-view-content="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"></button>
       <div class="card-menu">${cardMenu(ctx, c)}</div>
       <p class="kcard__client"><span class="cli-dot ${cli(ctx, c)}" aria-hidden="true"></span>${esc(ctx.clientName(c.client_id))}</p>
       <p class="kcard__title">${esc(c.title)}</p>
-      <p class="kcard__meta">${typeBadge(c.format)}<span class="kcard__date">${icon("calendar")}${esc(shortDay(c.scheduled_date))}${c.scheduled_time ? ` · ${esc(timeLabel(c.scheduled_time.slice(0, 5)))}` : ""}</span>${due}</p>
+      <p class="kcard__meta">${typeBadge(c.format)}<span class="kcard__date" title="Data de publicação">${icon("calendar")}Publica ${esc(shortDay(c.scheduled_date))}${c.scheduled_time ? ` · ${esc(timeLabel(c.scheduled_time.slice(0, 5)))}` : ""}</span>${due}</p>
       <div class="kcard__foot"><span class="tone-pill tone--${tone}">${esc(toneLabels(ctx.limits)[tone].label)}</span>${ctx.people(c)}</div>
       ${editable ? `<label class="kcard__move"><span class="visually-hidden">Etapa de ${esc(c.title)}</span><select class="field__input" data-kmove="${esc(c.id)}">${BOARD_COLUMNS.map(([k, label]) => `<option value="${esc(k)}"${(c.production_status || "") === k ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>` : ""}
     </article>`;

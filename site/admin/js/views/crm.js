@@ -4,14 +4,14 @@
      financeiro e só aparecem para quem tem acesso a ele (o banco também recusa).
    - Arrastar um cartão no Kanban muda a etapa (encerrado = inativo, no banco). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
-import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
-import { stateBlock, loadingRows } from "../ui/states.js?v=a209d09b75";
-import { setBusy } from "../ui/dialogs.js?v=a209d09b75";
-import { createBulk } from "../ui/bulk.js?v=a209d09b75";
-import { STAGES, STAGE_LABEL, SERVICES, NOTE_KINDS, FILE_KINDS, formatPhone, formatDocument } from "../domain/crm.js?v=a209d09b75";
-import { formatMoney, shortDate, todayBR, paymentBadge, isOpenEntry, whatsappLink, chargeMessage, METHODS, installmentLabel, monthDue, STATUS, statusLabel } from "../domain/finance.js?v=a209d09b75";
-import { portalBlock } from "./access.js?v=a209d09b75";
+import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
+import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
+import { stateBlock, loadingRows } from "../ui/states.js?v=416cc6641e";
+import { setBusy } from "../ui/dialogs.js?v=416cc6641e";
+import { createBulk } from "../ui/bulk.js?v=416cc6641e";
+import { STAGES, STAGE_LABEL, SERVICES, NOTE_KINDS, FILE_KINDS, formatPhone, formatDocument } from "../domain/crm.js?v=416cc6641e";
+import { formatMoney, shortDate, todayBR, paymentBadge, isOpenEntry, whatsappLink, chargeMessage, METHODS, installmentLabel, monthDue, STATUS, statusLabel } from "../domain/finance.js?v=416cc6641e";
+import { portalBlock } from "./access.js?v=416cc6641e";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const initials = (name) => String(name || "").split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";

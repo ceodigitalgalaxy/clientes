@@ -97,6 +97,7 @@ export function createFakeSupabase({ store, publishableKey }) {
   const pushSubs = [];               // push_subscriptions
   const clientNotes = [];           // client_notes (linha do tempo)
   const clientFiles = [];           // client_files (contrato, propostas)
+  const taskFiles = [];             // task_attachments (anexos da demanda)
   const pushHookSecret = randomBytes(32).toString("hex");   // no banco de verdade fica no Vault
   let pushVapid = null;              // { private, public } (Vault)
   /** Código do gancho de UM aviso (como no banco: HMAC do id com o segredo; o segredo nunca sai) */
@@ -320,6 +321,24 @@ export function createFakeSupabase({ store, publishableKey }) {
         return i >= 0 ? clientNotes.splice(i, 1) : [];
       }
     }
+    if (table === "task_attachments") {
+      const live = () => { for (let i = taskFiles.length - 1; i >= 0; i -= 1) if (!tasks.taskExists(taskFiles[i].task_id)) taskFiles.splice(i, 1); };
+      live();
+      if (method === "GET") return taskFiles.filter((f) => tasks.seesTask(user, f.task_id) && (!eq(params, "task_id") || f.task_id === eq(params, "task_id")))
+        .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+      if (method === "POST") {
+        if (Object.keys(body).some((k) => !["task_id", "name", "path", "size_bytes", "mime"].includes(k))) return { error: json(403, { code: "42501", message: "permission denied for table task_attachments" }) };
+        if (!tasks.seesTask(user, body.task_id)) return rlsDenied();
+        if (String(body.path).split("/")[0] !== body.task_id) return { error: json(400, { code: "23514", message: "check constraint" }) };
+        const f = { id: randomUUID(), ...body, uploaded_by: user.id, created_at: new Date(Date.now() + taskFiles.length).toISOString() };
+        taskFiles.push(f);
+        return [f];
+      }
+      if (method === "DELETE") {
+        const i = taskFiles.findIndex((f) => f.id === id && tasks.seesTask(user, f.task_id) && (f.uploaded_by === user.id || isAdmin(user)));
+        return i >= 0 ? taskFiles.splice(i, 1) : [];
+      }
+    }
     if (table === "client_files") {
       if (method === "GET") return clientFiles.filter((f) => sees(user, f.client_id) && (!eq(params, "client_id") || f.client_id === eq(params, "client_id")))
         .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
@@ -513,6 +532,9 @@ export function createFakeSupabase({ store, publishableKey }) {
     "team-photos": { public: true, max: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
     "ad-media": { public: false, max: 50 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"] },
     "content-media": { public: false, max: 50 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime", "application/pdf"] },
+    "task-files": { public: false, max: 25 * 1024 * 1024, types: ["application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "text/plain"] },
     "client-files": { public: false, max: 20 * 1024 * 1024, types: ["application/pdf", "image/png", "image/jpeg", "image/webp", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "application/msword", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/plain"] }
   };
@@ -558,6 +580,7 @@ export function createFakeSupabase({ store, publishableKey }) {
     const bucket = BUCKETS[rest[0]];
     if (!bucket) return json(404, { message: "Bucket not found" });
     if (!user.member) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
+    if (rest[0] === "task-files" && !tasks.seesTask(user, rest[1])) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
     if (rest[0] === "team-photos" && rest[1] !== user.id) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
     if (rest[0] === "client-files" && !editsClient(user, rest[1])) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
     if (method === "POST") {
@@ -771,7 +794,7 @@ export function createFakeSupabase({ store, publishableKey }) {
     return new Response(answer.status === 204 ? null : answer.body, { status: answer.status, headers: answer.headers });
   };
   const approvalHandler = createApprovalHandler({ url: "https://peieimwpkrattuldmjux.supabase.co", secret: FAKE_SECRET }, approvalFetch,
-    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631", "http://localhost:5748", "http://localhost:5749", "http://localhost:5751", "http://localhost:5752", "http://localhost:5753", "http://localhost:5754", "http://localhost:5755", "http://localhost:5756", "http://localhost:5757"] });
+    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631", "http://localhost:5748", "http://localhost:5749", "http://localhost:5751", "http://localhost:5752", "http://localhost:5753", "http://localhost:5754", "http://localhost:5755", "http://localhost:5756", "http://localhost:5757", "http://localhost:5758"] });
   fake.callApproval = async ({ method, url, headers, body }) => {
     const response = await approvalHandler(new Request(url, { method, headers: { ...headers, "x-forwarded-for": headers["x-forwarded-for"] || "203.0.113.7" }, body: method === "GET" || method === "HEAD" ? undefined : body }));
     return { status: response.status, headers: Object.fromEntries(response.headers), body: response.status === 204 ? "" : await response.text() };

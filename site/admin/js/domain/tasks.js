@@ -164,6 +164,30 @@ export function dueState(iso, status, now = new Date()) {
   return { tone: days <= 3 ? "soon" : "ok", label: due.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), days };
 }
 
+/** Hora no padrão do painel: 18h ou 18h55 (igual em todas as listas) */
+export function hourLabel(time) {
+  if (!time) return "";
+  const [h, m] = String(time).split(":");
+  return m === "00" || !m ? `${Number(h)}h` : `${Number(h)}h${m}`;
+}
+/** Prazo da demanda com o rótulo "Entrega" na frente: "Entrega hoje · 18h", "Atrasada 2 dias · entrega 14/12, 18h55" */
+export function dueText(iso, status, now = new Date()) {
+  const due = dueState(iso, status, now);
+  if (!due) return "";
+  const { date, time } = dueParts(iso);
+  const day = date.split("-").reverse().slice(0, 2).join("/");
+  if (due.tone === "done") return `Entregue · era ${day}`;
+  if (due.tone === "late") return `${due.label} · entrega ${day}, ${hourLabel(time)}`;
+  const when = due.days === 0 ? "hoje" : due.days === 1 ? "amanhã" : day;
+  return `Entrega ${when} · ${hourLabel(time)}`;
+}
+/** Horário de publicação do post com o rótulo "Publica" na frente */
+export function publishText(date, time, today) {
+  if (!date) return "Sem data";
+  const day = date === today ? "hoje" : date.split("-").reverse().slice(0, 2).join("/");
+  return `Publica ${day}${time ? ` · ${hourLabel(String(time).slice(0, 5))}` : ""}`;
+}
+
 /* ---------- Ordem de urgência (quadro, lista e Minhas demandas) ----------
    1. Urgentes ficam fixadas no topo (prioridade "urgente", ainda não concluídas)
    2. Depois por prazo: a mais atrasada primeiro, depois a que vence antes
