@@ -1,7 +1,7 @@
 /* Telas de estado reaproveitadas pelas listas: carregando, vazio e erro */
 
-import { esc } from "../../../js/lib/dom.js?v=a28b0037d9";
-import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
+import { esc } from "../../../js/lib/dom.js?v=a209d09b75";
+import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
 
 export const loadingRows = (rows = 5) =>
   Array.from({ length: rows }, () => `<div class="skeleton-row" aria-hidden="true">${'<span class="skeleton"></span>'.repeat(6)}</div>`).join("");

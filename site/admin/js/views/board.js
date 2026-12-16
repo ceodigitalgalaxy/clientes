@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
-import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, urgencyCompare, isPinned } from "../domain/tasks.js?v=a28b0037d9";
-import { wireDialog } from "../ui/dialogs.js?v=a28b0037d9";
-import { stateBlock } from "../ui/states.js?v=a28b0037d9";
-import { avatars, clientDotClass } from "./contents.js?v=a28b0037d9";
-import { setupTaskPanel } from "./task-panel.js?v=a28b0037d9";
-import { createBulk } from "../ui/bulk.js?v=a28b0037d9";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
+import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, urgencyCompare, isPinned } from "../domain/tasks.js?v=a209d09b75";
+import { wireDialog } from "../ui/dialogs.js?v=a209d09b75";
+import { stateBlock } from "../ui/states.js?v=a209d09b75";
+import { avatars, clientDotClass } from "./contents.js?v=a209d09b75";
+import { setupTaskPanel } from "./task-panel.js?v=a209d09b75";
+import { createBulk } from "../ui/bulk.js?v=a209d09b75";
 
 /* Modelos prontos: um clique preenche título, prazo, prioridade, etiqueta e checklist */
 export const TASK_TEMPLATES = [
@@ -61,7 +61,8 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     remove(id) { tasks = tasks.filter((t) => t.id !== id && t.parent_id !== id); if (state.route === "gestao") render(); },
     removeMany(ids) { const set = new Set(ids); tasks = tasks.filter((t) => !set.has(t.id) && !set.has(t.parent_id)); if (state.route === "gestao") render(); },
     addProject(p) { projects.push(p); },
-    addLabel(l) { labels.push(l); }
+    addLabel(l) { labels.push(l); },
+    replaceLabel(l) { labels = labels.map((x) => (x.id === l.id ? { ...x, ...l } : x)); if (state.route === "gestao") render(); }
   };
   const panel = setupTaskPanel({ api, state, toast, confirm, del, board, openContent });
 
@@ -144,13 +145,15 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     const chosen = tasks.filter((t) => ids.includes(t.id));
     if (!chosen.length) return false;
     const subs = tasks.filter((t) => ids.includes(t.parent_id)).length;
-    const ok = await del.confirmDelete({ one: "demanda", many: "demandas", names: chosen.map((t) => t.title),
-      extra: `Vão junto ${subs ? `${subs} ${subs === 1 ? "subtarefa" : "subtarefas"}, ` : ""}comentários, checklist e histórico.` });
+    const n = chosen.length;
+    const ok = await confirm({ title: n === 1 ? `Excluir "${chosen[0].title}"?` : `Excluir ${n} demandas?`,
+      text: `${n === 1 ? "Vai" : "Vão"} para a Lixeira${subs ? ` (com ${subs} ${subs === 1 ? "subtarefa" : "subtarefas"})` : ""}. Dá para restaurar por 30 dias; depois ${n === 1 ? "some" : "somem"} de vez.`,
+      confirmLabel: "Mover para a Lixeira" });
     if (!ok) return false;
     try {
-      const n = await api.adminDelete("demanda", chosen.map((t) => t.id));
-      board.removeMany(chosen.map((t) => t.id));
-      toast(n === 1 ? "Demanda excluída" : `${n} demandas excluídas`, "success");
+      await api.trashTasks(chosen.map((t) => t.id));
+      board.removeMany([...chosen.map((t) => t.id), ...tasks.filter((t) => ids.includes(t.parent_id)).map((t) => t.id)]);
+      toast(n === 1 ? "Demanda na Lixeira (dá para restaurar por 30 dias)" : `${n} demandas na Lixeira (dá para restaurar por 30 dias)`, "success");
       return true;
     } catch (error) { toast(error.message, "error"); return false; }
   }

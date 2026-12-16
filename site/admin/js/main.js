@@ -9,38 +9,39 @@
    O banco aplica as mesmas regras (RLS): esconder a tela não é a proteção.
    ========================================================================== */
 
-import { $, on } from "../../js/lib/dom.js?v=a28b0037d9";
-import { icon, brandMark } from "../../js/lib/icons.js?v=a28b0037d9";
-import { toast } from "../../js/ui/toast.js?v=a28b0037d9";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=a28b0037d9";
-import { createAuth } from "../../js/lib/auth.js?v=a28b0037d9";
-import { createStorage } from "../../js/lib/storage.js?v=a28b0037d9";
-import { createSupabaseStore } from "./data/store.js?v=a28b0037d9";
-import { createApi } from "./api.js?v=a28b0037d9";
-import { validateContentFilters } from "./domain/rules.js?v=a28b0037d9";
-import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=a28b0037d9";
-import { createDeleteFlow } from "./ui/delete.js?v=a28b0037d9";
-import { setupClients } from "./views/clients.js?v=a28b0037d9";
-import { setupContents } from "./views/contents.js?v=a28b0037d9";
-import { setupAccess } from "./views/access.js?v=a28b0037d9";
-import { setupImport } from "./views/import.js?v=a28b0037d9";
-import { setupAds } from "./views/ads.js?v=a28b0037d9";
-import { setupBrand } from "./views/brand.js?v=a28b0037d9";
-import { setupApprovals } from "./views/approvals.js?v=a28b0037d9";
-import { setupTeam } from "./views/team.js?v=a28b0037d9";
-import { setupTasks } from "./views/tasks.js?v=a28b0037d9";
-import { setupBoard } from "./views/board.js?v=a28b0037d9";
-import { formatFromContent } from "./domain/tasks.js?v=a28b0037d9";
-import { setupHome } from "./views/home.js?v=a28b0037d9";
-import { setupInbox } from "./views/inbox.js?v=a28b0037d9";
-import { setupPush } from "./views/push.js?v=a28b0037d9";
-import { wireMenus } from "./ui/menu.js?v=a28b0037d9";
-import { labelTables } from "./ui/table-labels.js?v=a28b0037d9";
-import { setupSearch } from "./views/search.js?v=a28b0037d9";
-import { setupFinance } from "./views/finance.js?v=a28b0037d9";
-import { setupCrm } from "./views/crm.js?v=a28b0037d9";
-import { setupDashboard } from "./views/dashboard.js?v=a28b0037d9";
-import { setupSettings } from "./views/settings.js?v=a28b0037d9";
+import { $, on } from "../../js/lib/dom.js?v=a209d09b75";
+import { icon, brandMark } from "../../js/lib/icons.js?v=a209d09b75";
+import { toast } from "../../js/ui/toast.js?v=a209d09b75";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=a209d09b75";
+import { createAuth } from "../../js/lib/auth.js?v=a209d09b75";
+import { createStorage } from "../../js/lib/storage.js?v=a209d09b75";
+import { createSupabaseStore } from "./data/store.js?v=a209d09b75";
+import { createApi } from "./api.js?v=a209d09b75";
+import { validateContentFilters } from "./domain/rules.js?v=a209d09b75";
+import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=a209d09b75";
+import { createDeleteFlow } from "./ui/delete.js?v=a209d09b75";
+import { setupClients } from "./views/clients.js?v=a209d09b75";
+import { setupContents } from "./views/contents.js?v=a209d09b75";
+import { setupAccess } from "./views/access.js?v=a209d09b75";
+import { setupImport } from "./views/import.js?v=a209d09b75";
+import { setupAds } from "./views/ads.js?v=a209d09b75";
+import { setupBrand } from "./views/brand.js?v=a209d09b75";
+import { setupApprovals } from "./views/approvals.js?v=a209d09b75";
+import { setupTrash } from "./views/trash.js?v=a209d09b75";
+import { setupTeam } from "./views/team.js?v=a209d09b75";
+import { setupTasks } from "./views/tasks.js?v=a209d09b75";
+import { setupBoard } from "./views/board.js?v=a209d09b75";
+import { formatFromContent } from "./domain/tasks.js?v=a209d09b75";
+import { setupHome } from "./views/home.js?v=a209d09b75";
+import { setupInbox } from "./views/inbox.js?v=a209d09b75";
+import { setupPush } from "./views/push.js?v=a209d09b75";
+import { wireMenus } from "./ui/menu.js?v=a209d09b75";
+import { labelTables } from "./ui/table-labels.js?v=a209d09b75";
+import { setupSearch } from "./views/search.js?v=a209d09b75";
+import { setupFinance } from "./views/finance.js?v=a209d09b75";
+import { setupCrm } from "./views/crm.js?v=a209d09b75";
+import { setupDashboard } from "./views/dashboard.js?v=a209d09b75";
+import { setupSettings } from "./views/settings.js?v=a209d09b75";
 
 /* O painel não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (veja .admin em admin.css). */
@@ -48,12 +49,12 @@ if (window.top !== window.self) throw new Error("O painel não pode ser aberto d
 document.body.classList.add("is-ready");
 
 const ROUTES = ["dashboard", "inicio", "demandas", "gestao", "conteudos", "aprovacoes", "anuncios", "clientes", "cliente", "importar", "financeiro", "entradas", "despesas", "parcelamentos",
-  "pagamentos", "contratos", "relatorios", "equipe", "configuracoes"];
+  "pagamentos", "contratos", "relatorios", "equipe", "lixeira", "configuracoes"];
 const TITLES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios a subir",
   clientes: "Clientes", cliente: "Cliente", importar: "Importar por planilha", financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos",
-  pagamentos: "Calendário de pagamentos", contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", configuracoes: "Configurações" };
+  pagamentos: "Calendário de pagamentos", contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", lixeira: "Lixeira", configuracoes: "Configurações" };
 // Seções que dependem do perfil (o banco recusa de qualquer jeito; aqui só não mostramos)
-const NEEDS = { clientes: "admin", cliente: "admin", equipe: "admin", importar: "edit", aprovacoes: "send", dashboard: "finance", financeiro: "finance", entradas: "finance",
+const NEEDS = { clientes: "admin", cliente: "admin", equipe: "admin", lixeira: "admin", importar: "edit", aprovacoes: "send", dashboard: "finance", financeiro: "finance", entradas: "finance",
   despesas: "finance", parcelamentos: "finance", pagamentos: "finance", contratos: "finance", relatorios: "finance" };
 // Partes do financeiro: a mesma seção, cada uma com seu endereço
 const FINANCE_ROUTES = ["financeiro", "entradas", "despesas", "parcelamentos", "pagamentos", "contratos", "relatorios"];
@@ -139,6 +140,7 @@ setupAccess({ api, state, toast, confirm, onChanged: async () => { await loadCli
 const importer = setupImport({ api, state, toast, navigate });
 const adsView = setupAds({ api, state, toast, confirm, navigate, del });
 const teamView = setupTeam({ api, state, toast, confirm, loadTeam });
+const trashView = setupTrash({ api, state, toast, del });
 const tasksView = setupTasks({ api, state, toast, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), unreadFor: (kinds) => inbox.unreadFor(kinds) });
 const boardView = setupBoard({ api, state, toast, confirm, del, openContent: (id) => contents.openById(id) });
 const homeView = setupHome({ api, state, navigate, openContent: (id) => contents.openById(id), openTask: (id) => boardView.openTask(id), openForm: () => contents.openForm(), focusContents: (opts) => contents.focus(opts) });
@@ -246,6 +248,7 @@ async function showRoute() {
   if (state.route === "gestao") await boardView.load();
   if (state.route === "demandas") await tasksView.load();
   if (state.route === "equipe") await teamView.load();
+  if (state.route === "lixeira") await trashView.load();
   if (FINANCE_ROUTES.includes(state.route)) await financeView.load(Object.fromEntries(new URLSearchParams(query)), state.route);
   if (state.route === "dashboard") await dashboardView.load();
   if (state.route === "clientes") await crmView.load(Object.fromEntries(new URLSearchParams(query)));
@@ -324,10 +327,9 @@ async function enterApp() {
   document.body.classList.toggle("is-admin", state.can.admin);
   document.body.classList.toggle("can-edit", state.can.edit);
   document.body.classList.toggle("can-send", state.can.send);
-  $("#user-name").lastChild.textContent = me.name || user.name;
-  $("[data-me-initials]").textContent = initialsOf(me.name || user.name);
   $("[data-me-role]").textContent = state.can.admin ? "Administrador" : me.job_title || "Equipe";
   [, state.alerts] = await Promise.all([loadTeam(), api.alertSettings()]);
+  paintMe();
   loginScreen.hidden = true;
   app.hidden = false;
   if (!location.hash) history.replaceState(null, "", `#/${homeRoute()}`);
@@ -372,6 +374,23 @@ loginForm.addEventListener("submit", async (event) => {
 });
 
 /* Menu da conta (inicial no topo): nome, perfil e Sair */
+/** Nome e foto de quem está logado no topo; aviso quando a conta ainda não tem nome */
+function paintMe() {
+  const user = auth.user;
+  const mine = state.team.find((m) => m.user_id === user?.id);
+  const name = (state.me?.name || "").trim();
+  $("#user-name").lastChild.textContent = name || user?.username || user?.name || "";
+  const av = $("[data-me-initials]");
+  av.replaceChildren();
+  if (mine?.photo) {
+    const img = document.createElement("img");
+    img.className = "me-btn__photo"; img.src = mine.photo; img.alt = "";
+    av.append(img);
+  } else av.textContent = initialsOf(name || user?.username || user?.name);
+  const nudge = $("#profile-nudge");
+  nudge.hidden = Boolean(name);
+  nudge.querySelector("[data-nudge-user]").textContent = user?.username || "";
+}
 const initialsOf = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 function setMeMenu(open) {
   const btn = $("[data-me-toggle]");
@@ -467,7 +486,12 @@ function setTheme(choice) {
 themeBtn.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "claro" : "escuro"));
 themeQuery.addEventListener("change", () => applyTheme());
 applyTheme();
-const settingsView = setupSettings({ state, setTheme, readTheme, auth, toast });
+const settingsView = setupSettings({ state, setTheme, readTheme, auth, toast, api,
+  onProfile(saved) {
+    state.me = { ...state.me, name: saved.name };
+    state.team = state.team.map((m) => (m.user_id === state.me.user_id ? { ...m, name: saved.name, avatar_path: saved.avatar_path, photo: saved.photo } : m));
+    paintMe();
+  } });
 
 function wireFilterToggles() {
   document.querySelectorAll("form.filters").forEach((form) => {

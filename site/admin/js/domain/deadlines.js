@@ -9,8 +9,8 @@ export const ALERT_DEFAULTS = Object.freeze({ soon: 3, urgent: 1 });
 export const TONES = Object.freeze({
   urgente: { label: "Urgente ou atrasado", hint: "até 1 dia e não aprovado, ou com prazo vencido" },
   atencao: { label: "Prazo próximo", hint: "até 3 dias e não concluído" },
-  cliente: { label: "Com o cliente", hint: "aguardando aprovação" },
-  producao: { label: "Em produção", hint: "a equipe está fazendo" },
+  cliente: { label: "Aguardando cliente", hint: "aguardando aprovação" },
+  producao: { label: "Em andamento", hint: "a equipe está fazendo" },
   nao_iniciado: { label: "Não iniciado", hint: "nada começou ainda" },
   concluido: { label: "Concluído", hint: "agendado ou publicado" }
 });

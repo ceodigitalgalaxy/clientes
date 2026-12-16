@@ -5,17 +5,16 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
-import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
-import { stampLabel } from "../../../js/lib/dates.js?v=a28b0037d9";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=a28b0037d9";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a28b0037d9";
-import { kebab } from "../ui/menu.js?v=a28b0037d9";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=a28b0037d9";
-import { seesClient, personName, clientDotClass } from "./contents.js?v=a28b0037d9";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=a28b0037d9";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
+import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
+import { stampLabel } from "../../../js/lib/dates.js?v=a209d09b75";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=a209d09b75";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a209d09b75";
+import { kebab } from "../ui/menu.js?v=a209d09b75";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=a209d09b75";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=a209d09b75";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=a209d09b75";
 
-const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
 
 const EVENT_TEXT = {
@@ -63,12 +62,36 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     if (!list.length) return '<p class="field__hint">Ninguém da equipe enxerga este cliente.</p>';
     return `<div class="pick-people">${list.map((m) => `
       <label class="pick-person"><input type="checkbox" name="assignee" value="${esc(m.user_id)}" ${chosen.includes(m.user_id) ? "checked" : ""}>
-        <span class="avatar">${esc(initials(m.name || m.username))}</span><span>${esc(m.name || m.username)}${m.user_id === state.me?.user_id ? " (você)" : ""}</span></label>`).join("")}</div>`;
+        ${personAvatar(state.team, m.user_id)}<span>${esc(m.name || m.username)}${m.user_id === state.me?.user_id ? " (você)" : ""}</span></label>`).join("")}</div>`;
   }
-  function labelPicker(chosen, { canAdd = false } = {}) {
-    const list = board.labels().filter((l) => !l.archived_at);
-    return `<div class="pick-labels">${list.map((l) => `
-      <label class="pick-label"><input type="checkbox" name="label" value="${esc(l.id)}" ${chosen.includes(l.id) ? "checked" : ""}><span class="label-chip label-chip--${esc(l.color)}">${esc(l.name)}</span></label>`).join("")}${canAdd ? `<button class="label-add" type="button" data-label-new>${icon("sparkle")}Nova etiqueta</button>` : ""}</div>`;
+  /** Etiquetas como no Trello: cor cheia à vista, marcar com um toque, lápis para renomear
+      (só administrador; a cor é fixa) e "Criar nova etiqueta" no fim da lista */
+  const LABEL_COLORS = { roxo: "Roxo", azul: "Azul", verde: "Verde", amarelo: "Amarelo", laranja: "Laranja", vermelho: "Vermelho", rosa: "Rosa", cinza: "Cinza" };
+  function labelRows(chosen) {
+    const list = board.labels().filter((l) => !l.archived_at).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    if (!list.length) return '<p class="field__hint">Nenhuma etiqueta ainda.</p>';
+    return list.map((l) => `
+      <div class="lrow" data-lrow="${esc(l.id)}">
+        <label class="pick-label"><input type="checkbox" name="label" value="${esc(l.id)}" ${chosen.includes(l.id) ? "checked" : ""}>
+          <span class="lrow__box" aria-hidden="true">${icon("check")}</span><span class="label-bar label-chip--${esc(l.color)}">${esc(l.name)}</span></label>
+        ${state.can.admin ? `<button class="icon-btn lrow__edit" type="button" data-label-rename="${esc(l.id)}" aria-label="Renomear ${esc(l.name)}">${icon("edit")}</button>` : ""}
+      </div>`).join("");
+  }
+  function labelPicker(chosen) {
+    return `<div class="pick-labels" data-label-picker>
+      <div class="pick-labels__list" data-label-rows>${labelRows(chosen)}</div>
+      <button class="label-add" type="button" data-label-new>${icon("plus")}Criar nova etiqueta</button>
+      <div class="label-new" data-label-new-box hidden>
+        <input class="field__input field__input--sm" data-label-new-name maxlength="30" placeholder="Nome da etiqueta" aria-label="Nome da nova etiqueta" autocomplete="off">
+        <div class="label-swatches" role="radiogroup" aria-label="Cor da etiqueta">${Object.entries(LABEL_COLORS).map(([k, v], i) => `
+          <label class="swatch label-chip--${k}"><input type="radio" name="label-new-color" value="${k}" ${i === 0 ? "checked" : ""}><span class="visually-hidden">${v}</span></label>`).join("")}</div>
+        <div class="label-new__actions"><button class="btn btn--primary btn--sm" type="button" data-label-new-save>Criar</button><button class="btn btn--ghost btn--sm" type="button" data-label-new-cancel>Cancelar</button></div>
+      </div>
+    </div>`;
+  }
+  const pickedLabels = (picker) => [...picker.querySelectorAll("[name=label]:checked")].map((b) => b.value);
+  function refreshLabelRows(picker, chosen = pickedLabels(picker)) {
+    picker.querySelector("[data-label-rows]").innerHTML = labelRows(chosen);
   }
 
   /* ---------------- Nova demanda (criação rápida) ---------------- */
@@ -304,7 +327,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     return state.team.filter((m) => m.active !== false && m.user_id !== me()
       && (t.client_id ? seesClient(m, t.client_id) : (m.role === "admin" || involved.has(m.user_id))));
   }
-  const avatarsOf = (ids) => ids.map((id) => `<span class="avatar avatar--xs" title="${esc(personName(state.team, id))}">${esc(initials(personName(state.team, id)))}</span>`).join("");
+  const avatarsOf = (ids) => ids.map((id) => personAvatar(state.team, id, "avatar--xs")).join("");
 
   function subtasksHtml(t, subtasks) {
     const done = subtasks.filter((x) => x.status === "concluido").length;
@@ -350,7 +373,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     ].join("");
     return `
       <li class="tcomment${mine ? " tcomment--mine" : ""}${gone ? " is-deleted" : ""}" data-comment="${esc(c.id)}">
-        <span class="avatar">${esc(initials(c.author_name || "?"))}</span>
+        ${personAvatar(state.team, c.author_id, "", c.author_name || "?")}
         <div class="tcomment__main">
           <p class="tcomment__meta"><b>${esc(c.author_name || "Alguém")}</b> · ${esc(stampLabel(c.created_at))}${c.edited_at && !gone ? ` · <button class="link-btn tcomment__edited" type="button" data-comment-versions="${esc(c.id)}" title="Ver o texto anterior">editado</button>` : ""}</p>
           ${gone ? '<p class="tcomment__body tcomment__body--gone">Comentário apagado</p>' : `<p class="tcomment__body">${mentionHtml(c.body, c.mentions, (id) => personName(state.team, id))}</p>`}
@@ -481,7 +504,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     tools.innerHTML = kebab([
       { label: "Duplicar", icon: "copy", attrs: 'data-task-act="duplicate"' },
       t.archived_at ? { label: "Restaurar", icon: "refresh", attrs: 'data-task-act="restore"' } : { label: "Arquivar", icon: "box", attrs: 'data-task-act="archive"' },
-      state.can.admin && { label: "Excluir de vez", icon: "trash", attrs: 'data-task-act="delete"', danger: true }
+      state.can.admin && { label: "Excluir", icon: "trash", attrs: 'data-task-act="delete"', danger: true }
     ], "Mais ações da demanda");
     body.innerHTML = `
       <p class="task-crumbs">${parent ? `<button class="link-btn" type="button" data-task-open="${esc(parent.id)}">${icon("chevronLeft")}${esc(parent.title)}</button><span>·</span>` : ""}<span class="cli-dot ${clientDotClass(state.clients, t.client_id)}" aria-hidden="true"></span>${esc(clientName(t.client_id))}</p>
@@ -491,7 +514,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       <dl class="task-props">
         <div class="task-prop"><dt>${icon("layers")}Etapa</dt><dd><select class="field__input field__input--sm" data-task-field="column_id">${options(cols.map((c) => [c.id, c.name]), col?.id)}</select></dd></div>
         <div class="task-prop"><dt>${icon("user")}Responsáveis</dt><dd>
-          <div class="task-people">${assigned.length ? assigned.map((id) => `<span class="person-chip"><span class="avatar">${esc(initials(personName(state.team, id)))}</span>${esc(personName(state.team, id))}</span>`).join("") : '<span class="field__optional">Ninguém ainda</span>'}
+          <div class="task-people">${assigned.length ? assigned.map((id) => `<span class="person-chip">${personAvatar(state.team, id)}${esc(personName(state.team, id))}</span>`).join("") : '<span class="field__optional">Ninguém ainda</span>'}
           <button class="link-btn" type="button" data-task-people-edit aria-expanded="false">${icon("edit")}<span>Alterar</span></button></div>
           <div class="task-people-edit" data-task-people-box hidden>${peoplePicker(t.client_id, assigned)}<button class="btn btn--primary btn--sm" type="button" data-task-people-save>Salvar responsáveis</button></div>
         </dd></div>
@@ -500,7 +523,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <div class="task-prop"><dt>${icon("tag")}Etiquetas</dt><dd>
           <div class="task-people"><span data-labels-now>${labelsNow(t)}</span>
           <button class="link-btn" type="button" data-task-labels-edit aria-expanded="${labelsOpen}">${icon("edit")}<span>${labelsOpen ? "Fechar" : "Alterar"}</span></button></div>
-          <div class="task-labels-edit" data-task-labels-box ${labelsOpen ? "" : "hidden"}>${labelPicker(labelsOf(t), { canAdd: true })}</div>
+          <div class="task-labels-edit" data-task-labels-box ${labelsOpen ? "" : "hidden"}>${labelPicker(labelsOf(t))}</div>
         </dd></div>
         ${t.parent_id ? "" : `<div class="task-prop"><dt>${icon("users")}Cliente</dt><dd><select class="field__input field__input--sm" data-task-field="client_id"><option value="">Interno da agência</option>${options(visibleClients().concat(state.clients.filter((c) => !c.active && c.id === t.client_id)).map((c) => [c.id, c.name]), t.client_id || "")}</select></dd></div>`}
         ${t.client_id ? `<div class="task-prop"><dt>${icon("box")}Projeto</dt><dd><span class="input-row"><select class="field__input field__input--sm" data-task-field="project_id"><option value="">Sem projeto</option>${options(projects.map((p) => [p.id, p.name]), t.project_id || "")}</select>${state.can.edit ? `<button class="btn btn--ghost btn--sm" type="button" data-task-new-project>${icon("sparkle")}<span>Novo</span></button>` : ""}</span></dd></div>` : ""}
@@ -694,20 +717,25 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
           });
           if (!scope) return;
           const ids = scope === "este" ? [t.id] : (scope === "daqui" ? later : items).map((x) => x.id);
-          if (!(await del.typed(`Você vai excluir ${ids.length === 1 ? `"${t.title}"` : `${ids.length} demandas da série`} de vez. Não dá para desfazer.`))) return;
           try {
-            await api.adminDelete("demanda", ids);
+            await api.trashTasks(ids);
             ids.forEach((id) => board.remove(id));
+            board.tasks().filter((x) => ids.includes(x.parent_id)).forEach((x) => board.remove(x.id));
             closeDialog(drawer);
-            toast(ids.length === 1 ? "Demanda excluída" : `${ids.length} demandas excluídas`);
+            toast(ids.length === 1 ? "Demanda na Lixeira (dá para restaurar por 30 dias)" : `${ids.length} demandas na Lixeira (dá para restaurar por 30 dias)`);
           } catch (error) { toast(error.message, "error"); }
           return;
         }
       }
-      const subs = board.tasks().filter((x) => x.parent_id === t.id).length;
-      const ok = await confirm({ title: `Excluir "${t.title}" de vez?`, text: `Some para toda a equipe junto com ${subs ? `${subs} ${subs === 1 ? "subtarefa" : "subtarefas"}, ` : ""}responsáveis, etiquetas e histórico. Prefira arquivar se puder precisar depois. Não dá para desfazer.`, confirmLabel: "Continuar" });
-      if (!ok || !(await del.typed(`Você vai excluir "${t.title}" de vez. Não dá para desfazer.`))) return;
-      try { await api.adminDelete("demanda", [t.id]); board.remove(t.id); closeDialog(drawer); toast("Demanda excluída"); } catch (error) { toast(error.message, "error"); }
+      const subs = board.tasks().filter((x) => x.parent_id === t.id);
+      const ok = await confirm({ title: `Excluir "${t.title}"?`, text: `Vai para a Lixeira${subs.length ? ` com ${subs.length} ${subs.length === 1 ? "subtarefa" : "subtarefas"}` : ""}. Dá para restaurar por 30 dias; depois some de vez. (Arquivar é para o que já terminou.)`, confirmLabel: "Mover para a Lixeira" });
+      if (!ok) return;
+      try {
+        await api.trashTasks([t.id]);
+        [t, ...subs].forEach((x) => board.remove(x.id));
+        closeDialog(drawer);
+        toast("Demanda na Lixeira (dá para restaurar por 30 dias)");
+      } catch (error) { toast(error.message, "error"); }
     }
   });
   /* ---------- Subtarefas ---------- */
@@ -879,20 +907,86 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
   });
 
   /* ---------- Etiqueta nova (qualquer pessoa da equipe) ---------- */
-  on(body, "click", "[data-label-new]", async () => {
-    const name = window.prompt("Nome da nova etiqueta (até 30 caracteres):");
-    if (!name || !current) return;
-    try {
-      const label = await api.createLabel({ name, color: "roxo" });
-      board.addLabel(label);
-      const next = [...labelsOf(current), label.id];
-      await api.setTaskLabels(current.id, next, labelsOf(current));
-      current = { ...current, task_labels: next.map((label_id) => ({ label_id })) };
-      board.upsert(current);
-      toast(`Etiqueta "${label.name}" criada`);
-      render();
-    } catch (error) { toast(error.status === 409 ? "Já existe uma etiqueta com esse nome." : error.message, "error"); }
+  /* Criar nova etiqueta (qualquer pessoa da equipe) */
+  on(body, "click", "[data-label-new]", (event, b) => {
+    const picker = b.closest("[data-label-picker]");
+    b.hidden = true;
+    picker.querySelector("[data-label-new-box]").hidden = false;
+    picker.querySelector("[data-label-new-name]").focus();
   });
+  const closeNewLabel = (picker) => {
+    const box = picker.querySelector("[data-label-new-box]");
+    box.hidden = true; box.querySelector("[data-label-new-name]").value = "";
+    picker.querySelector("[data-label-new]").hidden = false;
+  };
+  on(body, "click", "[data-label-new-cancel]", (event, b) => closeNewLabel(b.closest("[data-label-picker]")));
+  async function saveNewLabel(picker) {
+    const input = picker.querySelector("[data-label-new-name]");
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    const color = picker.querySelector("[name=label-new-color]:checked")?.value || "roxo";
+    const button = picker.querySelector("[data-label-new-save]");
+    setBusy(button, true);
+    try {
+      const label = await api.createLabel({ name, color });
+      board.addLabel(label);
+      const next = [...pickedLabels(picker), label.id];
+      if (current && picker.closest("[data-task-labels-box]")) {
+        await api.setTaskLabels(current.id, next, labelsOf(current));
+        current = { ...current, task_labels: next.map((label_id) => ({ label_id })) };
+        board.upsert(current);
+        const now = body.querySelector("[data-labels-now]");
+        if (now) now.innerHTML = labelsNow(current);
+      }
+      refreshLabelRows(picker, next);
+      closeNewLabel(picker);
+      toast(`Etiqueta "${label.name}" criada`);
+    } catch (error) { toast(error.status === 409 ? "Já existe uma etiqueta com esse nome." : error.message, "error"); }
+    finally { setBusy(button, false); }
+  }
+  on(body, "click", "[data-label-new-save]", (event, b) => saveNewLabel(b.closest("[data-label-picker]")));
+  on(body, "keydown", "[data-label-new-name]", (event, el) => {
+    if (event.key === "Enter") { event.preventDefault(); saveNewLabel(el.closest("[data-label-picker]")); }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeNewLabel(el.closest("[data-label-picker]")); }
+  });
+
+  /* Lápis: renomear a etiqueta ali mesmo (administrador). A cor continua a mesma. */
+  on(body, "click", "[data-label-rename]", (event, b) => {
+    const row = b.closest("[data-lrow]");
+    const label = board.labels().find((l) => l.id === row.dataset.lrow);
+    if (!label || row.querySelector("[data-label-rename-input]")) return;
+    const input = document.createElement("input");
+    input.className = `field__input field__input--sm lrow__input`;
+    input.maxLength = 30; input.value = label.name;
+    input.dataset.labelRenameInput = label.id;
+    input.setAttribute("aria-label", `Novo nome para ${label.name}`);
+    row.classList.add("is-editing");
+    row.querySelector(".pick-label").after(input);
+    input.focus(); input.select();
+  });
+  async function finishRename(input, save) {
+    if (input.dataset.done) return;
+    input.dataset.done = "1";
+    const picker = input.closest("[data-label-picker]");
+    const id = input.dataset.labelRenameInput;
+    const label = board.labels().find((l) => l.id === id);
+    const name = input.value.trim();
+    if (save && label && name && name !== label.name) {
+      try {
+        const saved = await api.updateLabel(id, { name });
+        board.replaceLabel(saved);
+        toast(`Etiqueta renomeada para "${saved.name}"`);
+        const now = body.querySelector("[data-labels-now]");
+        if (now && current) now.innerHTML = labelsNow(current);
+      } catch (error) { toast(error.status === 409 ? "Já existe uma etiqueta com esse nome." : error.message, "error"); }
+    }
+    if (picker) refreshLabelRows(picker);
+  }
+  on(body, "keydown", "[data-label-rename-input]", (event, el) => {
+    if (event.key === "Enter") { event.preventDefault(); finishRename(el, true); }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finishRename(el, false); }
+  });
+  body.addEventListener("focusout", (event) => { if (event.target.matches?.("[data-label-rename-input]")) finishRename(event.target, true); });
 
   /* ---------- Pedido de edição: entregar, aprovar, pedir ajuste ---------- */
   on(body, "submit", "[data-edit-deliver]", async (event, form) => {

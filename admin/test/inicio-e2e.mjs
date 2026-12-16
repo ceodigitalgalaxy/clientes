@@ -84,10 +84,15 @@ await step("Entrar abre o Início com indicadores e cartões", async () => {
   await page.waitForSelector(".kpis .kpi__n");
   assert.match(page.url(), /#\/inicio/);
   assert.equal(await page.textContent("#inicio-title"), "Olá, Bruna");
+  // Os números dizem de quem são: abre em "Minhas" (só o que está comigo); "Equipe" mostra todos
+  assert.match(await page.textContent("[data-kpi-scope-label]"), /Só os conteúdos que estão com você/);
+  await page.click('[data-home-scope="equipe"]');
+  await page.waitForFunction(() => /toda a equipe/.test(document.querySelector("[data-kpi-scope-label]").textContent));
+  assert.equal(await page.getAttribute('[data-home-scope="equipe"]', "aria-pressed"), "true");
   assert.equal(await kpi("Atrasada"), 1);
   assert.equal(await kpi("Vencem logo"), 1);
-  assert.equal(await kpi("Com o cliente"), 1);
-  assert.equal(await kpi("Em produção"), 2);
+  assert.equal(await kpi("Aguardando cliente"), 1);
+  assert.equal(await kpi("Em andamento"), 2);
   assert.equal(await kpi("Publicados"), 1);
   assert.match(await page.textContent(".hcard:has(#h-att)"), /Atrasado 2 dias.*Post atrasado da padaria/s);
   assert.match(await page.textContent(".hcard:has(#h-next)"), /Stories de amanhã/);
@@ -99,8 +104,8 @@ await step("Entrar abre o Início com indicadores e cartões", async () => {
   await shot("in01-inicio");
 });
 
-await step("Indicador leva para onde se resolve (Em produção → quadro)", async () => {
-  await page.click('.kpi:has(.kpi__label:text-is("Em produção"))');
+await step("Indicador leva para onde se resolve (Em andamento → quadro)", async () => {
+  await page.click('.kpi:has(.kpi__label:text-is("Em andamento"))');
   await page.waitForSelector(".kboard");
   assert.match(page.url(), /#\/conteudos/);
   await page.click('.admin-nav [data-route="inicio"]');
@@ -179,7 +184,7 @@ await step("Sininho da Ana: atribuição, menção e ajuste", async () => {
 await step("Ana só vê o cliente dela no Início e não menciona quem não enxerga o cliente", async () => {
   await page.click('.admin-nav [data-route="inicio"]');
   await page.waitForSelector(".kpis .kpi__n");
-  assert.equal(await kpi("Com o cliente"), 0, "o do Estúdio não aparece");
+  assert.equal(await kpi("Aguardando cliente"), 0, "o do Estúdio não aparece");
   assert.match(await page.textContent(".hcard:has(#h-mine)"), /Stories de amanhã/);
   // Pelo servidor: menção a quem não vê o cliente é descartada; aviso de outra pessoa não aparece
   const res = await page.evaluate(async ({ url, key, contentId, adminId }) => {

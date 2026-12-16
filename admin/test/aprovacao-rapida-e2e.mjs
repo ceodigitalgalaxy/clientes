@@ -50,7 +50,9 @@ async function context() {
     return a === "abort" ? route.abort("failed") : route.fulfill(a);
   });
   // A prévia do Drive é de fora: no teste ela não carrega de verdade
-  await ctx.route("https://drive.google.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>video</p>" }));
+  await ctx.route("https://drive.google.com/**", (route) => (route.request().url().includes("/thumbnail?")
+    ? route.fulfill({ status: 200, contentType: "image/png", body: readFileSync(FIXTURE("post-4x5.png")) })
+    : route.fulfill({ status: 200, contentType: "text/html", body: "<p>video</p>" })));
   const p = await ctx.newPage();
   p.setDefaultTimeout(8000);
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|drive\.google/.test(m.text())) consoleErrors.push(m.text()); });
@@ -109,7 +111,14 @@ await step("Cliente abre o link (sem login): cai direto no conteúdo (vídeo do 
   assert.equal(await client.locator("[data-ap-layout]").count(), 0, "sem lista/calendário");
   assert.equal(await client.locator(".ap-progress").count(), 0, "sem barra de progresso");
   assert.equal(await client.isVisible("[data-ap-close]"), false, "não tem o que fechar");
-  assert.ok(await client.locator("iframe[src*='drive.google.com/file/d/1ZyXwVuTsRqPoNmLk/preview']").count() === 1, "vídeo do Drive embutido");
+  // Vídeo do Drive: capa + "Toque para assistir" na página; ao tocar, o player do Drive abre grande (tela cheia)
+  assert.equal(await client.locator(".ap-single iframe").count(), 0, "o player do Drive não fica espremido na página");
+  assert.match(await client.getAttribute(".ap-single [data-viewer-src] img", "src"), /drive\.google\.com\/thumbnail\?id=1ZyXwVuTsRqPoNmLk/);
+  await client.click(".ap-single [data-viewer-src]");
+  await client.waitForSelector("dialog.media-viewer[open] iframe[src*='drive.google.com/file/d/1ZyXwVuTsRqPoNmLk/preview']");
+  await shot(client, "qa-3b-player-drive");
+  await client.click("dialog.media-viewer .media-viewer__close");
+  await client.waitForFunction(() => !document.querySelector("dialog.media-viewer"));
   assert.match(await client.textContent(".ap-single"), /A fornada das 6h chegou!/);
   await shot(client, "qa-3-cliente");
   await client.click(".ap-single [data-ap-approve]");

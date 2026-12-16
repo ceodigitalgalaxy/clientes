@@ -17,11 +17,11 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=a28b0037d9"></script>
+  <script src="js/theme-boot.js?v=a209d09b75"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=a28b0037d9">
-  <link rel="stylesheet" href="css/admin.css?v=a28b0037d9">
-  <script type="module" src="js/main.js?v=a28b0037d9"></script>
+  <link rel="stylesheet" href="../css/style.css?v=a209d09b75">
+  <link rel="stylesheet" href="css/admin.css?v=a209d09b75">
+  <script type="module" src="js/main.js?v=a209d09b75"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -82,6 +82,7 @@
       <a class="admin-nav__link" href="#/conteudos" data-route="conteudos" data-icon="calendar"><span class="admin-nav__text">Conteúdos</span></a>
       <a class="admin-nav__link" href="#/aprovacoes" data-route="aprovacoes" data-icon="check" data-needs="send"><span class="admin-nav__text">Aprovações</span><span class="nav-badge" data-approvals-attention hidden></span></a>
       <a class="admin-nav__link" href="#/equipe" data-route="equipe" data-icon="user" data-needs="admin"><span class="admin-nav__text">Equipe</span></a>
+      <a class="admin-nav__link" href="#/lixeira" data-route="lixeira" data-icon="trash" data-needs="admin"><span class="admin-nav__text">Lixeira</span></a>
     </nav>
     <div class="sidebar__foot">
       <a class="admin-nav__link" href="#/configuracoes" data-route="configuracoes" data-icon="settings"><span class="admin-nav__text">Configurações</span></a>
@@ -106,6 +107,7 @@
           <div class="me-pop" id="me-pop" hidden>
             <span class="user-menu__name" id="user-name" data-icon="user"></span>
             <span class="me-pop__role" data-me-role></span>
+            <a class="me-pop__link" href="#/configuracoes?perfil=1" data-icon="user">Meu perfil (nome e foto)</a>
             <a class="me-pop__link" href="#/configuracoes" data-icon="settings">Configurações</a>
             <button class="me-pop__out" type="button" data-action="sign-out" data-icon="logout">Sair do painel</button>
           </div>
@@ -115,6 +117,7 @@
   </header>
 
   <main id="conteudo" class="container admin-main">
+    <p class="profile-nudge" id="profile-nudge" hidden>Sua conta está sem nome: a equipe vê só o usuário <b data-nudge-user></b>. <a href="#/configuracoes?perfil=1">Colocar nome e foto</a></p>
     <!-- Conteúdos -->
     <section class="view" id="view-conteudos" data-view="conteudos" aria-labelledby="conteudos-title" hidden>
       <div class="view__head">
@@ -328,6 +331,18 @@
         <button class="btn btn--primary" type="button" data-action="new-member" data-icon="sparkle">Nova pessoa</button>
       </div>
       <div class="team-list" id="team-list" aria-busy="true"></div>
+    </section>
+
+    <!-- Lixeira (js/views/trash.js): demandas excluídas, 30 dias para restaurar -->
+    <section class="view" id="view-lixeira" data-view="lixeira" aria-labelledby="lixeira-title" hidden>
+      <div class="view__head">
+        <div>
+          <h1 class="view__title" id="lixeira-title">Lixeira</h1>
+          <p class="view__count" data-trash-count></p>
+        </div>
+      </div>
+      <label class="board-search trash-search"><span data-icon="search"></span><span class="visually-hidden">Buscar na Lixeira</span><input class="field__input" id="trash-search" type="search" placeholder="Buscar demanda excluída" autocomplete="off"></label>
+      <div id="trash-list" aria-busy="true"></div>
     </section>
 
     <!-- Anúncios (js/views/ads.js) -->

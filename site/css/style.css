@@ -916,3 +916,28 @@ body.admin:not(.is-ready) { visibility: hidden; }
   .btn > span:not(.icon) { min-width: 0; }
   .btn .icon, .btn svg { flex: none; }
 }
+
+/* Vídeo do Drive: capa + play na página; o player abre grande, em tela cheia (ui/media.js openViewer) */
+.media__facade--drive { background: #111; }
+.media__facade--drive img { opacity: 1; }
+.media__facade--drive::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55)); }
+.media__play--round { width: 64px; height: 64px; border-radius: 50%; color: var(--brand-deep, #13073B); background: rgba(255, 255, 255, 0.94); }
+.media__play--round svg { width: 28px; height: 28px; margin-left: 3px; }
+.media__tap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 14px; font-size: 14px; font-weight: 600; text-align: center; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+.media-viewer { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: #0B0712; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.media-viewer:not([open]) { display: none; }
+.media-viewer::backdrop { background: #0B0712; }
+.media-viewer__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px 16px; }
+.media-viewer__title { min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.media-viewer__close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; color: #fff; background: rgba(255, 255, 255, 0.14); cursor: pointer; }
+.media-viewer__close .icon { width: 22px; height: 22px; }
+.media-viewer__close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.media-viewer__stage { display: grid; place-items: center; min-height: 0; padding: 0 12px; }
+/* O player do Drive precisa de pelo menos ~300px de largura para não ficar torto: o quadro ocupa o máximo possível */
+.media-viewer__frame { position: relative; width: min(100%, calc((100dvh - 116px) * 9 / 16)); min-width: min(100%, 320px); aspect-ratio: 9 / 16; max-height: 100%; overflow: hidden; border-radius: 12px; background: #000; }
+.media-viewer--portrait .media-viewer__frame { width: min(100%, calc((100dvh - 116px) * 4 / 5)); aspect-ratio: 4 / 5; }
+.media-viewer--wide .media-viewer__frame { width: min(100%, 1100px, calc((100dvh - 116px) * 16 / 9)); aspect-ratio: 16 / 9; }
+.media-viewer__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.media-viewer__open { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); font-size: 14px; font-weight: 600; color: #D9CCFF; }
+.media-viewer__open .icon { width: 16px; height: 16px; }
+html.has-viewer { overflow: hidden; }

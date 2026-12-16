@@ -42,7 +42,7 @@ const CASES = [
   ["video-enviado-vertical", "Reels enviado (arquivo)", "reels", { file: "video-vertical.webm", type: "video/webm", kind: "video" }],
   ["youtube", "Vídeo do YouTube", "reels", { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", kind: "video" }],
   ["youtube-shorts", "YouTube Shorts", "reels", { url: "https://www.youtube.com/shorts/aqz-KE-bpKQ", kind: "video" }],
-  ["drive-reels", "Reels no Google Drive", "reels", { url: "https://drive.google.com/file/d/1A2b3C4d5E6f7G8h9I0jKlMnOpQrStUvW/view?usp=sharing", kind: "video" }],
+  ["drive-reels", "Reels no Google Drive", "reels", { url: "https://drive.google.com/file/d/1DcydF38P5X_O4YqIpXRzn1VZudOnos2l/view?usp=drive_link", kind: "video" }],
   ["imagem-4x5", "Post 4:5", "post", { file: "post-4x5.png", type: "image/png", kind: "image" }]
 ];
 const links = [];
@@ -52,7 +52,8 @@ const server = createPreviewServer({ port: PORT });
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 const browser = await chromium.launch();
 const report = [];
-for (const [size, opts] of [["celular", { ...devices["iPhone 13"] }], ["computador", { viewport: { width: 1366, height: 800 } }]]) {
+const ONLY = process.env.ONLY;
+for (const [size, opts] of [["celular", { ...devices["iPhone 13"] }], ["celular-alto", { viewport: { width: 390, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ["computador", { viewport: { width: 1366, height: 800 } }]]) {
   const ctx = await browser.newContext({ locale: "pt-BR", ...opts });
   await ctx.route(`${SUPABASE_URL}/**`, async (route) => {
     const req = route.request();
@@ -62,7 +63,7 @@ for (const [size, opts] of [["celular", { ...devices["iPhone 13"] }], ["computad
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  for (const [key, url] of links) {
+  for (const [key, url] of links.filter(([k]) => !ONLY || k === ONLY)) {
     const t0 = Date.now();
     await page.goto("about:blank");
     await page.goto(url);
@@ -77,6 +78,15 @@ for (const [size, opts] of [["celular", { ...devices["iPhone 13"] }], ["computad
     });
     report.push(`${size} ${key}: ${JSON.stringify(box)} (${Date.now() - t0} ms)`);
     await page.screenshot({ path: `${SHOTS}/${size}-${key}.png` });
+    // Vídeo do Drive: tocar na capa abre o player grande, em tela cheia
+    if (await page.locator("[data-viewer-src]").count()) {
+      await page.click("[data-viewer-src]");
+      await page.waitForTimeout(6000);
+      const frame = await page.evaluate(() => { const r = document.querySelector(".media-viewer__frame")?.getBoundingClientRect(); return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null; });
+      report.push(`${size} ${key} aberto: ${JSON.stringify(frame)}`);
+      await page.screenshot({ path: `${SHOTS}/${size}-${key}-aberto.png` });
+      await page.keyboard.press("Escape");
+    }
   }
   if (errors.length) report.push(`${size} ERROS: ${errors.join(" | ")}`);
   await ctx.close();

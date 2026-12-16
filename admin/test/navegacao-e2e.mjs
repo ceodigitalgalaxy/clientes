@@ -54,7 +54,7 @@ const visibleView = (p) => p.evaluate(() => document.querySelector("[data-view]:
 const hashRoute = (p) => p.evaluate(() => location.hash.replace(/^#\/?/, "").split("?")[0]);
 const ROUTES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios a subir", clientes: "Clientes",
   importar: "Importar por planilha", financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos", pagamentos: "Calendário de pagamentos",
-  contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", configuracoes: "Configurações" };
+  contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", lixeira: "Lixeira", configuracoes: "Configurações" };
 // Partes do financeiro dividem a mesma seção (data-view="financeiro")
 const VIEW_OF = { entradas: "financeiro", despesas: "financeiro", parcelamentos: "financeiro", pagamentos: "financeiro", contratos: "financeiro", relatorios: "financeiro" };
 

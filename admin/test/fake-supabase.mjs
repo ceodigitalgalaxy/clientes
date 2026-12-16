@@ -159,7 +159,7 @@ export function createFakeSupabase({ store, publishableKey }) {
       return { deleted, files };
     }
     if (finance.rpcs[name]) return finance.rpcs[name](body || {}, user);
-    if (name === "edit_deliver" || name === "edit_review") {
+    if (name === "edit_deliver" || name === "edit_review" || name.startsWith("task_trash") || name === "task_restore") {
       if (!active(user)) return raise("sem_permissao");
       const out = tasks.rpc(name, body || {}, user);
       return out?.error ? out : out;
@@ -204,6 +204,19 @@ export function createFakeSupabase({ store, publishableKey }) {
         all_clients: u.profile.all_clients, client_ids: [...u.profile.client_ids], edit_scope: u.profile.edit_scope, can_send_approval: u.profile.can_send_approval,
         email: isAdmin(user) ? u.profile.email : null
       }));
+    }
+    if (name === "team_photos" && keys === "") {
+      if (!active(user)) return [];
+      return teamMembers().filter((u) => u.profile.avatar_path && (u.profile.active !== false || isAdmin(user))).map((u) => ({ user_id: u.id, avatar_path: u.profile.avatar_path }));
+    }
+    if (name === "my_profile_update" && keys === "p_avatar_path,p_clear_avatar,p_name") {
+      if (!active(user)) return raise("sem_permissao");
+      const clean = String(body.p_name || "").trim();
+      if (!clean || clean.length > 80) return raise("nome_invalido");
+      if (body.p_avatar_path && !String(body.p_avatar_path).startsWith(`${user.id}/`)) return raise("foto_invalida");
+      user.profile.name = clean;
+      if (body.p_clear_avatar) user.profile.avatar_path = null; else if (body.p_avatar_path) user.profile.avatar_path = body.p_avatar_path;
+      return [{ name: user.profile.name, avatar_path: user.profile.avatar_path || null }];
     }
     /* Central de aprovação (equipe): as funções conferem cliente e permissão (assert_batch) */
     const team = { id: user.id, member: active(user), username: usernameFromEmail(user.email) };
@@ -497,6 +510,7 @@ export function createFakeSupabase({ store, publishableKey }) {
   const signTokens = new Map();   // token → "bucket/caminho"
   const BUCKETS = {
     "client-logos": { public: true, max: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
+    "team-photos": { public: true, max: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp"] },
     "ad-media": { public: false, max: 50 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"] },
     "content-media": { public: false, max: 50 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime", "application/pdf"] },
     "client-files": { public: false, max: 20 * 1024 * 1024, types: ["application/pdf", "image/png", "image/jpeg", "image/webp", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -544,6 +558,7 @@ export function createFakeSupabase({ store, publishableKey }) {
     const bucket = BUCKETS[rest[0]];
     if (!bucket) return json(404, { message: "Bucket not found" });
     if (!user.member) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
+    if (rest[0] === "team-photos" && rest[1] !== user.id) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
     if (rest[0] === "client-files" && !editsClient(user, rest[1])) return json(403, { statusCode: "403", message: "new row violates row-level security policy" });
     if (method === "POST") {
       const key = rest.join("/");
@@ -756,7 +771,7 @@ export function createFakeSupabase({ store, publishableKey }) {
     return new Response(answer.status === 204 ? null : answer.body, { status: answer.status, headers: answer.headers });
   };
   const approvalHandler = createApprovalHandler({ url: "https://peieimwpkrattuldmjux.supabase.co", secret: FAKE_SECRET }, approvalFetch,
-    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631", "http://localhost:5748", "http://localhost:5749", "http://localhost:5751", "http://localhost:5752", "http://localhost:5753", "http://localhost:5754"] });
+    { allowedOrigins: ["http://localhost:5611", "http://localhost:5612", "http://localhost:5600", "http://localhost:5613", "http://localhost:5621", "http://localhost:5631", "http://localhost:5748", "http://localhost:5749", "http://localhost:5751", "http://localhost:5752", "http://localhost:5753", "http://localhost:5754", "http://localhost:5755", "http://localhost:5756", "http://localhost:5757"] });
   fake.callApproval = async ({ method, url, headers, body }) => {
     const response = await approvalHandler(new Request(url, { method, headers: { ...headers, "x-forwarded-for": headers["x-forwarded-for"] || "203.0.113.7" }, body: method === "GET" || method === "HEAD" ? undefined : body }));
     return { status: response.status, headers: Object.fromEntries(response.headers), body: response.status === 204 ? "" : await response.text() };

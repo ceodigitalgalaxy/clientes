@@ -31,11 +31,12 @@ export function createFakeTasks({ store, h }) {
   const okUrl = (v) => v == null || (String(v).length <= 1000 && HTTPS.test(v));
 
   const asg = (id) => assignees.get(id) || new Set();
-  const seesRow = (u, t) => active(u) && (isAdmin(u) || (t.client_id ? sees(u, t.client_id)
+  // Na Lixeira (deleted_at): some de tudo, como a política do banco
+  const seesRow = (u, t) => !t.deleted_at && active(u) && (isAdmin(u) || (t.client_id ? sees(u, t.client_id)
     : (t.created_by === u.id || asg(t.id).has(u.id)
        || [...tasks.values()].some((c) => c.parent_id === t.id && asg(c.id).has(u.id))
        || (t.parent_id && asg(t.parent_id).has(u.id)))));
-  const edits = (u, t) => active(u) && (isAdmin(u) || ((!t.client_id || sees(u, t.client_id))
+  const edits = (u, t) => !t.deleted_at && active(u) && (isAdmin(u) || ((!t.client_id || sees(u, t.client_id))
     && (t.created_by === u.id || asg(t.id).has(u.id) || (t.parent_id && tasks.get(t.parent_id)?.created_by === u.id) || (t.client_id && editsClient(u, t.client_id)))));
   const canTake = (target, t) => active(target) && (!t.client_id || sees(target, t.client_id));
   const row = (t) => ({ ...t, task_assignees: [...asg(t.id)].map((user_id) => ({ user_id })), task_labels: [...(taskLabels.get(t.id) || [])].map((label_id) => ({ label_id })),
@@ -301,6 +302,31 @@ export function createFakeTasks({ store, h }) {
     logChanges(prev, next, actor);
   }
   function rpc(name, body, user) {
+    // Lixeira (public.task_trash / task_restore / task_trash_list)
+    if (["task_trash", "task_restore", "task_trash_list"].includes(name)) {
+      if (!isAdmin(user)) return raise("sem_permissao");
+      if (name === "task_trash_list") {
+        return [...tasks.values()].filter((x) => x.deleted_at && !(x.parent_id && tasks.get(x.parent_id)?.deleted_at))
+          .sort((a, b) => (a.deleted_at < b.deleted_at ? 1 : -1))
+          .map((x) => ({ id: x.id, title: x.title, client_id: x.client_id, parent_id: x.parent_id, status: x.status, kind: x.kind, deleted_at: x.deleted_at,
+            deleted_by_name: x.deleted_by ? memberName(userById(x.deleted_by)) : null, purge_at: new Date(Date.parse(x.deleted_at) + 30 * 864e5).toISOString(),
+            subtasks: [...tasks.values()].filter((c) => c.parent_id === x.id).length }));
+      }
+      const ids = Array.isArray(body.p_ids) ? body.p_ids : [];
+      if (!ids.length || ids.length > 500) return raise("selecao_invalida");
+      const want = new Set(ids);
+      if (name === "task_restore") for (const id of ids) { const p = tasks.get(id)?.parent_id; if (p) want.add(p); }
+      for (const x of tasks.values()) if (want.has(x.parent_id)) want.add(x.id);
+      let n = 0;
+      for (const id of want) {
+        const x = tasks.get(id);
+        if (!x) continue;
+        if (name === "task_trash" && !x.deleted_at) { x.deleted_at = now(); x.deleted_by = user.id; n += 1; }
+        if (name === "task_restore" && x.deleted_at) { x.deleted_at = null; x.deleted_by = null; n += 1; }
+      }
+      ids.forEach((id) => tasks.has(id) && log(id, name === "task_trash" ? "excluida" : "restaurada", user, null, null));
+      return n;
+    }
     const t = tasks.get(body.p_task);
     if (!t || t.kind !== "edicao" || t.archived_at) return raise("pedido_invalido");
     const last = rounds.filter((r) => r.task_id === t.id).sort((a, b) => b.round - a.round)[0];
