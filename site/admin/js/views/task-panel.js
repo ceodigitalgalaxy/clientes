@@ -5,15 +5,15 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
-import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
-import { stampLabel } from "../../../js/lib/dates.js?v=a209d09b75";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=a209d09b75";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a209d09b75";
-import { kebab } from "../ui/menu.js?v=a209d09b75";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=a209d09b75";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=a209d09b75";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=a209d09b75";
+import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
+import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
+import { stampLabel } from "../../../js/lib/dates.js?v=416cc6641e";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=416cc6641e";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=416cc6641e";
+import { kebab } from "../ui/menu.js?v=416cc6641e";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=416cc6641e";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=416cc6641e";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=416cc6641e";
 
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
 
@@ -109,6 +109,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
   function openNew(preset = {}) {
     if (preset.kind === "edicao") { openEditRequest(preset); return; }
     current = null;
+    drawer.classList.remove("is-card");
     badges.innerHTML = `<span class="appr-chip appr-chip--neutral">${icon("sparkle")}Nova demanda</span>`;
     tools.innerHTML = "";
     const clientId = preset.client_id ?? "";
@@ -160,6 +161,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     return `<option value="">Escolher depois</option>${options(list.map((m) => [m.user_id, `${m.name || m.username}${m.job_title ? ` · ${m.job_title}` : ""}${m.user_id === state.me?.user_id ? " (você)" : ""}`]), list.some((m) => m.user_id === chosen) ? chosen : "")}`;
   }
   function openEditRequest(preset = {}) {
+    drawer.classList.remove("is-card");
     current = null;
     badges.innerHTML = `<span class="appr-chip appr-chip--neutral">${icon("play")}Pedido de edição</span>`;
     tools.innerHTML = "";
@@ -413,6 +415,85 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     current = { ...current, task_comments: [{ count: (activity.comments || []).filter((c) => !c.deleted_at).length }], task_checklist: (activity.checklist || []).map((i) => ({ done: i.done })) };
     board.upsert(current);
   }
+  /* ---------------- Anexos (abaixo da descrição, com miniatura) ---------------- */
+  let attach = { taskId: null, items: null, sending: [] };
+  const sizeLabel = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const extOf = (name) => (String(name).split(".").pop() || "").slice(0, 4).toUpperCase();
+  function attachHtml() {
+    if (attach.taskId !== current?.id || !attach.items) return '<li class="attach-grid__empty">Carregando…</li>';
+    const sending = attach.sending.map((f) => `<li class="attach is-sending"><span class="attach__thumb">${icon("upload")}</span>
+      <span class="attach__meta"><span class="attach__name">${esc(f.name)}</span><span class="attach__size">Enviando ${f.pct}%</span></span></li>`).join("");
+    if (!attach.items.length && !sending) return '<li class="attach-grid__empty">Nenhum anexo ainda.</li>';
+    return attach.items.map((a) => {
+      const img = a.mime.startsWith("image/") && a.url;
+      const thumb = img ? `<img src="${esc(a.url)}" alt="" loading="lazy">` : `<span class="attach__ext">${a.mime.startsWith("video/") ? icon("play") : icon("fileText")}<b>${esc(extOf(a.name))}</b></span>`;
+      const canDel = a.uploaded_by === state.me?.user_id || state.can.admin;
+      return `<li class="attach" data-attach="${esc(a.id)}">
+        <a class="attach__link" href="${esc(a.url || "#")}" target="_blank" rel="noopener noreferrer" title="Abrir ${esc(a.name)}">
+          <span class="attach__thumb">${thumb}</span>
+          <span class="attach__meta"><span class="attach__name">${esc(a.name)}</span>
+          <span class="attach__size">${esc(sizeLabel(a.size_bytes))} · ${esc(personName(state.team, a.uploaded_by).split(" ")[0])}</span></span></a>
+        ${canDel ? `<button class="attach__del" type="button" data-attach-del="${esc(a.id)}" aria-label="Apagar ${esc(a.name)}">${icon("trash")}</button>` : ""}
+      </li>`;
+    }).join("") + sending;
+  }
+  function paintAttach() {
+    const list = body.querySelector("[data-attach-list]");
+    if (!list || !current) return;
+    list.innerHTML = attachHtml();
+    const n = attach.taskId === current.id ? (attach.items || []).length : 0;
+    const count = body.querySelector("[data-attach-count]");
+    if (count) count.textContent = n ? `(${n})` : "";
+  }
+  async function loadAttachments(id) {
+    if (attach.taskId !== id) attach = { taskId: id, items: null, sending: [] };
+    const items = await api.taskAttachments(id).catch(() => []);
+    if (current?.id !== id) return;
+    attach.items = items;
+    paintAttach();
+  }
+  async function sendFiles(files) {
+    if (!current || !files.length) return;
+    const id = current.id;
+    for (const file of files) {
+      const job = { name: file.name, pct: 0 };
+      attach.sending.push(job);
+      paintAttach();
+      try {
+        const row = await api.uploadTaskAttachment(id, file, { onProgress: (p) => { job.pct = Math.round(p * 100); const el = body.querySelector(".attach.is-sending .attach__size"); if (el && attach.sending[0] === job) el.textContent = `Enviando ${job.pct}%`; } });
+        if (attach.taskId === id) attach.items = [...(attach.items || []), row];
+      } catch (error) { toast(error.message, "error"); }
+      finally { attach.sending = attach.sending.filter((x) => x !== job); if (current?.id === id) paintAttach(); }
+    }
+  }
+  on(body, "change", "[data-attach-input]", (event, input) => { const files = [...input.files]; input.value = ""; sendFiles(files); });
+  body.addEventListener("dragover", (event) => {
+    const box = event.target.closest?.("[data-attach-box]");
+    if (!box || !event.dataTransfer?.types?.includes("Files")) return;
+    event.preventDefault();
+    box.classList.add("is-drop");
+  });
+  body.addEventListener("dragleave", (event) => { const box = event.target.closest?.("[data-attach-box]"); if (box && !box.contains(event.relatedTarget)) box.classList.remove("is-drop"); });
+  body.addEventListener("drop", (event) => {
+    const box = event.target.closest?.("[data-attach-box]");
+    if (!box) return;
+    event.preventDefault();
+    box.classList.remove("is-drop");
+    sendFiles([...(event.dataTransfer?.files || [])]);
+  });
+  on(body, "click", "[data-attach-del]", async (event, b) => {
+    const a = (attach.items || []).find((x) => x.id === b.dataset.attachDel);
+    if (!a) return;
+    const ok = await confirm({ title: `Apagar "${a.name}"?`, text: "O arquivo sai desta demanda para todo mundo. Não dá para desfazer.", confirmLabel: "Apagar anexo" });
+    if (!ok) return;
+    try {
+      await api.deleteTaskAttachment(a.id);
+      attach.items = attach.items.filter((x) => x.id !== a.id);
+      paintAttach();
+      toast("Anexo apagado");
+    } catch (error) { toast(error.message, "error"); }
+  });
+
   async function loadActivity(id) {
     if (activity.taskId !== id) activity = { taskId: id, comments: null, checklist: null, rounds: null };
     const isEdit = current?.kind === "edicao";
@@ -506,12 +587,14 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       t.archived_at ? { label: "Restaurar", icon: "refresh", attrs: 'data-task-act="restore"' } : { label: "Arquivar", icon: "box", attrs: 'data-task-act="archive"' },
       state.can.admin && { label: "Excluir", icon: "trash", attrs: 'data-task-act="delete"', danger: true }
     ], "Mais ações da demanda");
+    drawer.classList.add("is-card");
     body.innerHTML = `
+      <div class="tcard-layout"><div class="tcard-main">
       <p class="task-crumbs">${parent ? `<button class="link-btn" type="button" data-task-open="${esc(parent.id)}">${icon("chevronLeft")}${esc(parent.title)}</button><span>·</span>` : ""}<span class="cli-dot ${clientDotClass(state.clients, t.client_id)}" aria-hidden="true"></span>${esc(clientName(t.client_id))}</p>
       <label class="field"><span class="visually-hidden">Título</span>
         <textarea class="task-title" data-task-field="title" rows="1" maxlength="200">${esc(t.title)}</textarea></label>
       ${t.kind === "edicao" ? editBoxHtml(t) : ""}
-      <dl class="task-props">
+      <dl class="task-props task-props--quiet">
         <div class="task-prop"><dt>${icon("layers")}Etapa</dt><dd><select class="field__input field__input--sm" data-task-field="column_id">${options(cols.map((c) => [c.id, c.name]), col?.id)}</select></dd></div>
         <div class="task-prop"><dt>${icon("user")}Responsáveis</dt><dd>
           <div class="task-people">${assigned.length ? assigned.map((id) => `<span class="person-chip">${personAvatar(state.team, id)}${esc(personName(state.team, id))}</span>`).join("") : '<span class="field__optional">Ninguém ainda</span>'}
@@ -534,11 +617,20 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         ${t.content_id ? `<div class="task-prop"><dt>${icon("calendar")}Conteúdo</dt><dd><button class="link-btn" type="button" data-task-content="${esc(t.content_id)}">${icon("arrowRight")}<span>Abrir o conteúdo do calendário</span></button></dd></div>` : ""}
       </dl>
       <section class="detail"><h3 class="detail__title">Descrição</h3>
-        <textarea class="field__input task-desc" data-task-field="description" rows="5" maxlength="10000" placeholder="Detalhes, referências, o que é esperado…">${esc(t.description || "")}</textarea></section>
+        <textarea class="field__input task-desc" data-task-field="description" rows="4" maxlength="10000" placeholder="Toque para escrever: detalhes, referências, o que é esperado…">${esc(t.description || "")}</textarea></section>
+      <section class="detail task-attach" data-attach-box aria-labelledby="task-attach-title">
+        <div class="detail__head"><h3 class="detail__title" id="task-attach-title">Anexos <span class="detail__count" data-attach-count></span></h3>
+          <label class="btn btn--ghost btn--sm task-attach__add">${icon("paperclip")}<span>Anexar</span><input class="visually-hidden" type="file" multiple data-attach-input
+            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt"></label></div>
+        <ul class="attach-grid" data-attach-list>${attachHtml()}</ul>
+        <p class="field__hint">Referência, roteiro, arte ou documento (até 25 MB cada). Arraste para cá ou toque em Anexar.</p>
+      </section>
       ${t.parent_id ? "" : subtasksHtml(t, subtasks)}
       <section class="detail"><h3 class="detail__title">Checklist <span class="detail__count" data-check-count></span></h3>
         <div data-checklist>${checklistHtml()}</div>
         <form class="inline-add" data-check-add novalidate><input class="field__input field__input--sm" name="body" maxlength="300" placeholder="+ Adicionar item" aria-label="Novo item do checklist" autocomplete="off"></form></section>
+      </div>
+      <aside class="tcard-side" aria-label="Comentários e atividade">
       <section class="detail task-activity">
         <h3 class="detail__title">Comentários <span class="detail__count" data-comment-count></span></h3>
         <div data-task-comments>${commentsHtml()}</div>
@@ -551,13 +643,16 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       <details class="detail history-toggle" data-history-toggle="demanda" ${historyOpen ? "open" : ""}>
         <summary class="history-toggle__summary">${icon("clock")}<span>Histórico</span><span class="history-toggle__hint">o que mudou e quem mudou</span></summary>
         <div data-task-history><p class="field__hint">Carregando…</p></div>
-      </details>`;
+      </details>
+      </aside>
+      </div>`;
     autosize(body.querySelector(".task-title"));
     const area = body.querySelector("[data-task-comment-form] textarea");
     area.value = draft;
     area.addEventListener("input", () => { draft = area.value; });
     composer = attachMentions(area, () => mentionable(current));
     paintCounts();
+    paintAttach();
     if (historyOpen) loadHistory(t.id);   // fechado: só busca quando a pessoa abrir
   }
   function autosize(area) { if (!area) return; area.style.height = "auto"; area.style.height = `${area.scrollHeight}px`; }
@@ -579,6 +674,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       board.upsert(task);
       render();
       loadActivity(id);
+      loadAttachments(id);
       document.dispatchEvent(new CustomEvent("task-opened", { detail: id }));
       if (!drawer.open) drawer.showModal();
       autosize(body.querySelector(".task-title"));   // com o painel aberto a altura é a de verdade

@@ -12,7 +12,7 @@
    português.
    ========================================================================== */
 
-import { FINANCE_ERRORS } from "../domain/finance.js?v=a209d09b75";
+import { FINANCE_ERRORS } from "../domain/finance.js?v=416cc6641e";
 
 export class StoreError extends Error {
   constructor(status, message, code) {
@@ -667,6 +667,16 @@ export function createSupabaseStore({ url, apiKey, secretKey, getToken, onUnauth
     },
     async deleteClientNote(id) {
       await request(`client_notes?select=id&id=eq.${enc(id)}`, { method: "DELETE", prefer: "return=representation" });
+    },
+    async taskAttachments(taskId) {
+      return request(`task_attachments?select=*&task_id=eq.${enc(taskId)}&order=created_at.asc`);
+    },
+    async createTaskAttachment(value) {
+      return request("task_attachments?select=*", { method: "POST", body: value, single: true, prefer: "return=representation" });
+    },
+    async deleteTaskAttachment(id) {
+      const rows = await request(`task_attachments?select=id,path&id=eq.${enc(id)}`, { method: "DELETE", prefer: "return=representation" });
+      return rows[0] || null;
     },
     async clientFiles(clientId) {
       return request(`client_files?select=*&client_id=eq.${enc(clientId)}&order=created_at.desc`);

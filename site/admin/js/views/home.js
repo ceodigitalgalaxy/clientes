@@ -5,14 +5,14 @@
      recente, em cartões compactos (clicar abre o conteúdo).
    Tudo vem do banco já recortado pelas permissões (cada um vê os clientes dele). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
-import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
-import { todayISO, addDays, longDayLabel, monthLabel, stampLabel, timeLabel } from "../../../js/lib/dates.js?v=a209d09b75";
-import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=a209d09b75";
-import { stateBlock } from "../ui/states.js?v=a209d09b75";
-import { avatars, eventText, clientDotClass } from "./contents.js?v=a209d09b75";
-import { toneLabels, attentionItems } from "./contents-calendar.js?v=a209d09b75";
-import { dueParts, dueState } from "../domain/tasks.js?v=a209d09b75";
+import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
+import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
+import { todayISO, addDays, longDayLabel, monthLabel, stampLabel } from "../../../js/lib/dates.js?v=416cc6641e";
+import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=416cc6641e";
+import { stateBlock } from "../ui/states.js?v=416cc6641e";
+import { avatars, eventText, clientDotClass } from "./contents.js?v=416cc6641e";
+import { toneLabels, attentionItems } from "./contents-calendar.js?v=416cc6641e";
+import { dueParts, dueState, dueText, publishText } from "../domain/tasks.js?v=416cc6641e";
 
 const WITH_CLIENT = ["aguardando_aprovacao", "reenviado"];
 const DONE = ["agendado", "publicado"];
@@ -73,12 +73,12 @@ export function setupHome({ api, state, navigate, openContent, openTask, openFor
     const linked = new Set(boardTasks.filter((t) => t.content_id && !t.parent_id && (t.task_assignees || []).some((a) => a.user_id === me)).map((t) => t.content_id));
     const mineContents = open.filter((c) => (c.assignees || []).includes(me) && !linked.has(c.id)).map((c) => {
       const n = daysFrom(today, nearestDeadline(c));
-      return { id: c.id, key: `${c.priority === "urgente" ? "0" : "1"}${nearestDeadline(c) || "9999"}`, html: () => item(c, { when: c.due_date || c.scheduled_date ? `${whenLabel(n)} · ${shortDay(nearestDeadline(c))}` : "Sem data", tone: toneOf(c) }) };
+      return { id: c.id, key: `${c.priority === "urgente" ? "0" : "1"}${nearestDeadline(c) || "9999"}`, html: () => item(c, { when: c.due_date || c.scheduled_date ? `${whenLabel(n)} · ${c.due_date && nearestDeadline(c) === c.due_date ? "entrega" : "publica"} ${shortDay(nearestDeadline(c))}` : "Sem data", tone: toneOf(c) }) };
     });
     const mineTasks = boardTasks.filter((t) => t.status !== "concluido" && (t.task_assignees || []).some((a) => a.user_id === me)).map((t) => {
       const due = dueState(t.due_at, t.status);
       const { date, time } = dueParts(t.due_at);
-      return { id: t.content_id || t.id, key: `${t.priority === "urgente" ? "0" : "1"}${date || "9999"}T${time}`, html: () => item({ ...t, assignees: (t.task_assignees || []).map((a) => a.user_id) }, { task: true, when: due ? `${due.label} · ${timeLabel(time)}` : "Sem data", tone: due ? TONE[due.tone] : "nao_iniciado" }) };
+      return { id: t.content_id || t.id, key: `${t.priority === "urgente" ? "0" : "1"}${date || "9999"}T${time}`, html: () => item({ ...t, assignees: (t.task_assignees || []).map((a) => a.user_id) }, { task: true, when: due ? dueText(t.due_at, t.status) : "Sem prazo", tone: due ? TONE[due.tone] : "nao_iniciado" }) };
     });
     const mine = [...mineTasks, ...mineContents].sort((a, b) => a.key.localeCompare(b.key)).slice(0, 6);
     const shown = new Set(mine.map((x) => x.id));
@@ -114,7 +114,7 @@ export function setupHome({ api, state, navigate, openContent, openTask, openFor
           attOthers.length ? `<ul class="hlist">${attOthers.slice(0, 5).map(({ c, n, tone }) => item(c, { when: whenLabel(n), tone })).join("")}</ul>` : empty(att.length ? "O resto está em dia." : "Nada atrasado nem vencendo logo. Tudo em dia."),
           attOthers.length > 5 ? `<button class="link-btn" type="button" data-home-go="atencao">Ver todas (${att.length})</button>` : "")}
         ${card("h-next", "Próximas publicações", "calendar",
-          next.length ? `<ul class="hlist">${next.map((c) => item(c, { when: `${c.scheduled_date === today ? "Hoje" : shortDay(c.scheduled_date)}${c.scheduled_time ? ` · ${timeLabel(c.scheduled_time.slice(0, 5))}` : ""}`, tone: toneOf(c) })).join("")}</ul>` : empty("Nada programado para os próximos 7 dias."),
+          next.length ? `<ul class="hlist">${next.map((c) => item(c, { when: publishText(c.scheduled_date, c.scheduled_time, today), tone: toneOf(c) })).join("")}</ul>` : empty("Nada programado para os próximos 7 dias."),
           `<button class="link-btn" type="button" data-home-go="semana">Ver a semana</button>`)}
         <details class="hcard hcard--fold" data-home-activity ${activityOpen ? "open" : ""}>
           <summary class="hcard__head hcard__summary"><h2 class="hcard__title" id="h-activity">${icon("refresh")}Atividade recente</h2><span class="hcard__hint">${activityOpen ? "Fechar" : "Ver"}</span></summary>

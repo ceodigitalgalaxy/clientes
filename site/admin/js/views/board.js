@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
-import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, urgencyCompare, isPinned } from "../domain/tasks.js?v=a209d09b75";
-import { wireDialog } from "../ui/dialogs.js?v=a209d09b75";
-import { stateBlock } from "../ui/states.js?v=a209d09b75";
-import { avatars, clientDotClass } from "./contents.js?v=a209d09b75";
-import { setupTaskPanel } from "./task-panel.js?v=a209d09b75";
-import { createBulk } from "../ui/bulk.js?v=a209d09b75";
+import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
+import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=416cc6641e";
+import { wireDialog } from "../ui/dialogs.js?v=416cc6641e";
+import { stateBlock } from "../ui/states.js?v=416cc6641e";
+import { avatars, clientDotClass } from "./contents.js?v=416cc6641e";
+import { setupTaskPanel } from "./task-panel.js?v=416cc6641e";
+import { createBulk } from "../ui/bulk.js?v=416cc6641e";
 
 /* Modelos prontos: um clique preenche título, prazo, prioridade, etiqueta e checklist */
 export const TASK_TEMPLATES = [
@@ -126,7 +126,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
         <p class="tcard__client"><span class="cli-dot ${clientDot(t.client_id)}" aria-hidden="true"></span>${esc(clientName(t.client_id))}${t.content_id ? ` <span class="tcard__flag" title="Ligada a um conteúdo do calendário">${icon("calendar")}</span>` : ""}</p>
         <div class="tcard__foot">
           <span class="tcard__meta">
-            ${due ? `<span class="due-pill due-pill--${esc(due.tone)}" title="Entrega">${icon("clock")}${esc(due.label)}</span>` : ""}
+            ${due ? `<span class="due-pill due-pill--${esc(due.tone)}">${icon("clock")}${esc(dueText(t.due_at, t.status))}</span>` : ""}
             ${t.priority === "alta" || t.priority === "urgente" ? `<span class="prio-flag prio-flag--${esc(t.priority)}" title="Prioridade ${esc(TASK_PRIORITIES[t.priority].label.toLowerCase())}">${icon("target")}${esc(TASK_PRIORITIES[t.priority].label)}</span>` : ""}
             ${subs.length ? `<span class="tcard__count${done === subs.length ? " is-done" : ""}" title="Subtarefas concluídas">${icon("layers")}${done}/${subs.length}</span>` : ""}
             ${checks.length ? `<span class="tcard__count${checksDone === checks.length ? " is-done" : ""}" title="Checklist">${icon("check")}${checksDone}/${checks.length}</span>` : ""}
@@ -181,7 +181,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
         <span class="trow__meta">${groupBy !== "cliente" ? `<span class="cli-dot ${clientDot(t.client_id)}" aria-hidden="true"></span>${esc(clientName(t.client_id))}` : ""}${subs.length ? ` · ${subs.filter((x) => x.status === "concluido").length}/${subs.length} subtarefas` : ""}${checks.length ? ` · checklist ${checks.filter((c) => c.done).length}/${checks.length}` : ""}</span>
       </button>
       <span class="trow__status status-dot status-dot--${esc(st.color)}">${esc(st.label)}</span>
-      <span class="trow__due">${due ? `<span class="due-pill due-pill--${esc(due.tone)}">${icon("clock")}${esc(due.label)}</span>` : '<span class="field__optional">sem prazo</span>'}</span>
+      <span class="trow__due">${due ? `<span class="due-pill due-pill--${esc(due.tone)}">${icon("clock")}${esc(dueText(t.due_at, t.status))}</span>` : '<span class="field__optional">sem prazo</span>'}</span>
       <span class="trow__prio">${t.priority === "alta" || t.priority === "urgente" ? `<span class="prio-flag prio-flag--${esc(t.priority)}">${icon("target")}${esc(TASK_PRIORITIES[t.priority].label)}</span>` : ""}</span>
       <span class="trow__who">${ids.length ? avatars(state.team, ids) : '<span class="field__optional">ninguém</span>'}</span>
     </li>`;

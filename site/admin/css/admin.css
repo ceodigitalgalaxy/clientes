@@ -1076,6 +1076,39 @@ img.avatar { padding: 0; object-fit: cover; background: var(--surface-muted); bo
 
 /* Painel da demanda */
 .drawer--task { width: min(640px, 100%); }
+/* Cartão no estilo Trello: conteúdo à esquerda, comentários e histórico à direita */
+.drawer--task.is-card { width: min(1080px, 100%); }
+.tcard-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.tcard-main, .tcard-side { min-width: 0; }
+@media (min-width: 900px) {
+  .drawer--task.is-card .drawer__body { padding-right: 24px; }
+  .tcard-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .tcard-side { position: sticky; top: 0; padding: 0 0 8px 20px; border-left: 1px solid var(--line); }
+  .tcard-side > .detail:first-child { margin-top: 0; }
+}
+/* Anexos */
+.task-attach { position: relative; border-radius: var(--radius-lg); }
+.task-attach.is-drop { outline: 2px dashed var(--brand); outline-offset: 6px; }
+.task-attach__add { position: relative; cursor: pointer; }
+.attach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
+.attach-grid:empty { display: none; }
+.attach { position: relative; display: grid; grid-template-rows: auto auto; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.attach__link { display: grid; color: inherit; text-decoration: none; min-width: 0; }
+.attach__link:focus-visible { outline: none; box-shadow: var(--ring); }
+.attach__thumb { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--surface-muted); overflow: hidden; }
+.attach__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.attach__ext { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--text-muted); text-transform: uppercase; }
+.attach__ext .icon { width: 22px; height: 22px; }
+.attach__meta { display: grid; gap: 1px; padding: 6px 8px 7px; min-width: 0; }
+.attach__name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attach__size { font-size: 11.5px; color: var(--text-subtle); }
+.attach__del { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: rgba(22, 11, 46, .62); color: #fff; display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity var(--dur-fast, .15s); }
+.attach__del .icon { width: 16px; height: 16px; }
+.attach:hover .attach__del, .attach__del:focus-visible { opacity: 1; }
+@media (hover: none) { .attach__del { opacity: 1; } }
+.attach.is-sending { opacity: .7; }
+.attach__bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--brand); }
+@media (max-width: 560px) { .attach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .task-head-tools { display: flex; align-items: center; gap: 6px; }
 .save-state { font-size: 12px; font-weight: 600; color: var(--text-subtle); }
 .save-state--ok { color: var(--aprovado-ink); }
@@ -2755,3 +2788,14 @@ body.admin { background: var(--bg); }
 .seg--sm { padding: 3px; }
 .seg--sm button { min-height: 32px; padding: 0 14px; }
 .kpis-head .seg { display: inline-grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: auto; }
+.attach-grid__empty { grid-column: 1 / -1; font-size: 13px; color: var(--text-subtle); }
+/* Campos aparecem como texto; viram campo ao passar o mouse ou tocar */
+.task-props--quiet { padding: 6px 8px; border-color: transparent; background: none; }
+.task-props--quiet .task-prop { min-height: 38px; }
+.task-props--quiet .field__input { border-color: transparent; background-color: transparent; box-shadow: none; }
+.task-props--quiet .field__input:hover { border-color: var(--line); background-color: var(--surface); }
+.task-props--quiet .field__input:focus { border-color: var(--brand); background-color: var(--surface); box-shadow: var(--ring); }
+.task-props--quiet select.field__input:not(:hover):not(:focus) { background-image: none; padding-right: 10px; }
+.task-desc { border-color: transparent; background: var(--surface-muted); }
+.task-desc:hover { border-color: var(--line); }
+.task-desc:focus { background: var(--surface); }

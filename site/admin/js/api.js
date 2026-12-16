@@ -2,12 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=a209d09b75";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=a209d09b75";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=a209d09b75";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=a209d09b75";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=a209d09b75";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=a209d09b75";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=416cc6641e";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=416cc6641e";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=416cc6641e";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=416cc6641e";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=416cc6641e";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=416cc6641e";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -816,6 +816,40 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
       return store.createClientNote(value);
     }),
     deleteClientNote: guard((id) => store.deleteClientNote(requireId(id))),
+    /* ---------- Anexos da demanda (bucket privado task-files, <task_id>/<arquivo>) ---------- */
+    /** Lista com link temporário de cada arquivo (as imagens viram miniatura) */
+    taskAttachments: guard(async (taskId) => {
+      const rows = await store.taskAttachments(requireId(taskId));
+      const signed = storage && rows.length ? await storage.sign("task-files", rows.map((r) => r.path), 3600) : {};
+      return rows.map((r) => ({ ...r, url: signed[r.path] || null }));
+    }),
+    uploadTaskAttachment: guard(async (taskId, file, { onProgress } = {}) => {
+      if (!storage) throw new ApiError(500, "Envio de arquivos indisponível.");
+      const TYPES = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "text/plain": "txt",
+        "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "application/msword": "doc", "application/vnd.ms-excel": "xls",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx" };
+      const ext = TYPES[file?.type];
+      if (!ext) throw new ApiError(422, `"${file?.name || "Arquivo"}": envie imagem, PDF, vídeo, Word, Excel, PowerPoint ou texto.`);
+      if (file.size > 25 * 1024 * 1024) throw new ApiError(422, `"${file.name}" passa de 25 MB. Para vídeo grande, cole o link do Drive na descrição.`);
+      if (!file.size) throw new ApiError(422, `"${file.name}" está vazio.`);
+      const id = requireId(taskId);
+      const path = `${id}/${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 8)}.${ext}`;
+      await storage.upload("task-files", path, file, { onProgress });
+      try {
+        const row = await store.createTaskAttachment({ task_id: id, name: String(file.name || "arquivo").slice(0, 160), path, size_bytes: file.size, mime: file.type });
+        return { ...row, url: (await storage.sign("task-files", [path], 3600))[path] || null };
+      } catch (error) {
+        await storage.remove("task-files", [path]).catch(() => {});
+        throw error;
+      }
+    }),
+    deleteTaskAttachment: guard(async (id) => {
+      const row = await store.deleteTaskAttachment(requireId(id));
+      if (!row) throw new ApiError(403, "Só quem enviou ou o administrador apaga este anexo.");
+      if (row.path) await storage.remove("task-files", [row.path]).catch(() => {});
+      return row;
+    }),
     clientFiles: guard((clientId) => store.clientFiles(requireId(clientId))),
     uploadClientFile: guard(async (clientId, file, kind = "outro", { onProgress } = {}) => {
       if (!storage) throw new ApiError(500, "Envio de arquivos indisponível.");
@@ -855,8 +889,11 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
       const valid = [...new Set(ids)].filter(isUuid);
       if (!valid.length) throw new ApiError(422, "Nada selecionado.");
       if (valid.length > 500) throw new ApiError(422, "Exclua no máximo 500 de cada vez.");
+      // Anexos da demanda: o banco apaga as linhas junto; os arquivos saem daqui, depois
+      const taskFiles = kind === "demanda" ? (await Promise.all(valid.map((id) => store.taskAttachments(id).catch(() => [])))).flat().map((r) => ({ bucket: "task-files", path: r.path })) : [];
       const out = await store.finRpc("admin_delete", { p_kind: kind, p_ids: valid });
       const byBucket = {};
+      for (const f of taskFiles) (byBucket[f.bucket] ||= []).push(f.path);
       for (const f of out?.files || []) if (f?.bucket && f?.path) (byBucket[f.bucket] ||= []).push(f.path);
       for (const [bucket, paths] of Object.entries(byBucket)) {
         for (let i = 0; i < paths.length; i += 100) await storage.remove(bucket, paths.slice(i, i + 100)).catch(() => {});
