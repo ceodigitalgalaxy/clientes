@@ -7,13 +7,13 @@
    O administrador (e quem edita tudo) pode ver as demandas de outra pessoa.
    Dá para mudar a etapa ali mesmo e abrir o item. */
 
-import { timeLabel } from "../../../js/lib/dates.js?v=a28b0037d9";
-import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
-import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
-import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=a28b0037d9";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=a28b0037d9";
-import { stateBlock, loadingRows } from "../ui/states.js?v=a28b0037d9";
-import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=a28b0037d9";
+import { timeLabel } from "../../../js/lib/dates.js?v=a209d09b75";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
+import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
+import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=a209d09b75";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=a209d09b75";
+import { stateBlock, loadingRows } from "../ui/states.js?v=a209d09b75";
+import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=a209d09b75";
 
 const FORMAT_SHORT = { post: "Post", carrossel: "Carrossel", reels: "Reels", stories: "Stories", video: "Vídeo" };
 const shortDate = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "—");
@@ -170,7 +170,9 @@ export function setupTasks({ api, state, toast, openContent, openTask, unreadFor
     const n = new Set([...urgent, ...fresh]).size;
     navBadge.hidden = !n;
     navBadge.textContent = String(n);
-    navBadge.setAttribute("aria-label", `${n} ${n === 1 ? "demanda nova, atrasada ou para hoje/amanhã" : "demandas novas, atrasadas ou para hoje/amanhã"}`);
+    const what = `${n} ${n === 1 ? "demanda sua nova, atrasada ou para hoje/amanhã" : "demandas suas novas, atrasadas ou para hoje/amanhã"}`;
+    navBadge.setAttribute("aria-label", what);
+    navBadge.title = `Só as suas: ${what}`;
   }
   async function refreshCount() {
     try { await fetchAll(); syncBadge(); } catch { /* o contador é só um lembrete */ }

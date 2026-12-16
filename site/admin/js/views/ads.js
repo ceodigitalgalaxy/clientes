@@ -11,16 +11,16 @@
    Endereço: #/anuncios?status=...&client_id=...
    ========================================================================== */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
-import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
-import { stampLabel } from "../../../js/lib/dates.js?v=a28b0037d9";
-import { renderMedia, mediaFallback, mediaCover, coverHtml, embedCoverHtml, wireMediaFallbacks } from "../../../js/ui/media.js?v=a28b0037d9";
-import { wireCarousel } from "../../../js/ui/preview.js?v=a28b0037d9";
-import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "../../../js/ui/ad-preview.js?v=a28b0037d9";
-import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=a28b0037d9";
-import { AD_STAGES, AD_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, platformLabel, adCanSend, adSendBlock, validateAdFilters } from "../domain/rules.js?v=a28b0037d9";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a28b0037d9";
-import { stateBlock, loadingCards, button } from "../ui/states.js?v=a28b0037d9";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
+import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
+import { stampLabel } from "../../../js/lib/dates.js?v=a209d09b75";
+import { renderMedia, mediaFallback, mediaCover, coverHtml, embedCoverHtml, wireMediaFallbacks } from "../../../js/ui/media.js?v=a209d09b75";
+import { wireCarousel } from "../../../js/ui/preview.js?v=a209d09b75";
+import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "../../../js/ui/ad-preview.js?v=a209d09b75";
+import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=a209d09b75";
+import { AD_STAGES, AD_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, platformLabel, adCanSend, adSendBlock, validateAdFilters } from "../domain/rules.js?v=a209d09b75";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a209d09b75";
+import { stateBlock, loadingCards, button } from "../ui/states.js?v=a209d09b75";
 
 const ACCEPT = UPLOAD_LIMITS.mediaTypes.join(",");
 const EDITABLE = ["rascunho", "alteracoes_solicitadas"];

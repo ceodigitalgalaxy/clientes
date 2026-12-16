@@ -58,7 +58,7 @@ async function login(options) {
 }
 const page = await login({ viewport: { width: 1440, height: 900 } });
 const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForTimeout(400); };
-const tasks = (title) => fake.tasks.all().filter((t) => t.title === title);
+const tasks = (title) => fake.tasks.all().filter((t) => t.title === title && !t.deleted_at);   // Lixeira não conta
 const dateOf = (t) => String(t.due_at || "").slice(0, 10);
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
@@ -152,10 +152,7 @@ await step("Excluir demanda da série: esta e as próximas", async () => {
   assert.deepEqual(labels, ["Só esta demanda", "Esta e as próximas (2)", "Todas da série (4)"], JSON.stringify(labels));
   await page.click('#delete-scope-modal .scope-opt:has(input[value="daqui"])');
   await page.click("#delete-scope-modal [data-scope-ok]");
-  await page.waitForSelector("#bulk-delete-modal[open]");
-  await page.fill('#bulk-delete-modal [name="word"]', "EXCLUIR");
-  await page.click("#bulk-delete-modal [data-bulk-delete-ok]");
-  await page.waitForSelector("#task-drawer:not([open])", { state: "attached" });
+  await page.waitForSelector("#task-drawer:not([open])", { state: "attached" });   // vão para a Lixeira (sem digitar EXCLUIR)
   assert.deepEqual(tasks("Carrossel semanal").map(dateOf).sort(), [nextFriday, addDays(nextFriday, 7)], "ficam as 2 primeiras");
 });
 

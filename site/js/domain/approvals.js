@@ -18,7 +18,7 @@ export const APPROVAL_STATUS = {
 
 /** Produção (operacional, separada da aprovação) */
 export const PRODUCTION_STATUS = {
-  em_producao:         { label: "Em produção",         icon: "edit" },
+  em_producao:         { label: "Em andamento",        icon: "edit" },
   pronto_para_agendar: { label: "Pronto para agendar", icon: "check" },
   agendado:            { label: "Agendado",            icon: "calendar" },
   publicado:           { label: "Publicado",           icon: "send" }

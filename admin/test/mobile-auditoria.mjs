@@ -94,7 +94,7 @@ const ALL_SIZES = [["390", { ...devices["iPhone 13"] }, false], ["360", phone(36
 const SIZES = ALL_SIZES.filter(([s]) => !process.env.SIZES || process.env.SIZES.split(",").includes(s));
 const ROUTES = ["#/dashboard", "#/inicio", "#/demandas", "#/gestao?modo=quadro", "#/gestao?modo=lista", "#/anuncios", "#/conteudos", "#/aprovacoes", "#/clientes",
   `#/cliente?id=${longClient.id}`, `#/cliente?id=${c1.id}&aba=financeiro`, `#/cliente?id=${c1.id}&aba=historico`, `#/cliente?id=${c1.id}&aba=arquivos`,
-  "#/financeiro", "#/entradas", "#/despesas", "#/parcelamentos", "#/pagamentos", "#/contratos", "#/relatorios", "#/equipe", "#/importar", "#/configuracoes"];
+  "#/financeiro", "#/entradas", "#/despesas", "#/parcelamentos", "#/pagamentos", "#/contratos", "#/relatorios", "#/equipe", "#/lixeira", "#/importar", "#/configuracoes"];
 
 const audit = (pg) => pg.evaluate(() => {
   const out = [];

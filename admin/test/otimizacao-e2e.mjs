@@ -244,12 +244,15 @@ await step("Demandas em lista: agrupa por cliente/responsável e atalhos (Minhas
   await admin.selectOption("[data-group-by]", "cliente");
 });
 
-await step("Demandas: marcar todas e excluir em massa (duas confirmações)", async () => {
+await step("Demandas: marcar todas e excluir em massa (vão para a Lixeira, 30 dias para restaurar)", async () => {
   await admin.check("[data-pickall-task]");
   await admin.click('[data-bulk-scope="task"] [data-bulk-del]');
-  await confirmTwice(admin);
+  await admin.waitForSelector("#confirm-modal[open]");
+  assert.match(await admin.textContent("#confirm-text"), /Lixeira.*30 dias/s);
+  await admin.click('#confirm-modal [data-confirm="ok"]');
   await admin.waitForSelector('.tboard--list .state');
-  assert.equal(fake.tasks.all().filter((t) => !t.parent_id).length, 0);
+  assert.equal(fake.tasks.all().filter((t) => !t.parent_id && !t.deleted_at).length, 0, "somem das telas");
+  assert.ok(fake.tasks.all().filter((t) => !t.parent_id).every((t) => t.deleted_at), "ficam na Lixeira");
 });
 
 await step("Excluir o cliente inteiro pela lista (vai junto o financeiro e os anúncios)", async () => {

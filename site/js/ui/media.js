@@ -6,6 +6,8 @@
    - Vídeo de plataforma suportada: player OFICIAL de incorporação
        YouTube (youtube-nocookie.com), Vimeo, TikTok e Google Drive.
      YouTube aparece como capa + play e só carrega o player ao tocar (mais leve).
+     Vídeo do Drive: capa + play na página; ao tocar abre o player do Drive grande, em tela
+     cheia (openViewer) — em caixa estreita o player do Drive fica torto no celular.
      Drive e Vimeo usam o formato do post para o quadro (Reels em pé, Post 4:5).
    - Post ou reel público do Instagram: página oficial de incorporação
        (instagram.com/p/<código>/embed), sem scripts do Instagram no site.
@@ -19,8 +21,8 @@
    A política de conteúdo (CSP) das páginas libera só esses players.
    ========================================================================== */
 
-import { esc } from "../lib/dom.js?v=a28b0037d9";
-import { icon } from "../lib/icons.js?v=a28b0037d9";
+import { esc } from "../lib/dom.js?v=a209d09b75";
+import { icon } from "../lib/icons.js?v=a209d09b75";
 
 const VIDEO_FILE = /\.(mp4|webm|ogv|ogg|m4v|mov)$/i;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -87,7 +89,7 @@ function drive(url) {
   if (url.hostname !== "drive.google.com") return null;
   const id = url.pathname.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/)?.[1] || url.searchParams.get("id");
   if (!id || !/^[A-Za-z0-9_-]{10,}$/.test(id)) return { type: "link", provider: "Google Drive", reason: "Para mostrar aqui, use o link de um arquivo (não de uma pasta)." };
-  return { type: "embed", provider: "Google Drive", ratio: "wide", src: `https://drive.google.com/file/d/${id}/preview`, poster: `https://drive.google.com/thumbnail?id=${id}&sz=w640`, hint: "Se a prévia pedir login, compartilhe o arquivo como \"qualquer pessoa com o link\"." };
+  return { type: "embed", provider: "Google Drive", ratio: "wide", src: `https://drive.google.com/file/d/${id}/preview`, poster: `https://drive.google.com/thumbnail?id=${id}&sz=w1000`, hint: "Se a prévia pedir login, compartilhe o arquivo como \"qualquer pessoa com o link\"." };
 }
 
 /**
@@ -194,6 +196,24 @@ export function renderMedia({ url, kind = "image", title = "", format = "", post
         <figcaption class="media__foot">${openLink(media.original, "Abrir vídeo original")}</figcaption>
       </figure>`;
   }
+  if (media.type === "embed" && media.provider === "Google Drive" && kind === "video") {
+    // O player do Drive, em caixa estreita (celular), desenha o vídeo deslocado e os controles por cima.
+    // Na página vai só a capa; ao tocar, o player abre grande, em tela cheia, onde ele funciona direito.
+    return `
+      <figure class="media media--embed media--${media.ratio}" data-provider="Google Drive">
+        <div class="media__frame">
+          <button class="media__facade media__facade--drive" type="button" data-viewer-src="${esc(media.src)}" data-viewer-ratio="${esc(media.ratio)}" data-viewer-title="${esc(title || "Vídeo")}" data-viewer-original="${esc(media.original)}" aria-label="Assistir ${esc(title || "o vídeo")}">
+            <img src="${esc(media.poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-facade-img>
+            <span class="media__play media__play--round" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+            <span class="media__tap">Toque para assistir</span>
+          </button>
+        </div>
+        <figcaption class="media__foot">
+          ${media.hint ? `<span class="media__hint">${esc(media.hint)}</span>` : ""}
+          ${openLink(media.original, "Abrir no Google Drive")}
+        </figcaption>
+      </figure>`;
+  }
   if (media.type === "embed" && media.provider === "YouTube") {
     // Capa + play: o player do YouTube (pesado) só carrega quando a pessoa toca
     const play = `${media.src}${media.src.includes("?") ? "&" : "?"}autoplay=1&playsinline=1`;
@@ -226,12 +246,44 @@ export function renderMedia({ url, kind = "image", title = "", format = "", post
   return mediaFallback({ original: media.original, reason: media.reason, title: media.provider ? `Prévia indisponível para links do ${media.provider}` : undefined });
 }
 
+/** Player grande, em tela cheia (Drive): fundo escuro, vídeo no formato do post, fechar e abrir no Drive */
+function openViewer({ viewerSrc, viewerRatio = "vertical", viewerTitle = "Vídeo", viewerOriginal = "" }) {
+  const dialog = document.createElement("dialog");
+  dialog.className = `media-viewer media-viewer--${viewerRatio}`;
+  dialog.setAttribute("aria-label", viewerTitle);
+  dialog.innerHTML = `
+    <div class="media-viewer__bar">
+      <p class="media-viewer__title">${esc(viewerTitle)}</p>
+      <button class="media-viewer__close" type="button" aria-label="Fechar o vídeo">${icon("close")}</button>
+    </div>
+    <div class="media-viewer__stage">
+      <div class="media-viewer__frame">
+        <iframe src="${esc(viewerSrc)}" title="${esc(`Vídeo do Google Drive: ${viewerTitle}`)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </div>
+    </div>
+    ${viewerOriginal ? `<a class="media-viewer__open" href="${esc(viewerOriginal)}" target="_blank" rel="noopener noreferrer">${icon("arrowRight")}Abrir no Google Drive</a>` : ""}`;
+  const close = () => { dialog.close(); };
+  dialog.addEventListener("close", () => { dialog.remove(); document.documentElement.classList.remove("has-viewer"); });
+  dialog.querySelector(".media-viewer__close").addEventListener("click", close);
+  dialog.addEventListener("click", (e) => { if (e.target === dialog || e.target.classList.contains("media-viewer__stage")) close(); });
+  document.body.append(dialog);
+  document.documentElement.classList.add("has-viewer");
+  dialog.showModal();
+  dialog.querySelector(".media-viewer__close").focus();
+}
+
 /** Imagem ou arquivo de vídeo que não carregou vira o aviso com o link.
     Também troca a capa do YouTube pelo player quando a pessoa toca no play. */
 export function wireMediaFallbacks(root) {
   root.addEventListener("click", (event) => {
+    // A mesma página pode ligar isto em mais de um nível (ex.: aprovação): trata o clique uma vez só
+    if (event.defaultPrevented) return;
+    const viewer = event.target.closest?.("[data-viewer-src]");
+    if (viewer) { event.preventDefault(); openViewer(viewer.dataset); return; }
     const facade = event.target.closest?.("[data-embed-src]");
     if (!facade) return;
+    event.preventDefault();
     const frame = document.createElement("iframe");
     frame.src = facade.dataset.embedSrc;
     frame.title = facade.dataset.embedTitle || "Vídeo";
@@ -244,6 +296,7 @@ export function wireMediaFallbacks(root) {
   });
   root.addEventListener("error", (event) => {
     const element = event.target;
+    if (element instanceof HTMLElement && element.matches("[data-facade-img]")) { element.remove(); return; }
     if (!(element instanceof HTMLElement) || !element.matches("[data-media]")) return;
     const box = element.closest("[data-media-box]");
     if (!box) return;

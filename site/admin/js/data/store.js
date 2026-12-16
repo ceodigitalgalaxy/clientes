@@ -12,7 +12,7 @@
    português.
    ========================================================================== */
 
-import { FINANCE_ERRORS } from "../domain/finance.js?v=a28b0037d9";
+import { FINANCE_ERRORS } from "../domain/finance.js?v=a209d09b75";
 
 export class StoreError extends Error {
   constructor(status, message, code) {
@@ -59,6 +59,8 @@ export const AD_ERRORS = {
   comentario_apagado: "Este comentário já foi apagado.",
   resposta_invalida: "O comentário respondido não existe mais nesta demanda.",
   nao_pode_proprio_acesso: "Você não pode tirar o seu próprio acesso de administrador.",
+  nome_invalido: "Digite seu nome (até 80 caracteres).",
+  foto_invalida: "Não deu para usar essa foto. Escolha outra imagem.",
   ultimo_admin: "A agência precisa de pelo menos um administrador ativo.",
   mensagem_longa: "A mensagem passou do limite de 1000 caracteres.",
   // Central de aprovação
@@ -376,6 +378,13 @@ export function createSupabaseStore({ url, apiKey, secretKey, getToken, onUnauth
     },
 
     /* ---------- Equipe e tarefas ---------- */
+    async updateMyProfile(body) {
+      const rows = await request("rpc/my_profile_update", { method: "POST", body });
+      return Array.isArray(rows) ? rows[0] : rows;
+    },
+    async teamPhotos() {
+      return request("rpc/team_photos", { method: "POST", body: {} });
+    },
     async teamDirectory() {
       return request("rpc/team_directory", { method: "POST", body: {} });
     },

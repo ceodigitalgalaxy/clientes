@@ -4,14 +4,14 @@
      financeiro e só aparecem para quem tem acesso a ele (o banco também recusa).
    - Arrastar um cartão no Kanban muda a etapa (encerrado = inativo, no banco). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
-import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
-import { stateBlock, loadingRows } from "../ui/states.js?v=a28b0037d9";
-import { setBusy } from "../ui/dialogs.js?v=a28b0037d9";
-import { createBulk } from "../ui/bulk.js?v=a28b0037d9";
-import { STAGES, STAGE_LABEL, SERVICES, NOTE_KINDS, FILE_KINDS, formatPhone, formatDocument } from "../domain/crm.js?v=a28b0037d9";
-import { formatMoney, shortDate, todayBR, paymentBadge, isOpenEntry, whatsappLink, chargeMessage, METHODS, installmentLabel, monthDue, STATUS, statusLabel } from "../domain/finance.js?v=a28b0037d9";
-import { portalBlock } from "./access.js?v=a28b0037d9";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
+import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
+import { stateBlock, loadingRows } from "../ui/states.js?v=a209d09b75";
+import { setBusy } from "../ui/dialogs.js?v=a209d09b75";
+import { createBulk } from "../ui/bulk.js?v=a209d09b75";
+import { STAGES, STAGE_LABEL, SERVICES, NOTE_KINDS, FILE_KINDS, formatPhone, formatDocument } from "../domain/crm.js?v=a209d09b75";
+import { formatMoney, shortDate, todayBR, paymentBadge, isOpenEntry, whatsappLink, chargeMessage, METHODS, installmentLabel, monthDue, STATUS, statusLabel } from "../domain/finance.js?v=a209d09b75";
+import { portalBlock } from "./access.js?v=a209d09b75";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const initials = (name) => String(name || "").split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
@@ -278,8 +278,10 @@ export function setupCrm({ api, state, toast, confirm, navigate, del, reloadClie
       if (st.tab === "financeiro" || (st.tab === "resumo" && sees())) {
         if (!p.entries) p.entries = sees() ? await api.finRange({ from: "2000-01-01", to: "2100-12-31", client_id: id }) : [];
       }
-      if (st.tab === "historico" && !p.notes) p.notes = await api.clientNotes(id);
-      if (st.tab === "arquivos" && !p.files) p.files = await api.clientFiles(id);
+      // Junta com o que a pessoa já registrou/enviou enquanto a lista carregava (não some nada)
+      const merge = (mine, loaded) => (mine ? [...mine, ...loaded.filter((x) => !mine.some((m) => m.id === x.id))] : loaded);
+      if (st.tab === "historico" && !p.notesLoaded) { const loaded = await api.clientNotes(id); p.notes = merge(p.notes, loaded).sort((a, b) => (a.happened_at < b.happened_at ? 1 : -1)); p.notesLoaded = true; }
+      if (st.tab === "arquivos" && !p.filesLoaded) { const loaded = await api.clientFiles(id); p.files = merge(p.files, loaded); p.filesLoaded = true; }
     } catch (error) {
       if (st.page !== p) return;
       page.querySelector("[data-crm-panel]").innerHTML = stateBlock({ iconName: "message", tone: "error", title: "Não foi possível carregar", text: error.message });
@@ -299,6 +301,7 @@ export function setupCrm({ api, state, toast, confirm, navigate, del, reloadClie
   function renderTab() {
     const box = page.querySelector("[data-crm-panel]");
     const p = st.page; const c = p.client;
+    if (!["historico", "arquivos"].includes(st.tab)) delete box.dataset.tab;
     if (st.tab === "resumo") {
       const k = sees() ? contractOf(c.id) : null;
       const open = (p.entries || entriesOf(c.id)).filter(isOpenEntry);
@@ -362,7 +365,16 @@ export function setupCrm({ api, state, toast, confirm, navigate, del, reloadClie
       return;
     }
     if (st.tab === "historico") {
-      const notes = p.notes;
+      const notes = p.notesLoaded ? p.notes : null;
+      const list = !notes ? loadingRows(3) : notes.length ? `<ol class="timeline">${notes.map((n) => `<li class="timeline__item timeline__item--${esc(n.kind)}">
+          <span class="timeline__dot" aria-hidden="true"></span>
+          <div class="timeline__body"><p class="timeline__meta"><b>${esc(NOTE_KINDS[n.kind] || n.kind)}</b> · ${esc(new Date(n.happened_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }))}${n.author_name ? ` · ${esc(n.author_name)}` : ""}</p>
+          <p class="timeline__text">${esc(n.body)}</p></div>
+          ${n.author_id === state.me?.user_id || state.can.admin ? `<button class="icon-btn icon-btn--danger" type="button" data-crm-note-del="${esc(n.id)}" aria-label="Apagar registro" title="Apagar">${icon("trash")}</button>` : ""}
+        </li>`).join("")}</ol>` : `<p class="field__hint">Nada registrado ainda. Anote reuniões, ligações e combinados.</p>`;
+      // Já na tela: troca só a lista (o que a pessoa está digitando no formulário não some)
+      if (box.dataset.tab === "historico" && box.querySelector("[data-crm-list]")) { box.querySelector("[data-crm-list]").innerHTML = list; return; }
+      box.dataset.tab = "historico";
       box.innerHTML = `<form class="pcard crm-note-form" data-crm-note novalidate>
           <div class="crm-note-form__row">
             <label class="field"><span class="field__label">Tipo</span><select class="field__input" name="kind">${Object.entries(NOTE_KINDS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
@@ -372,28 +384,26 @@ export function setupCrm({ api, state, toast, confirm, navigate, del, reloadClie
           <p class="form-error" role="alert" hidden></p>
           <div><button class="btn btn--primary btn--sm" type="submit">${icon("plus")}<span>Registrar</span></button></div>
         </form>
-        ${!notes ? loadingRows(3) : notes.length ? `<ol class="timeline">${notes.map((n) => `<li class="timeline__item timeline__item--${esc(n.kind)}">
-          <span class="timeline__dot" aria-hidden="true"></span>
-          <div class="timeline__body"><p class="timeline__meta"><b>${esc(NOTE_KINDS[n.kind] || n.kind)}</b> · ${esc(new Date(n.happened_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }))}${n.author_name ? ` · ${esc(n.author_name)}` : ""}</p>
-          <p class="timeline__text">${esc(n.body)}</p></div>
-          ${n.author_id === state.me?.user_id || state.can.admin ? `<button class="icon-btn icon-btn--danger" type="button" data-crm-note-del="${esc(n.id)}" aria-label="Apagar registro" title="Apagar">${icon("trash")}</button>` : ""}
-        </li>`).join("")}</ol>` : `<p class="field__hint">Nada registrado ainda. Anote reuniões, ligações e combinados.</p>`}`;
+        <div data-crm-list>${list}</div>`;
       return;
     }
     if (st.tab === "arquivos") {
-      const files = p.files;
+      const files = p.filesLoaded ? p.files : (p.files?.length ? p.files : null);
       const size = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+      const list = !files ? loadingRows(2) : files.length ? `<ul class="file-list">${files.map((f) => `<li class="file-item">
+          <span class="file-item__icon">${icon(f.kind === "contrato" ? "fileText" : "paperclip")}</span>
+          <span class="file-item__main"><b>${esc(f.name)}</b><small>${esc(FILE_KINDS[f.kind] || "")} · ${esc(size(f.size_bytes))} · ${esc(shortDate(f.created_at))}</small></span>
+          <button class="btn btn--ghost btn--sm" type="button" data-crm-file-open="${esc(f.path)}">${icon("eye")}<span>Abrir</span></button>
+          ${state.can.edit ? `<button class="icon-btn icon-btn--danger" type="button" data-crm-file-del="${esc(f.id)}" aria-label="Apagar ${esc(f.name)}" title="Apagar">${icon("trash")}</button>` : ""}
+        </li>`).join("")}</ul>` : `<p class="field__hint">Nenhum arquivo. Guarde aqui o contrato assinado e as propostas.</p>`;
+      if (box.dataset.tab === "arquivos" && box.querySelector("[data-crm-list]")) { box.querySelector("[data-crm-list]").innerHTML = list; return; }
+      box.dataset.tab = "arquivos";
       box.innerHTML = `${state.can.edit ? `<form class="pcard crm-upload" data-crm-upload novalidate>
           <label class="field"><span class="field__label">Tipo</span><select class="field__input" name="kind">${Object.entries(FILE_KINDS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
           <label class="btn btn--ghost crm-upload__pick">${icon("upload")}<span>Escolher arquivo</span><input class="visually-hidden" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt"></label>
           <span class="field__hint">PDF, imagem, Word, Excel ou texto · até 20 MB</span>
         </form>` : ""}
-        ${!files ? loadingRows(2) : files.length ? `<ul class="file-list">${files.map((f) => `<li class="file-item">
-          <span class="file-item__icon">${icon(f.kind === "contrato" ? "fileText" : "paperclip")}</span>
-          <span class="file-item__main"><b>${esc(f.name)}</b><small>${esc(FILE_KINDS[f.kind] || "")} · ${esc(size(f.size_bytes))} · ${esc(shortDate(f.created_at))}</small></span>
-          <button class="btn btn--ghost btn--sm" type="button" data-crm-file-open="${esc(f.path)}">${icon("eye")}<span>Abrir</span></button>
-          ${state.can.edit ? `<button class="icon-btn icon-btn--danger" type="button" data-crm-file-del="${esc(f.id)}" aria-label="Apagar ${esc(f.name)}" title="Apagar">${icon("trash")}</button>` : ""}
-        </li>`).join("")}</ul>` : `<p class="field__hint">Nenhum arquivo. Guarde aqui o contrato assinado e as propostas.</p>`}`;
+        <div data-crm-list>${list}</div>`;
     }
   }
 
@@ -416,6 +426,7 @@ export function setupCrm({ api, state, toast, confirm, navigate, del, reloadClie
       const note = await api.addClientNote(st.page.client.id, d);
       st.page.notes = [note, ...(st.page.notes || [])].sort((a, b) => (a.happened_at < b.happened_at ? 1 : -1));
       toast("Registrado na linha do tempo");
+      formEl.reset();
       renderTab();
     } catch (error) { formEl.querySelector(".form-error").hidden = false; formEl.querySelector(".form-error").textContent = error.message; }
     finally { setBusy(btn, false); }
@@ -435,6 +446,8 @@ export function setupCrm({ api, state, toast, confirm, navigate, del, reloadClie
       const row = await api.uploadClientFile(st.page.client.id, input.files[0], formEl.elements.kind.value);
       st.page.files = [row, ...(st.page.files || [])];
       toast("Arquivo guardado");
+      label.textContent = "Escolher arquivo";
+      input.value = "";
       renderTab();
     } catch (error) { toast(error.message, "error"); label.textContent = "Escolher arquivo"; input.value = ""; }
   });

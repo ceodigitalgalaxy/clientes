@@ -1,20 +1,20 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=a28b0037d9";
-import { setupQuickApproval } from "./quick-approval.js?v=a28b0037d9";
-import { icon } from "../../../js/lib/icons.js?v=a28b0037d9";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=a28b0037d9";
-import { typeBadge } from "../../../js/ui/badges.js?v=a28b0037d9";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=a28b0037d9";
-import { PRIORITIES } from "../domain/rules.js?v=a28b0037d9";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=a28b0037d9";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a28b0037d9";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=a28b0037d9";
-import { reviewSections, mountReview } from "./content-review.js?v=a28b0037d9";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=a28b0037d9";
-import { kebab } from "../ui/menu.js?v=a28b0037d9";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=a28b0037d9";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=a28b0037d9";
+import { $, esc, on } from "../../../js/lib/dom.js?v=a209d09b75";
+import { setupQuickApproval } from "./quick-approval.js?v=a209d09b75";
+import { icon } from "../../../js/lib/icons.js?v=a209d09b75";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=a209d09b75";
+import { typeBadge } from "../../../js/ui/badges.js?v=a209d09b75";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=a209d09b75";
+import { PRIORITIES } from "../domain/rules.js?v=a209d09b75";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=a209d09b75";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=a209d09b75";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=a209d09b75";
+import { reviewSections, mountReview } from "./content-review.js?v=a209d09b75";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=a209d09b75";
+import { kebab } from "../ui/menu.js?v=a209d09b75";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=a209d09b75";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=a209d09b75";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
@@ -69,8 +69,18 @@ export function dueChip(content) {
   return `<span class="due-chip due-chip--${tone}" title="Prazo interno">${icon("clock")}${esc(done ? `Pronto · ${text.toLowerCase()}` : text)}</span>`;
 }
 export const priorityChip = (priority) => (priority && priority !== "media" ? `<span class="prio-chip prio-chip--${esc(priority)}">${esc(PRIORITIES[priority]?.label || priority)}</span>` : "");
+/** Foto da pessoa (Meu perfil) ou as iniciais do nome */
+export const personAvatar = (team, id, cls = "", fallbackName = "") => {
+  const p = team.find((m) => m.user_id === id);
+  const name = p ? personName(team, id) : fallbackName || personName(team, id);
+  return p?.photo
+    ? `<img class="avatar avatar--photo ${cls}" src="${esc(p.photo)}" alt="" loading="lazy" title="${esc(name)}">`
+    : `<span class="avatar ${cls}" title="${esc(name)}">${esc(initials(name) || "?")}</span>`;
+};
+export const firstName = (team, id) => personName(team, id).split(/\s+/)[0];
+/** Responsáveis: foto (ou iniciais) e o primeiro nome de cada um, para saber quem é sem passar o mouse */
 export const avatars = (team, ids = []) => ids.length
-  ? `<span class="avatars" title="${esc(ids.map((id) => personName(team, id)).join(", "))}">${ids.slice(0, 3).map((id) => `<span class="avatar">${esc(initials(personName(team, id)))}</span>`).join("")}${ids.length > 3 ? `<span class="avatar avatar--more">+${ids.length - 3}</span>` : ""}</span>`
+  ? `<span class="avatars" title="${esc(ids.map((id) => personName(team, id)).join(", "))}">${ids.slice(0, 3).map((id) => personAvatar(team, id)).join("")}${ids.length > 3 ? `<span class="avatar avatar--more">+${ids.length - 3}</span>` : ""}<span class="avatars__names">${esc(ids.slice(0, 2).map((id) => firstName(team, id)).join(", "))}${ids.length > 2 ? ` +${ids.length - 2}` : ""}</span></span>`
   : `<span class="avatars avatars--none">Sem responsável</span>`;
 
 const options = (entries, selected = "") => entries.map(([value, label]) => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(label)}</option>`).join("");
@@ -880,7 +890,7 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     const mine = c.author_id === state.me?.user_id;
     return `
       <li class="comment${mine ? " comment--mine" : ""}">
-        <span class="avatar">${esc(initials(c.author_name || "?"))}</span>
+        ${personAvatar(state.team, c.author_id, "", c.author_name || "?")}
         <div class="comment__main">
           <p class="comment__meta"><b>${esc(c.author_name || "Alguém")}</b> · ${esc(stampLabel(c.created_at))}${mine || state.can.admin ? ` <button class="link-btn comment__delete" type="button" data-comment-delete="${esc(c.id)}" data-content="${esc(content.id)}">Excluir</button>` : ""}</p>
           <p class="comment__body">${body}</p>

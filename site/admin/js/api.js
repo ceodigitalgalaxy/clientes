@@ -2,12 +2,12 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=a28b0037d9";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=a28b0037d9";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=a28b0037d9";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=a28b0037d9";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=a28b0037d9";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=a28b0037d9";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=a209d09b75";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=a209d09b75";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=a209d09b75";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=a209d09b75";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=a209d09b75";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=a209d09b75";
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -587,7 +587,34 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
     getProfile: guard((userId) => store.getProfile(userId)),
 
     /* ---------- Equipe (só administrador; o banco e a função conferem) ---------- */
-    teamDirectory: guard(() => store.teamDirectory()),
+    /** Diretório da equipe com a URL pública da foto de cada pessoa */
+    teamDirectory: guard(async () => {
+      // Fotos vêm de team_photos(); se falhar (banco antigo), a equipe aparece com as iniciais
+      const [team, photos] = await Promise.all([store.teamDirectory(), store.teamPhotos().catch(() => [])]);
+      const pathOf = new Map((photos || []).map((p) => [p.user_id, p.avatar_path]));
+      return team.map((m) => {
+        const avatar_path = pathOf.get(m.user_id) || null;
+        return { ...m, avatar_path, photo: avatar_path && storage ? storage.publicUrl("team-photos", avatar_path) : null };
+      });
+    }),
+    /** Meu perfil: nome e foto da própria pessoa (a foto fica na pasta dela, no bucket público team-photos) */
+    updateMyProfile: guard(async ({ userId, name, file = null, removePhoto = false, oldPath = null }) => {
+      const clean = String(name || "").trim();
+      if (!clean || clean.length > 80) throw new ApiError(422, "Digite seu nome (até 80 caracteres).", { name: "Digite seu nome." });
+      let path = null;
+      if (file) {
+        const problem = fileProblem(file, { types: UPLOAD_LIMITS.logoTypes, maxBytes: 10 * 1024 * 1024 });
+        if (problem) throw new ApiError(422, problem, { photo: problem });
+        const small = await resizeImage(file, 400);
+        path = `${requireId(userId)}/${fileName(small.type)}`;
+        await storage.upload("team-photos", path, small);
+      }
+      let saved;
+      try { saved = await store.updateMyProfile({ p_name: clean, p_avatar_path: path, p_clear_avatar: Boolean(removePhoto && !path) }); }
+      catch (error) { if (path) await storage.remove("team-photos", [path]).catch(() => {}); throw error; }
+      if (oldPath && (path || removePhoto)) await storage.remove("team-photos", [oldPath]).catch(() => {});
+      return { ...saved, photo: saved?.avatar_path && storage ? storage.publicUrl("team-photos", saved.avatar_path) : null };
+    }),
     /** Limites das cores de alerta; sem a tabela (banco antigo) valem os padrões */
     alertSettings: async () => {
       try {
@@ -642,6 +669,19 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
     listTasks: guard((opts) => store.listTasks(opts)),
     getTask: guard((id) => store.getTask(requireId(id))),
     /** Cria a demanda (ou subtarefa) e já põe responsáveis e etiquetas */
+    /* Lixeira de demandas: excluir manda para lá; 30 dias para restaurar; depois some de vez */
+    trashTasks: guard(async (ids = []) => {
+      const valid = [...new Set(ids)].filter(isUuid);
+      if (!valid.length) throw new ApiError(422, "Nada selecionado.");
+      if (valid.length > 500) throw new ApiError(422, "Exclua no máximo 500 de cada vez.");
+      return store.finRpc("task_trash", { p_ids: valid });
+    }),
+    restoreTasks: guard(async (ids = []) => {
+      const valid = [...new Set(ids)].filter(isUuid);
+      if (!valid.length) throw new ApiError(422, "Nada selecionado.");
+      return store.finRpc("task_restore", { p_ids: valid });
+    }),
+    trashList: guard(async () => (await store.finRpc("task_trash_list", {})) || []),
     /** Demandas ou conteúdos da mesma série (criados juntos pelo "Repetir") */
     seriesItems: guard(async (kind, seriesId) => {
       if (!["tasks", "contents"].includes(kind)) throw new ApiError(422, "Tipo inválido.");
