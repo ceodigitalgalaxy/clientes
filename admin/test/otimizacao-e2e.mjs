@@ -203,7 +203,7 @@ await step("Anúncios: dentro de Demandas, agrupados por cliente e recolhidos; e
   const ad = store.peekAd(a1.id);
   ad.first_submitted_at = new Date().toISOString();   // já foi enviado (antes não podia excluir)
   await go(admin, "#/gestao");
-  await admin.click('[data-ptab="anuncios"]');
+  await admin.click('#view-gestao [data-ptab="anuncios"]');
   await admin.waitForSelector(".adg");
   assert.equal(await admin.getAttribute('.admin-nav [data-route="gestao"]', "aria-current"), "page");
   assert.equal(await admin.locator(".adg").count(), 2);
@@ -215,26 +215,33 @@ await step("Anúncios: dentro de Demandas, agrupados por cliente e recolhidos; e
   assert.equal((await store.listAds({})).some((a) => a.id === a1.id), false);
 });
 
-await step("Demandas: criação rápida com modelo (checklist, etiqueta e prazo) em uma linha", async () => {
+await step("Demandas: criar é um fluxo só (título + Enter abre o cartão) e o modelo se escolhe no cartão", async () => {
   await go(admin, "#/gestao?modo=lista");
   await admin.waitForSelector(".qcreate");
-  await admin.selectOption('.qcreate [name="client_id"]', pet.id);
-  await admin.click('.qcreate [data-tpl="reels"]');
-  assert.match(await admin.inputValue(".qcreate__title"), /Reels · Pet Amigo/);
-  assert.notEqual(await admin.inputValue('.qcreate [name="due_date"]'), "");
+  // O cliente vem do filtro do quadro
+  await admin.selectOption('#board-bar [name="client"]', pet.id);
+  await admin.fill(".qcreate__title", "Reels · Pet Amigo");
   await admin.press(".qcreate__title", "Enter");
-  await admin.waitForSelector('.trow:has-text("Reels · Pet Amigo")');
+  await admin.waitForSelector("#task-drawer[open] [data-task-template]");
+  await admin.selectOption("[data-task-template]", "reels");
+  await admin.waitForFunction(() => document.querySelectorAll("[data-checklist] [data-check-done]").length === 5);
   const t = fake.tasks.all().find((x) => x.title === "Reels · Pet Amigo");
   assert.equal(t.client_id, pet.id);
-  assert.ok(t.due_at, "com prazo");
   assert.equal(fake.tasks.checklist.filter((c) => c.task_id === t.id).length, 5, "checklist do modelo");
+  await admin.waitForFunction(() => document.querySelector('[data-task-due="date"]')?.value);
+  assert.ok(fake.tasks.all().find((x) => x.id === t.id).due_at, "com prazo sugerido pelo modelo");
+  await admin.keyboard.press("Escape");
+  await admin.waitForSelector("#task-drawer:not([open])", { state: "attached" });
+  await admin.selectOption('#board-bar [name="client"]', "");
   // Sem modelo: só o título + Enter
   await admin.fill(".qcreate__title", "Ligar para o cliente");
   await admin.press(".qcreate__title", "Enter");
+  await admin.waitForSelector("#task-drawer[open] .tcard-layout");
+  await admin.keyboard.press("Escape");
   await admin.waitForSelector('.trow:has-text("Ligar para o cliente")');
 });
 
-await step("Demandas em lista: agrupa por cliente/responsável e atalhos (Minhas, Atrasadas)", async () => {
+await step("Demandas em lista: agrupa por cliente/responsável e atalhos (Atrasadas)", async () => {
   assert.ok(await admin.locator(`.tgroup[aria-label="Pet Amigo"]`).count() === 1);
   await admin.selectOption("[data-group-by]", "pessoa");
   await admin.waitForSelector('.tgroup[aria-label="Bruna Admin"]');

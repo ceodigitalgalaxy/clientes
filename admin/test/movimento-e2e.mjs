@@ -76,7 +76,8 @@ await step("Linguagem de movimento: tokens definidos e usados nos componentes b�
 });
 
 await step("Janela (modal): entra em 300 ms com ease-out; abrir e fechar 5x seguidas não deixa nada preso", async () => {
-  const button = page.locator('[data-action="home-new-content"]');
+  await go(page, "conteudos");
+  const button = page.locator('#view-conteudos [data-action="new-content"]');
   await button.click();
   await page.waitForSelector("#content-modal[open]");
   const anim = await page.$eval("#content-modal", (m) => ({ d: getComputedStyle(m).animationDuration, n: getComputedStyle(m).animationName }));
@@ -93,7 +94,7 @@ await step("Janela (modal): entra em 300 ms com ease-out; abrir e fechar 5x segu
 });
 
 await step("Seções do formulário abrem suaves; erro do campo aparece com entrada curta", async () => {
-  await page.click('[data-action="home-new-content"]');
+  await page.click('#view-conteudos [data-action="new-content"]');
   await page.waitForSelector("#content-modal[open]");
   await page.click('#content-modal [data-fold="ideia"] summary');
   const fold = await page.$eval('#content-modal [data-fold="ideia"] > .form-fold__body', (b) => getComputedStyle(b).animationName);
@@ -127,12 +128,12 @@ await step("Menus (conta, avisos, ⋯) abrem com a mesma entrada; cliques repeti
 
 await step("Teclado: o foco aparece nos botões; pressionar dá retorno sem atrasar a ação", async () => {
   await go(page, "inicio");
-  await page.focus('[data-action="home-new-content"]');
+  await page.focus('#view-inicio [data-action="new-task"]');
   await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
   const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" || s.boxShadow !== "none"; });
   assert.ok(ring, "anel de foco visível");
   const pressed = await page.evaluate(() => {
-    const b = document.querySelector('[data-action="home-new-content"]');
+    const b = document.querySelector('#view-inicio [data-action="new-task"]');
     return [...document.styleSheets].some((sh) => { try { return [...sh.cssRules].some((r) => r.selectorText === ".btn:active:not(:disabled)" && /scale\(0\.98\)/.test(r.cssText)); } catch { return false; } }) && Boolean(b);
   });
   assert.ok(pressed, "botão encolhe de leve ao pressionar (scale 0.98)");
@@ -173,7 +174,8 @@ await step("Movimento reduzido (preferência do sistema): sem deslocamentos, car
   });
   assert.equal(r.view, "none", "seção sem animação de entrada");
   assert.equal(r.spinIter, "infinite", "o indicador de carregamento continua");
-  await page.click('[data-action="home-new-content"]');
+  await go(page, "conteudos");
+  await page.click('#view-conteudos [data-action="new-content"]');
   await page.waitForSelector("#content-modal[open]");
   assert.ok(ms(await page.$eval("#content-modal", (m) => getComputedStyle(m).animationDuration)) < 1, "janela abre sem animação");
   await page.keyboard.press("Escape");

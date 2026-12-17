@@ -76,7 +76,7 @@ await step("Ctrl+K abre a busca com o campo em foco; vazio mostra as seções", 
   await page.waitForSelector("#search-modal[open]");
   assert.equal(await page.evaluate(() => document.activeElement?.matches("[data-search-input]")), true);
   const t = await titles(page);
-  assert.ok(t.includes("Dashboard") && t.includes("Minha rotina") && t.includes("Demandas") && t.includes("Equipe"), t.join(","));
+  assert.ok(t.includes("Dashboard") && t.includes("Rotina") && t.includes("Demandas") && t.includes("Equipe"), t.join(","));
 });
 
 await step("Acha sem acento e em qualquer ordem: demanda, conteúdo e cliente", async () => {

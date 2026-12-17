@@ -107,7 +107,7 @@ await step("Entrar no painel e no portal; abas vazias", async () => {
   await admin.goto(`${ORIGIN}/admin/`);
   await signIn(admin, "admdg-teste", "Senha-de-teste-123");
   await admin.click('[data-route="gestao"]');
-  await admin.click('[data-ptab="anuncios"]');
+  await admin.click('#view-gestao [data-ptab="anuncios"]');
   await admin.waitForSelector("#ads-list .state__title");
   assert.match(await admin.textContent("#ads-list"), /Nenhum anúncio cadastrado ainda/);
   await portal.goto(`${ORIGIN}/`);
@@ -233,8 +233,9 @@ await step("5. Cliente solicita alterações (comentário obrigatório)", async 
 await step("6. Equipe recebe a atualização (aviso no menu) e edita o criativo", async () => {
   await admin.click('#ad-drawer [data-action="close-drawer"]');
   await admin.reload();
-  await admin.waitForSelector("[data-ads-attention]:not([hidden])");
-  assert.equal(await admin.textContent("[data-ads-attention]"), "1");
+  // O aviso aparece na aba Anúncios de todas as visões de Demandas
+  await admin.waitForSelector("[data-ads-attention]:not([hidden]) >> visible=true");
+  assert.deepEqual([...new Set(await admin.$$eval("[data-ads-attention]", (els) => els.map((e) => e.textContent)))], ["1"]);
   await admin.waitForSelector(".adrow.needs-attention");
   await admin.click(".adrow.needs-attention .adrow__main");
   await admin.waitForSelector("#ad-drawer[open] .decision--ajustes");
@@ -428,7 +429,7 @@ await step("Erro ao carregar mostra aviso e 'Tentar de novo'", async () => {
 });
 
 await step("Importar anúncios por planilha: prévia, rascunhos, envio dos marcados e criativo por link", async () => {
-  await admin.click('.admin-nav [data-route="conteudos"]');
+  await admin.evaluate(() => { location.hash = "#/conteudos"; });
   await admin.click('#view-conteudos a[href="#/importar"]');
   await admin.waitForSelector("#view-importar:not([hidden])");
   await admin.waitForSelector("#view-importar:not([hidden])");

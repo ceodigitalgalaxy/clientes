@@ -109,7 +109,7 @@ async function adminOpen(title) {
     await admin.click('#content-drawer [data-action="close-drawer"]');
     await admin.waitForSelector("#content-drawer:not([open])", { state: "attached" });
   }
-  await admin.click('[data-route="conteudos"]');
+  await admin.evaluate(() => { location.hash = "#/conteudos"; });
   await admin.click('#filters [type="reset"]');
   await admin.waitForSelector(`.row__title:text("${title}")`);
   await admin.click(`.row__title:text("${title}")`);
@@ -351,7 +351,7 @@ await step("Tirar a foto do cliente", async () => {
 });
 
 await step("Importar: modelo para baixar e escolha do cliente", async () => {
-  await admin.click('.admin-nav [data-route="conteudos"]');
+  await admin.evaluate(() => { location.hash = "#/conteudos"; });
   await admin.click('#view-conteudos a[href="#/importar"]');
   await admin.waitForSelector("#view-importar:not([hidden])");
   await admin.waitForSelector("#view-importar:not([hidden])");
@@ -402,7 +402,7 @@ await step("Importar: grava os marcados e leva aos conteúdos do cliente", async
 });
 
 await step("Importar: CSV com ponto e vírgula e arquivo inválido", async () => {
-  await admin.click('.admin-nav [data-route="conteudos"]');
+  await admin.evaluate(() => { location.hash = "#/conteudos"; });
   await admin.click('#view-conteudos a[href="#/importar"]');
   await admin.waitForSelector("#view-importar:not([hidden])");
   await admin.selectOption('#import-form [name="client_id"]', { label: "Estúdio Luz" });
@@ -421,7 +421,7 @@ await step("Capa do vídeo de referência na lista (YouTube e arquivo de vídeo)
   await store.createContent(validateContent({ ...base, title: "Massa A (YouTube)", scheduled_date: D(25), media_url: "https://youtu.be/dQw4w9WgXcQ" }).value);
   await store.createContent(validateContent({ ...base, title: "Massa B (arquivo)", scheduled_date: D(26), media_url: "https://cdn.exemplo.com/clipe.webm" }).value);
   await store.createContent(validateContent({ ...base, title: "Massa C (Instagram)", scheduled_date: D(27), media_url: "https://www.instagram.com/reel/abc123/" }).value);
-  await admin.click('[data-route="conteudos"]');
+  await admin.evaluate(() => { location.hash = "#/conteudos"; });
   await admin.click('#filters [type="reset"]');
   await admin.waitForSelector('.row:has-text("Massa A") .row__thumb img');
   assert.match(await admin.getAttribute('.row:has-text("Massa A") .row__thumb img', "src"), /^https:\/\/i\.ytimg\.com\/vi\/dQw4w9WgXcQ\/hqdefault\.jpg$/);

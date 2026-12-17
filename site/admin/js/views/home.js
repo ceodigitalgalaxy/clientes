@@ -5,14 +5,14 @@
      recente, em cartões compactos (clicar abre o conteúdo).
    Tudo vem do banco já recortado pelas permissões (cada um vê os clientes dele). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
-import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
-import { todayISO, addDays, longDayLabel, monthLabel, stampLabel } from "../../../js/lib/dates.js?v=416cc6641e";
-import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=416cc6641e";
-import { stateBlock } from "../ui/states.js?v=416cc6641e";
-import { avatars, eventText, clientDotClass } from "./contents.js?v=416cc6641e";
-import { toneLabels, attentionItems } from "./contents-calendar.js?v=416cc6641e";
-import { dueParts, dueState, dueText, publishText } from "../domain/tasks.js?v=416cc6641e";
+import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
+import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
+import { todayISO, addDays, longDayLabel, monthLabel, stampLabel } from "../../../js/lib/dates.js?v=b4465088f1";
+import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=b4465088f1";
+import { stateBlock } from "../ui/states.js?v=b4465088f1";
+import { avatars, eventText, clientDotClass } from "./contents.js?v=b4465088f1";
+import { toneLabels, attentionItems } from "./contents-calendar.js?v=b4465088f1";
+import { dueParts, dueState, dueText, publishText } from "../domain/tasks.js?v=b4465088f1";
 
 const WITH_CLIENT = ["aguardando_aprovacao", "reenviado"];
 const DONE = ["agendado", "publicado"];
@@ -20,7 +20,7 @@ const shortDay = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") 
 const firstName = (name) => String(name || "").trim().split(/\s+/)[0] || "";
 const whenLabel = (n) => (n === null ? "Sem data" : n < 0 ? `Atrasado ${-n} ${-n === 1 ? "dia" : "dias"}` : n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Em ${n} dias`);
 
-export function setupHome({ api, state, navigate, openContent, openTask, openForm, focusContents }) {
+export function setupHome({ api, state, navigate, openContent, openTask, focusContents }) {
   const root = $("#home");
   let rows = [];
   let events = [];
@@ -51,6 +51,7 @@ export function setupHome({ api, state, navigate, openContent, openTask, openFor
     </section>`;
   const empty = (text) => `<p class="hcard__empty">${esc(text)}</p>`;
 
+  let attAll = false;   // "Ver todas" das atrasadas aberto
   function render() {
     const today = todayISO();
     const month = today.slice(0, 7);
@@ -110,9 +111,10 @@ export function setupHome({ api, state, navigate, openContent, openTask, openFor
         ${card("h-mine", "Minhas demandas", "list",
           mine.length ? `<ul class="hlist">${mine.map((x) => x.html()).join("")}</ul>` : empty("Nenhuma demanda com você agora."),
           `<a class="link-btn" href="#/demandas">Ver todas</a>`)}
-        ${card("h-att", mine.length ? "Também precisam de atenção" : "Precisam de atenção", "bell",
-          attOthers.length ? `<ul class="hlist">${attOthers.slice(0, 5).map(({ c, n, tone }) => item(c, { when: whenLabel(n), tone })).join("")}</ul>` : empty(att.length ? "O resto está em dia." : "Nada atrasado nem vencendo logo. Tudo em dia."),
-          attOthers.length > 5 ? `<button class="link-btn" type="button" data-home-go="atencao">Ver todas (${att.length})</button>` : "")}
+        ${card("h-att", "Atrasadas e vencendo logo", "bell",
+          (mine.length && attOthers.length ? `<p class="hcard__hint-line">Da equipe, fora as que já estão em Minhas demandas.</p>` : "")
+          + (attOthers.length ? `<ul class="hlist">${(attAll ? attOthers : attOthers.slice(0, 5)).map(({ c, n, tone }) => item(c, { when: whenLabel(n), tone })).join("")}</ul>` : empty(att.length ? "O resto está em dia." : "Nada atrasado nem vencendo logo. Tudo em dia.")),
+          attOthers.length > 5 ? `<button class="link-btn" type="button" data-home-att-all aria-expanded="${attAll}">${attAll ? "Mostrar menos" : `Ver todas (${attOthers.length})`}</button>` : "")}
         ${card("h-next", "Próximas publicações", "calendar",
           next.length ? `<ul class="hlist">${next.map((c) => item(c, { when: publishText(c.scheduled_date, c.scheduled_time, today), tone: toneOf(c) })).join("")}</ul>` : empty("Nada programado para os próximos 7 dias."),
           `<button class="link-btn" type="button" data-home-go="semana">Ver a semana</button>`)}
@@ -149,7 +151,7 @@ export function setupHome({ api, state, navigate, openContent, openTask, openFor
 
   async function load() {
     const name = firstName(state.me?.name);
-    $("#inicio-title").textContent = name ? `Olá, ${name}` : "Início";
+    $("#inicio-title").textContent = name ? `Olá, ${name}` : "Rotina";
     $("#inicio-date").textContent = longDayLabel(todayISO());
     root.setAttribute("aria-busy", "true");
     if (!rows.length) root.innerHTML = `<ul class="kpis kpis--loading">${'<li><span class="kpi skeleton"></span></li>'.repeat(5)}</ul>`;
@@ -176,9 +178,11 @@ export function setupHome({ api, state, navigate, openContent, openTask, openFor
   on(root, "click", "[data-home-go]", (event, b) => {
     const go = b.dataset.homeGo;
     if (go === "aprovacoes") { navigate("aprovacoes"); return; }
-    focusContents({ mode: go === "atencao" ? null : go, attention: go === "atencao" });
+    // Atrasadas e vencendo: a lista fica aqui mesmo na Rotina
+    if (go === "atencao") { attAll = true; render(); root.querySelector("#h-att")?.closest(".hcard")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    focusContents({ mode: go });
   });
-  on(document, "click", '[data-action="home-new-content"]', () => openForm());
+  on(root, "click", "[data-home-att-all]", () => { attAll = !attAll; render(); });
   document.addEventListener("content-saved", () => { if (state.route === "inicio") load(); });
 
   return { load, reset() { rows = []; events = []; boardTasks = []; activityOpen = false; eventsLoaded = false; } };

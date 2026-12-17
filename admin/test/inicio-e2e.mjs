@@ -78,9 +78,8 @@ page = await newPage({ viewport: { width: 1440, height: 1000 } }, "admin");
 await step("Entrar abre o Início com indicadores e cartões", async () => {
   await page.goto(`${ORIGIN}/admin/`);
   await signIn("admdg-teste", "Senha-de-teste-123");
-  // Administrador abre no Dashboard (financeiro); a rotina da equipe fica em "Minha rotina"
-  await page.waitForFunction(() => location.hash === "#/dashboard");
-  await page.click('.admin-nav [data-route="inicio"]');
+  // Todo mundo abre na Rotina (o resumo do dia), inclusive o administrador
+  await page.waitForFunction(() => location.hash === "#/inicio");
   await page.waitForSelector(".kpis .kpi__n");
   assert.match(page.url(), /#\/inicio/);
   assert.equal(await page.textContent("#inicio-title"), "Olá, Bruna");

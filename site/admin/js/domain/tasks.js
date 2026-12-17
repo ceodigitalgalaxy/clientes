@@ -207,3 +207,17 @@ export function urgencyCompare(a, b) {
   const rank = (t) => TASK_PRIORITIES[t.priority]?.rank ?? 2;
   return rank(a) - rank(b) || (a.position ?? 0) - (b.position ?? 0) || String(a.title || "").localeCompare(String(b.title || ""), "pt-BR");
 }
+
+/* Modelos prontos (Post, Reels…): escolhidos dentro do cartão da demanda.
+   Trazem checklist, etiqueta e um prazo sugerido (em dias, se a demanda ainda não tem). */
+export const TASK_TEMPLATES = [
+  { key: "post", name: "Post", title: "Post", days: 3, label: "Social media", checklist: ["Legenda", "Arte", "Revisão", "Enviar para aprovação"] },
+  { key: "carrossel", name: "Carrossel", title: "Carrossel", days: 4, label: "Design", checklist: ["Roteiro das telas", "Arte das telas", "Legenda", "Revisão"] },
+  { key: "reels", name: "Reels", title: "Reels", days: 5, label: "Reels", checklist: ["Roteiro", "Captação", "Edição", "Legenda", "Revisão"] },
+  { key: "stories", name: "Stories", title: "Stories", days: 2, label: "Social media", checklist: ["Arte", "Revisão"] },
+  { key: "arte", name: "Arte avulsa", title: "Arte", days: 2, label: "Design", checklist: ["Briefing", "Arte", "Revisão"] },
+  { key: "video", name: "Edição de vídeo", title: "Edição de vídeo", days: 4, label: "Edição", checklist: ["Receber o material", "Edição", "Revisão", "Exportar"] },
+  { key: "captacao", name: "Captação", title: "Captação", days: 3, label: "Captação", checklist: ["Roteiro", "Agendar com o cliente", "Gravar", "Subir o material"] },
+  { key: "anuncio", name: "Anúncio", title: "Subir anúncio", days: 2, label: "", checklist: ["Criativo", "Copy", "Público", "Subir na plataforma"] },
+  { key: "relatorio", name: "Relatório", title: "Relatório mensal", days: 5, label: "", checklist: ["Coletar os números", "Montar o relatório", "Enviar ao cliente"] }
+];

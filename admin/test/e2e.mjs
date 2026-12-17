@@ -217,7 +217,7 @@ await step("Edição de cliente (inativar)", async () => {
 });
 
 await step("Lista vazia de conteúdos com cliente cadastrado", async () => {
-  await page.click('[data-route="conteudos"]');
+  await page.evaluate(() => { location.hash = "#/conteudos"; });
   await page.waitForSelector("#contents-list .state__title");
   assert.equal(await page.textContent("#contents-list .state__title"), "Nenhum conteúdo cadastrado ainda");
 });
@@ -361,7 +361,7 @@ await step("Administrador pode excluir qualquer cliente (com conteúdos, vai tud
 
 await step("Mensagem de erro e nova tentativa quando o banco falha", async () => {
   store.failNext = 1;
-  await page.click('[data-route="conteudos"]');
+  await page.evaluate(() => { location.hash = "#/conteudos"; });
   await page.waitForSelector(".state--error");
   assert.match(await page.textContent(".state--error .state__text"), /Não foi possível conectar/);
   await shot("09-erro");

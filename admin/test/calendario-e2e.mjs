@@ -249,17 +249,18 @@ await step("Quadro: colunas por etapa e arrastar muda a etapa", async () => {
   await page.waitForSelector(`.kcol[data-kcol="pronto_para_agendar"] [data-kcard="${mover.id}"]`);
 });
 
-await step("Precisam de atenção: mostra o atrasado e abre o conteúdo", async () => {
-  await page.waitForSelector("#attention .att");
-  assert.match(await page.textContent("#attention .att__bar"), /Precisam de atenção.*1.*atrasada/s);
-  if (!(await page.isVisible("#attention .att__list"))) await page.click('[data-action="toggle-attention"]');
-  await page.waitForSelector(`#attention [data-view-content="${atrasado.id}"]`);
-  assert.match(await page.textContent("#attention .att__list"), /Atrasado 2 dias.*Atrasado sem começar.*Estúdio Luz/s);
+await step("Atrasados ficam numa lista só, na Rotina (não se repetem no calendário)", async () => {
+  assert.equal(await page.locator("#attention, .att").count(), 0, "o calendário não repete a lista");
+  await page.evaluate(() => { location.hash = "#/inicio"; });
+  await page.waitForSelector(".hcard:has(#h-att)");
+  assert.match(await page.textContent(".hcard:has(#h-att)"), /Atrasadas e vencendo logo.*Atrasado 2 dias.*Atrasado sem começar/s);
   await shot("cal11-atencao");
-  await page.click(`#attention [data-view-content="${atrasado.id}"]`);
+  await page.click(`.hcard:has(#h-att) [data-open-home="${atrasado.id}"]`);
   await page.waitForSelector("#content-drawer[open]");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#content-drawer", { state: "hidden" });
+  await page.evaluate(() => { location.hash = "#/conteudos"; });
+  await page.waitForSelector("#view-conteudos:not([hidden])");
 });
 
 await step("Prazos das cores: o administrador ajusta e vale na hora", async () => {
@@ -290,7 +291,7 @@ await step("Celular: menu em gaveta (☰), topo enxuto e botão flutuante", asyn
   if (!(await page.locator(".acal--month").count())) await page.click('[data-cal-mode="mes"]');
   await page.waitForSelector(".acal--month");
   // O menu lateral fica escondido até tocar no ☰
-  assert.equal(await page.isVisible('.admin-nav [data-route="conteudos"]'), false);
+  assert.equal(await page.isVisible('.admin-nav [data-route="gestao"]'), false);
   assert.equal(await page.isVisible("[data-sidebar-open]"), true);
   assert.equal(await page.isVisible(".admin-bar"), false);
   const fab = await page.$eval('#view-conteudos [data-action="new-content"]', (b) => getComputedStyle(b).position);
@@ -332,7 +333,10 @@ await step("Celular: o ☰ abre todas as seções e fecha ao escolher", async ()
   assert.equal(await page.getAttribute('.admin-nav [data-route="equipe"]', "aria-current"), "page");
   await page.click("[data-sidebar-open]");
   await page.waitForSelector("body.sidebar-open");
-  await page.click('.admin-nav [data-route="conteudos"]');
+  // Calendário agora é uma aba de Demandas: menu → Demandas → Calendário
+  await page.click('.admin-nav [data-route="gestao"]');
+  await page.waitForSelector("body:not(.sidebar-open)");
+  await page.click('#view-gestao [data-ptab="calendario"]');
   if (!(await page.locator(".acal--month").count())) await page.click('[data-cal-mode="mes"]');
   await page.waitForSelector(".acal--month");
 });
