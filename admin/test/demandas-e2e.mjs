@@ -81,13 +81,13 @@ const asPage = (method, path, body) => page.evaluate(async ({ method, path, body
 /* ============================== Administrador ============================== */
 page = await newPage({ viewport: { width: 1440, height: 1000 } }, "admin");
 
-await step("Menu tem Demandas e o quadro abre com as 7 colunas oficiais", async () => {
+await step("Menu tem Demandas e o quadro abre só com as 3 etapas", async () => {
   await page.goto(`${ORIGIN}/admin/`);
   await signIn("admdg-teste", "Senha-de-teste-123");
   await page.click('.admin-nav [data-route="gestao"]');
   await page.waitForSelector("#view-gestao:not([hidden]) .tcol");
   const names = await page.$$eval(".tcol__name", (n) => n.map((x) => x.textContent));
-  assert.deepEqual(names, ["A fazer", "Em andamento", "Em revisão", "Aguardando outra pessoa", "Aguardando cliente", "Ajustes solicitados", "Concluído"]);
+  assert.deepEqual(names, ["A fazer", "Em andamento", "Concluído"]);
   assert.match(await page.textContent("[data-board-count]"), /^0 demandas/);
 });
 
@@ -131,27 +131,29 @@ await step("Adicionar direto na coluna cria já naquela etapa", async () => {
 });
 
 await step("Arrastar o card para outra coluna grava a etapa (status oficial)", async () => {
-  await cardIn("A fazer", "Arte do cardápio de Natal").dragTo(page.locator(`${colOf("Em revisão")} .tcol__items`));
-  await cardIn("Em revisão", "Arte do cardápio de Natal").waitFor();
-  await toastSays(/Em revisão/);
-  assert.equal(byTitle("Arte do cardápio de Natal").status, "em_revisao");
+  await cardIn("A fazer", "Arte do cardápio de Natal").dragTo(page.locator(`${colOf("Em andamento")} .tcol__items`));
+  await cardIn("Em andamento", "Arte do cardápio de Natal").waitFor();
+  await toastSays(/Em andamento/);
+  assert.equal(byTitle("Arte do cardápio de Natal").status, "em_andamento");
   assert.equal(await cardIn("A fazer", "Arte do cardápio de Natal").count(), 0);
   await shot("02-quadro");
 });
 
-await step("Abrir o card: tudo editável no painel, salva sozinho e registra no histórico", async () => {
+const pickPrio = async (value) => {
+  await page.click("#task-drawer [data-prio-toggle]");
+  await page.click(`#task-drawer [data-prio-pick="${value}"]`);
+};
+
+await step("Abrir o card: tudo editável no painel e salva sozinho (sem histórico)", async () => {
   await page.click('.tcard:has-text("Arte do cardápio de Natal") [data-task-open-card]');
   await page.waitForSelector("#task-drawer[open] .task-props");
-  await page.selectOption('[data-task-field="priority"]', "urgente");
+  await pickPrio("urgente");
   await page.waitForSelector('[data-save-state]:text-is("Salvo ✓")');
   assert.equal(byTitle("Arte do cardápio de Natal").priority, "urgente");
   await page.fill('[data-task-field="description"]', "Usar as fotos novas do panetone.");
   await page.locator('[data-task-field="description"]').blur();
   await page.waitForFunction(() => document.querySelector("[data-save-state]")?.textContent === "Salvo ✓");
-  // Histórico fechado até abrir
-  assert.equal(await page.isVisible("[data-task-history]"), false, "histórico começa fechado");
-  await page.click("#task-body .history-toggle__summary");
-  await page.waitForFunction(() => /Prioridade: Urgente/.test(document.querySelector("[data-task-history]")?.textContent || ""));
+  assert.equal(await page.locator("#task-drawer [data-task-history], #task-drawer .history-toggle__summary").count(), 0, "o painel não tem histórico");
   assert.equal(byTitle("Arte do cardápio de Natal").description, "Usar as fotos novas do panetone.");
   await shot("03-painel-demanda");
 });
@@ -159,12 +161,12 @@ await step("Abrir o card: tudo editável no painel, salva sozinho e registra no 
 await step("Edição simultânea: se outra pessoa salvou antes, avisa e recarrega (nada se perde em silêncio)", async () => {
   const t = byTitle("Arte do cardápio de Natal");
   fake.tasks.editAsOther(t.id, { title: "Arte do cardápio de Natal (v2)" });
-  await page.selectOption('[data-task-field="priority"]', "alta");
+  await pickPrio("alta");
   await toastSays(/Outra pessoa alterou/);
   await page.waitForFunction(() => document.querySelector(".task-title")?.value === "Arte do cardápio de Natal (v2)");
   assert.equal(byTitle("Arte do cardápio de Natal (v2)").priority, "urgente", "a gravação velha não passou por cima");
   // Agora, com a versão nova, a mudança grava
-  await page.selectOption('[data-task-field="priority"]', "alta");
+  await pickPrio("alta");
   await page.waitForSelector('[data-save-state]:text-is("Salvo ✓")');
   assert.equal(byTitle("Arte do cardápio de Natal (v2)").priority, "alta");
 });
@@ -195,21 +197,30 @@ await step("Filtros por cliente e por pessoa", async () => {
   await page.waitForFunction(() => document.querySelectorAll("#tboard .tcard").length === 2);
 });
 
-await step("Colunas personalizáveis (administrador): renomear mantém a etapa oficial", async () => {
-  await page.click("#view-gestao [data-board-settings]"); await page.click('#view-gestao [data-action="board-columns"]');
-  await page.waitForSelector("#columns-modal[open] .colrow");
-  const row = page.locator('#columns-modal .colrow:has([data-col-field="status"] option[selected][value="em_revisao"])');
-  await row.locator('[data-col-field="name"]').fill("Revisão interna");
-  await row.locator('[data-col-field="name"]').press("Tab");
-  await toastSays(/Coluna salva/);
+await step("Renomear a coluna no próprio quadro (lápis ao passar o mouse); a etapa continua a mesma", async () => {
+  const col = page.locator('.tcol:has(.tcol__name:text-is("Em andamento"))');
+  await col.locator(".tcol__head").hover();
+  await col.locator("[data-col-rename]").click();
+  const input = page.locator(".tcol__name-input");
+  await input.fill("Segunda-feira");
+  await input.press("Enter");
+  await toastSays(/Coluna renomeada para "Segunda-feira"/);
+  await page.waitForSelector('.tcol__name:text-is("Segunda-feira")');
+  assert.equal(fake.tasks.columns.find((c) => c.name === "Segunda-feira").status, "em_andamento");
+  // Esc cancela sem salvar
+  await page.locator('.tcol:has(.tcol__name:text-is("Segunda-feira")) .tcol__head').hover();
+  await page.locator('.tcol:has(.tcol__name:text-is("Segunda-feira")) [data-col-rename]').click();
+  await page.locator(".tcol__name-input").fill("Outro nome");
+  await page.locator(".tcol__name-input").press("Escape");
+  await page.waitForSelector('.tcol__name:text-is("Segunda-feira")');
+  assert.equal(fake.tasks.columns.some((c) => c.name === "Outro nome"), false);
   await shot("04-colunas");
-  // Não dá para apagar a única coluna de uma etapa
-  await page.locator('#columns-modal .colrow:has([data-col-field="name"][value="A fazer"]) [data-col-delete]').click();
-  await toastSays(/Precisa existir ao menos uma coluna/);
-  await page.click('#columns-modal [data-action="close-modal"]');
-  await page.waitForSelector("#columns-modal:not([open])", { state: "attached" });
-  await page.waitForSelector('.tcol__name:text-is("Revisão interna")');
-  assert.equal(fake.tasks.columns.find((c) => c.name === "Revisão interna").status, "em_revisao");
+  // E volta ao nome padrão
+  await page.locator('.tcol:has(.tcol__name:text-is("Segunda-feira")) .tcol__head').hover();
+  await page.locator('.tcol:has(.tcol__name:text-is("Segunda-feira")) [data-col-rename]').click();
+  await page.locator(".tcol__name-input").fill("Em andamento");
+  await page.locator(".tcol__name-input").press("Enter");
+  await page.waitForSelector('.tcol__name:text-is("Em andamento")');
 });
 
 await step("Novo conteúdo com \"Criar demanda de produção\" marcado cria a demanda ligada", async () => {
@@ -233,13 +244,13 @@ await step("Novo conteúdo com \"Criar demanda de produção\" marcado cria a de
   await page.locator('.tcard:has-text("Reels da fornada de domingo") .tcard__flag').waitFor();
 });
 
-await step("Cliente pede ajuste no conteúdo → a demanda ligada vai para Ajustes solicitados", async () => {
+await step("Cliente pede ajuste no conteúdo → a demanda ligada volta para Em andamento (a aprovação continua nas Aprovações)", async () => {
   const t = byTitle("Reels da fornada de domingo");
   store.setContentApproval(t.content_id, "ajustes");
-  assert.equal(byTitle("Reels da fornada de domingo").status, "ajustes");
+  assert.equal(byTitle("Reels da fornada de domingo").status, "em_andamento");
   await page.reload();
   await page.waitForSelector("#view-gestao:not([hidden]) .tcol");
-  await cardIn("Ajustes solicitados", "Reels da fornada de domingo").waitFor();
+  await cardIn("Em andamento", "Reels da fornada de domingo").waitFor();
 });
 
 await step("Arquivar tira do quadro e dá para restaurar", async () => {
@@ -319,11 +330,18 @@ await step("Celular: nenhum campo com letra menor que 16px (o iPhone daria zoom 
   assert.deepEqual(tiny, []);
 });
 
-await step("Nova demanda pede só o essencial: tipo, cliente, para quem e prazo com atalhos", async () => {
+await step("Nova demanda: prioridade no topo; detalhes, cliente, prazo, repetir e pra quem nessa ordem", async () => {
   await page.locator('[data-action="new-task"]:visible').first().click();
   await page.waitForSelector("#task-drawer[open] [data-task-new]");
-  assert.equal(await page.isVisible("[data-task-new] [name=description]"), false, "descrição em Mais detalhes");
-  assert.equal(await page.isVisible("[data-task-new] .pick-label"), false, "etiquetas em Mais detalhes");
+  assert.match(await page.textContent("#task-drawer .tp-head__title"), /Nova demanda/);
+  assert.match(await page.textContent("#task-drawer [data-prio-toggle]"), /Média/);
+  const y = await page.evaluate(() => {
+    const t = (s) => document.querySelector(`[data-task-new] ${s}`)?.getBoundingClientRect().top;
+    return [t("[name=description]"), t("[name=client_id]"), t("[name=due_date]"), t("[data-repeat]"), t(".tp-box--people")];
+  });
+  for (let i = 1; i < y.length; i++) assert.ok(y[i] >= y[i - 1] - 1, `ordem dos campos: ${JSON.stringify(y)}`);
+  assert.equal(await page.isVisible("[data-task-new] .pick-label"), false, "etiquetas recolhidas");
+  assert.match(await page.textContent("[data-task-new] .task-new__actions"), /Criar demanda/);
   await page.fill("[data-task-new] [name=title]", "Vídeo do aniversário da padaria");
   await page.click('[data-task-new] [data-due-quick]:has-text("Amanhã")');
   assert.equal(await page.inputValue("[data-task-new] [name=due_date]"), plus(1));

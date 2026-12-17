@@ -170,8 +170,8 @@ const MODALS = [
   ["novo-lote", "#/aprovacoes", ['[data-action="new-batch"]:visible']],
   ["editar-cliente", `#/cliente?id=${c1.id}`, ["[data-crm-edit]:visible"]],
   ["novo-membro", "#/equipe", ['[data-action="new-member"]:visible']],
-  ["pedido-edicao", "#/gestao", ['.qcreate [data-action="new-task"]:visible', '#task-drawer [data-new-kind="edicao"]:visible']],
-  ["nova-demanda-cartao", "#/gestao", ['.qcreate__title:visible']],
+  ["pedido-edicao", "#/gestao", ['#view-gestao [data-action="new-task"]:visible', '#task-drawer [data-new-kind="edicao"]:visible']],
+  ["nova-demanda-cartao", "#/gestao", ['#view-gestao [data-action="new-task"]:visible']],
   ["demandas-minhas", "#/demandas", ['[data-dnav-quem="minhas"]:visible']],
   ["avisos", "#/dashboard", ['[data-action="toggle-inbox"]']],
   ["menu", "#/dashboard", ["[data-sidebar-open]"]]

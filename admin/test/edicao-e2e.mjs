@@ -87,7 +87,7 @@ await step("Pedido de edição pelo quadro: formulário guiado, link inseguro re
   await signIn("admdg-teste", "Senha-de-teste-123");
   await page.waitForSelector("#view-gestao:not([hidden]) .tcol");
   // Um fluxo só para criar: "Mais opções" → tipo "Edição de vídeo"
-  await page.click('#view-gestao .qcreate [data-action="new-task"]');
+  await page.click('#view-gestao [data-action="new-task"]');
   await page.click('#task-drawer [data-new-kind="edicao"]');
   await page.waitForSelector("#task-drawer[open] [data-edit-new]");
   await page.fill("[data-edit-new] [name=title]", "Edição do vídeo institucional");

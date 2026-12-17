@@ -126,11 +126,12 @@ await step("Escolher \"Só as minhas\" no filtro do quadro acende o Minhas lá e
 });
 
 let created;
-await step("Criar: digitar o título e Enter cria e já abre o cartão", async () => {
-  assert.equal(await admin.locator("#view-gestao .qcreate select, #view-gestao .qcreate [data-tpl]").count(), 0, "a barra só pede o título");
+await step("Criar: Nova demanda abre o painel na hora; título + Enter cria e já abre o cartão", async () => {
   assert.equal(await admin.locator('#view-gestao [data-action="new-edit-request"]').count(), 0, "sem botão separado de Pedido de edição");
-  await admin.fill("#view-gestao .qcreate__title", "Carrossel de Natal");
-  await admin.press("#view-gestao .qcreate__title", "Enter");
+  await admin.click('#view-gestao [data-action="new-task"]');
+  await admin.waitForSelector("#task-drawer[open] [data-task-new] [name=title]");
+  await admin.fill("#task-drawer[open] [data-task-new] [name=title]", "Carrossel de Natal");
+  await admin.press("#task-drawer[open] [data-task-new] [name=title]", "Enter");
   await admin.waitForSelector("#task-drawer[open] .tcard-layout");
   created = fake.tasks.all().find((t) => t.title === "Carrossel de Natal");
   assert.ok(created, "demanda criada");

@@ -7,12 +7,12 @@
    O administrador (e quem edita tudo) pode ver as demandas de outra pessoa.
    Dá para mudar a etapa ali mesmo e abrir o item. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
-import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
-import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=b4465088f1";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, dueText, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=b4465088f1";
-import { stateBlock, loadingRows } from "../ui/states.js?v=b4465088f1";
-import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=b4465088f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
+import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
+import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=aeec61e2e0";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, dueText, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=aeec61e2e0";
+import { stateBlock, loadingRows } from "../ui/states.js?v=aeec61e2e0";
+import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=aeec61e2e0";
 
 const FORMAT_SHORT = { post: "Post", carrossel: "Carrossel", reels: "Reels", stories: "Stories", video: "Vídeo" };
 const shortDate = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "—");
@@ -36,6 +36,7 @@ export function setupTasks({ api, state, toast, openContent, openTask, unreadFor
   const navBadge = document.querySelector("[data-my-tasks]");
   let contents = [];
   let boardTasks = [];
+  let boardColumns = [];
   let person = null;     // de quem são as demandas mostradas (padrão: eu)
 
   const clientName = (id) => (id ? state.clients.find((c) => c.id === id)?.name || "Cliente" : "Interno da agência");
@@ -98,7 +99,7 @@ export function setupTasks({ api, state, toast, openContent, openTask, unreadFor
         <label class="task-card__prod">
           <span class="visually-hidden">Etapa</span>
           <select class="field__input" data-task-status="${esc(t.id)}">
-            ${Object.entries(TASK_STATUS).map(([k, v]) => `<option value="${esc(k)}" ${k === t.status ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
+            ${BOARD_STAGES.map((k) => `<option value="${esc(k)}" ${k === boardStage(t.status) ? "selected" : ""}>${esc(stageName(k, boardColumns))}</option>`).join("")}
           </select>
         </label>
       </article>`;
@@ -143,7 +144,7 @@ export function setupTasks({ api, state, toast, openContent, openTask, unreadFor
   }
 
   async function fetchAll() {
-    [contents, boardTasks] = await Promise.all([api.listContents({}), api.listTasks().catch(() => [])]);
+    [contents, boardTasks, boardColumns] = await Promise.all([api.listContents({}), api.listTasks().catch(() => []), api.listColumns().catch(() => [])]);
   }
   let first = true;
   async function load() {
@@ -206,7 +207,7 @@ export function setupTasks({ api, state, toast, openContent, openTask, unreadFor
     try {
       const saved = await api.updateTask(t.id, t.version, { status: select.value });
       boardTasks = boardTasks.map((x) => (x.id === t.id ? { ...x, ...saved } : x));
-      toast(select.value === "concluido" ? `"${t.title}" concluída` : `Etapa: ${TASK_STATUS[select.value].label}`);
+      toast(select.value === "concluido" ? `"${t.title}" concluída` : `Etapa: ${stageName(select.value, boardColumns)}`);
       render();
       syncBadge();
     } catch (error) {

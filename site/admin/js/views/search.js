@@ -5,11 +5,11 @@
      que estão à vista para o perfil dela.
    - Busca ao abrir (e reaproveita por 60 s); ignora acentos e maiúsculas. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
-import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
-import { closeDialog, wireDialog } from "../ui/dialogs.js?v=b4465088f1";
-import { TASK_STATUS, dueParts } from "../domain/tasks.js?v=b4465088f1";
-import { FORMATS } from "../domain/rules.js?v=b4465088f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
+import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
+import { closeDialog, wireDialog } from "../ui/dialogs.js?v=aeec61e2e0";
+import { TASK_STATUS, boardStage, dueParts } from "../domain/tasks.js?v=aeec61e2e0";
+import { FORMATS } from "../domain/rules.js?v=aeec61e2e0";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const shortDay = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().slice(0, 2).join("/") : "");
@@ -66,7 +66,7 @@ export function setupSearch({ api, state, navigate, openTask, openContent, openC
     if (data) {
       const tasks = pick(data.tasks.filter((t) => !t.archived_at), (t) => `${t.title} ${clientName(t.client_id)}`, q, words);
       if (tasks.length) groups.push({ title: "Demandas", rows: tasks.map((t) => ({ kind: "task", id: t.id, title: t.title, icon: t.kind === "edicao" ? "play" : "layers",
-        meta: [clientName(t.client_id), TASK_STATUS[t.status]?.label, t.due_at ? `entrega ${shortDay(dueParts(t.due_at).date)}` : ""].filter(Boolean).join(" · ") })) });
+        meta: [clientName(t.client_id), TASK_STATUS[boardStage(t.status)]?.label, t.due_at ? `entrega ${shortDay(dueParts(t.due_at).date)}` : ""].filter(Boolean).join(" · ") })) });
       const contents = pick(data.contents, (c) => `${c.title} ${clientName(c.client_id)}`, q, words);
       if (contents.length) groups.push({ title: "Conteúdos", rows: contents.map((c) => ({ kind: "content", id: c.id, title: c.title, icon: "calendar",
         meta: [clientName(c.client_id), FORMATS[c.format]?.label, c.scheduled_date ? `publica ${shortDay(c.scheduled_date)}` : ""].filter(Boolean).join(" · ") })) });

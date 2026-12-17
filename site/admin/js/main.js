@@ -9,40 +9,40 @@
    O banco aplica as mesmas regras (RLS): esconder a tela não é a proteção.
    ========================================================================== */
 
-import { $, on } from "../../js/lib/dom.js?v=b4465088f1";
-import { icon, brandMark } from "../../js/lib/icons.js?v=b4465088f1";
-import { toast } from "../../js/ui/toast.js?v=b4465088f1";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=b4465088f1";
-import { createAuth } from "../../js/lib/auth.js?v=b4465088f1";
-import { createStorage } from "../../js/lib/storage.js?v=b4465088f1";
-import { createSupabaseStore } from "./data/store.js?v=b4465088f1";
-import { createApi } from "./api.js?v=b4465088f1";
-import { validateContentFilters } from "./domain/rules.js?v=b4465088f1";
-import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=b4465088f1";
-import { createDeleteFlow } from "./ui/delete.js?v=b4465088f1";
-import { setupClients } from "./views/clients.js?v=b4465088f1";
-import { setupContents } from "./views/contents.js?v=b4465088f1";
-import { setupAccess } from "./views/access.js?v=b4465088f1";
-import { setupImport } from "./views/import.js?v=b4465088f1";
-import { setupAds } from "./views/ads.js?v=b4465088f1";
-import { setupBrand } from "./views/brand.js?v=b4465088f1";
-import { setupApprovals } from "./views/approvals.js?v=b4465088f1";
-import { setupTrash } from "./views/trash.js?v=b4465088f1";
-import { setupTeam } from "./views/team.js?v=b4465088f1";
-import { setupTasks } from "./views/tasks.js?v=b4465088f1";
-import { setupBoard } from "./views/board.js?v=b4465088f1";
-import { formatFromContent } from "./domain/tasks.js?v=b4465088f1";
-import { setupHome } from "./views/home.js?v=b4465088f1";
-import { setupInbox } from "./views/inbox.js?v=b4465088f1";
-import { setupPush } from "./views/push.js?v=b4465088f1";
-import { wireMenus } from "./ui/menu.js?v=b4465088f1";
-import { labelTables } from "./ui/table-labels.js?v=b4465088f1";
-import { setupSearch } from "./views/search.js?v=b4465088f1";
-import { setupFinance } from "./views/finance.js?v=b4465088f1";
-import { setupCrm } from "./views/crm.js?v=b4465088f1";
-import { setupDashboard } from "./views/dashboard.js?v=b4465088f1";
-import { setupSettings } from "./views/settings.js?v=b4465088f1";
-import { setupDemandasNav } from "./ui/demandas-nav.js?v=b4465088f1";
+import { $, on } from "../../js/lib/dom.js?v=aeec61e2e0";
+import { icon, brandMark, brandLogo } from "../../js/lib/icons.js?v=aeec61e2e0";
+import { toast } from "../../js/ui/toast.js?v=aeec61e2e0";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=aeec61e2e0";
+import { createAuth } from "../../js/lib/auth.js?v=aeec61e2e0";
+import { createStorage } from "../../js/lib/storage.js?v=aeec61e2e0";
+import { createSupabaseStore } from "./data/store.js?v=aeec61e2e0";
+import { createApi } from "./api.js?v=aeec61e2e0";
+import { validateContentFilters } from "./domain/rules.js?v=aeec61e2e0";
+import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=aeec61e2e0";
+import { createDeleteFlow } from "./ui/delete.js?v=aeec61e2e0";
+import { setupClients } from "./views/clients.js?v=aeec61e2e0";
+import { setupContents } from "./views/contents.js?v=aeec61e2e0";
+import { setupAccess } from "./views/access.js?v=aeec61e2e0";
+import { setupImport } from "./views/import.js?v=aeec61e2e0";
+import { setupAds } from "./views/ads.js?v=aeec61e2e0";
+import { setupBrand } from "./views/brand.js?v=aeec61e2e0";
+import { setupApprovals } from "./views/approvals.js?v=aeec61e2e0";
+import { setupTrash } from "./views/trash.js?v=aeec61e2e0";
+import { setupTeam } from "./views/team.js?v=aeec61e2e0";
+import { setupTasks } from "./views/tasks.js?v=aeec61e2e0";
+import { setupBoard } from "./views/board.js?v=aeec61e2e0";
+import { formatFromContent } from "./domain/tasks.js?v=aeec61e2e0";
+import { setupHome } from "./views/home.js?v=aeec61e2e0";
+import { setupInbox } from "./views/inbox.js?v=aeec61e2e0";
+import { setupPush } from "./views/push.js?v=aeec61e2e0";
+import { wireMenus } from "./ui/menu.js?v=aeec61e2e0";
+import { labelTables } from "./ui/table-labels.js?v=aeec61e2e0";
+import { setupSearch } from "./views/search.js?v=aeec61e2e0";
+import { setupFinance } from "./views/finance.js?v=aeec61e2e0";
+import { setupCrm } from "./views/crm.js?v=aeec61e2e0";
+import { setupDashboard } from "./views/dashboard.js?v=aeec61e2e0";
+import { setupSettings } from "./views/settings.js?v=aeec61e2e0";
+import { setupDemandasNav } from "./ui/demandas-nav.js?v=aeec61e2e0";
 
 /* O painel não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (veja .admin em admin.css). */
@@ -223,6 +223,10 @@ async function showRoute() {
   if (previous && previous !== state.route) document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   state.filters = state.route === "conteudos" ? validateContentFilters(Object.fromEntries(new URLSearchParams(query))) : {};
   document.querySelectorAll("[data-view]").forEach((view) => { view.hidden = view.dataset.view !== state.route && !(view.dataset.viewAlso || "").split(" ").includes(state.route); });
+  // Troca de seção com uma entrada curta (some com "reduzir movimento", via CSS)
+  if (previous !== state.route) {
+    document.querySelectorAll("[data-view]:not([hidden])").forEach((view) => { view.classList.remove("view-enter"); void view.offsetWidth; view.classList.add("view-enter"); });
+  }
   document.querySelectorAll("[data-route]").forEach((link) => {
     if (link.dataset.route === state.route || (link.dataset.routeAlso || "").split(" ").includes(state.route)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -421,6 +425,7 @@ function hydrateIcons(root = document) {
     node.removeAttribute("data-icon");
   });
   root.querySelectorAll('[data-slot="brand-mark"]').forEach((node) => { node.innerHTML = brandMark(); });
+  root.querySelectorAll('[data-slot="brand-logo"]').forEach((node) => { node.innerHTML = brandLogo(); });
 }
 
 /* ---------- Menu lateral: recolher (computador) e abrir/fechar (celular) ---------- */

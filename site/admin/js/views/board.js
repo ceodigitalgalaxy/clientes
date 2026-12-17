@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
-import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=b4465088f1";
-import { wireDialog } from "../ui/dialogs.js?v=b4465088f1";
-import { stateBlock } from "../ui/states.js?v=b4465088f1";
-import { avatars, clientDotClass } from "./contents.js?v=b4465088f1";
-import { setupTaskPanel } from "./task-panel.js?v=b4465088f1";
-import { createBulk } from "../ui/bulk.js?v=b4465088f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
+import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=aeec61e2e0";
+import { wireDialog } from "../ui/dialogs.js?v=aeec61e2e0";
+import { stateBlock } from "../ui/states.js?v=aeec61e2e0";
+import { avatars, clientDotClass } from "./contents.js?v=aeec61e2e0";
+import { setupTaskPanel } from "./task-panel.js?v=aeec61e2e0";
+import { createBulk } from "../ui/bulk.js?v=aeec61e2e0";
 
 const QUICK = [["", "Todas"], ["atrasadas", "Atrasadas"], ["semana", "Esta semana"], ["sem_resp", "Sem responsável"]];
 const GROUPS = [["cliente", "Cliente"], ["pessoa", "Responsável"], ["etapa", "Etapa"]];
@@ -93,7 +93,12 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
   }
 
   /* ---------------- Quadro ---------------- */
-  const columnOf = (t) => columns.find((c) => c.id === t.column_id && !c.hidden) || columns.find((c) => !c.hidden && c.status === t.status);
+  // Coluna da demanda: a dela (se estiver à vista) ou a primeira à vista da mesma etapa interna.
+  // Etapas antigas (revisão, aguardando, ajustes) caem em "Em andamento".
+  const shown = (c) => !c.hidden && BOARD_STAGES.includes(c.status);
+  const columnOf = (t) => columns.find((c) => c.id === t.column_id && shown(c))
+    || columns.find((c) => shown(c) && c.status === boardStage(t.status))
+    || columns.find(shown);
   function card(t) {
     const subs = tasks.filter((s) => s.parent_id === t.id);
     const done = subs.filter((s) => s.status === "concluido").length;
@@ -158,7 +163,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
   function listRow(t) {
     const due = dueState(t.due_at, t.status);
     const ids = (t.task_assignees || []).map((a) => a.user_id);
-    const st = TASK_STATUS[t.status] || TASK_STATUS.a_fazer;
+    const st = { color: columnOf(t)?.color || TASK_STATUS[boardStage(t.status)].color, label: columnOf(t)?.name || stageName(t.status, columns) };
     const subs = tasks.filter((s) => s.parent_id === t.id);
     const checks = t.task_checklist || [];
     return `<li class="trow${t.status === "concluido" ? " is-done" : ""}${isPinned(t) ? " is-pinned" : ""}" data-pick-row>
@@ -176,11 +181,11 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
 
   function renderList(top) {
     const items = top.filter(passesQuick).sort(urgencyCompare);
-    const keyOf = (t) => (groupBy === "pessoa" ? ((t.task_assignees || [])[0]?.user_id || "") : groupBy === "etapa" ? t.status : (t.client_id || ""));
-    const nameOf = (k) => (groupBy === "pessoa" ? (k ? (state.team.find((m) => m.user_id === k)?.name || "Pessoa") : "Sem responsável") : groupBy === "etapa" ? (TASK_STATUS[k]?.label || k) : clientName(k || null));
+    const keyOf = (t) => (groupBy === "pessoa" ? ((t.task_assignees || [])[0]?.user_id || "") : groupBy === "etapa" ? boardStage(t.status) : (t.client_id || ""));
+    const nameOf = (k) => (groupBy === "pessoa" ? (k ? (state.team.find((m) => m.user_id === k)?.name || "Pessoa") : "Sem responsável") : groupBy === "etapa" ? stageName(k, columns) : clientName(k || null));
     const groups = new Map();
     for (const t of items) { const k = keyOf(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
-    const order = groupBy === "etapa" ? Object.keys(TASK_STATUS) : null;
+    const order = groupBy === "etapa" ? BOARD_STAGES : null;
     // Por etapa: na ordem do fluxo. Por cliente/pessoa: o grupo com a demanda mais urgente vem primeiro
     // (os itens já chegam em ordem de urgência, então a ordem de entrada no Map é a certa)
     const entries = order ? [...groups.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])) : [...groups.entries()];
@@ -208,7 +213,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       return;
     }
     tbulk.clear();
-    const visible = columns.filter((c) => !c.hidden);
+    const visible = columns.filter(shown).sort((a, b) => a.position - b.position);
     const top = tasks.filter((t) => !t.parent_id && !t.archived_at && matches(t));
     const any = Object.values(filters).some(Boolean);
     view.querySelector("[data-board-count]").textContent = `${top.length} ${top.length === 1 ? "demanda" : "demandas"}${any ? " com esses filtros" : ""}`;
@@ -216,7 +221,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       const items = top.filter((t) => columnOf(t)?.id === c.id).sort(urgencyCompare);   // urgentes fixadas, depois a mais atrasada
       return `
         <section class="tcol tcol--${esc(c.color)}" data-tcol="${esc(c.id)}" aria-label="${esc(c.name)}">
-          <header class="tcol__head"><span class="tcol__dot" aria-hidden="true"></span><h2 class="tcol__name">${esc(c.name)}</h2><span class="tcol__count">${items.length}</span></header>
+          <header class="tcol__head"><span class="tcol__dot" aria-hidden="true"></span><h2 class="tcol__name" data-col-name="${esc(c.id)}">${esc(c.name)}</h2>${state.can.admin ? `<button class="tcol__rename" type="button" data-col-rename="${esc(c.id)}" aria-label="Renomear a coluna ${esc(c.name)}" title="Renomear">${icon("edit")}</button>` : ""}<span class="tcol__count">${items.length}</span></header>
           <div class="tcol__items" data-tcol-items="${esc(c.id)}">${items.map(card).join("")}</div>
           <form class="tcol__add" data-quick-add="${esc(c.id)}" novalidate>
             <input class="field__input" name="title" maxlength="200" placeholder="+ Adicionar demanda" aria-label="Nova demanda em ${esc(c.name)}" autocomplete="off">
@@ -227,7 +232,6 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
 
   async function load() {
     renderBar();
-    if (!qc.innerHTML) renderQuick();
     if (!loaded) { root.setAttribute("aria-busy", "true"); root.innerHTML = `<div class="tcol tcol--loading skeleton"></div>`.repeat(4); }
     try {
       [tasks, columns, labels, projects] = await Promise.all([api.listTasks(), api.listColumns(), api.listLabels(), api.listProjects()]);
@@ -240,38 +244,9 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     }
   }
 
-  /* ---------------- Criar: um fluxo só (proposta de melhorias, ponto 6) ----------------
-     Digita o título, Enter, e o cartão abre (como no Trello). Cliente e pessoa vêm do filtro
-     do quadro; o modelo (Post, Reels…) se escolhe dentro do cartão. "Mais opções" abre o
-     formulário completo (repetir, pedido de edição, post do calendário). */
-  const qc = document.createElement("form");
-  qc.className = "qcreate";
-  qc.noValidate = true;
-  qc.setAttribute("aria-label", "Nova demanda");
-  bar.before(qc);
-  function renderQuick() {
-    qc.innerHTML = `
-      <div class="qcreate__row">
-        <input class="field__input qcreate__title" name="title" maxlength="200" autocomplete="off" placeholder="+ Nova demanda (Enter cria)" aria-label="Título da nova demanda">
-        <button class="btn btn--primary" type="submit">${icon("plus")}<span>Criar</span></button>
-        <button class="btn btn--ghost" type="button" data-action="new-task">Mais opções</button>
-      </div>`;
-  }
-  qc.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const title = qc.elements.title.value.trim();
-    if (!title) { qc.elements.title.focus(); return; }
-    const btn = qc.querySelector("[type=submit]");
-    btn.disabled = true;
-    const preset = presetFromFilters();
-    try {
-      const created = await api.createTask({ title, client_id: preset.client_id }, { assignees: preset.assignees || [state.me?.user_id].filter(Boolean) });
-      board.upsert(created);
-      qc.elements.title.value = "";
-      panel.open(created.id);
-    } catch (error) { toast(error.message, "error"); }
-    finally { btn.disabled = false; }
-  });
+  /* ---------------- Criar ----------------
+     O botão "Nova demanda" (no topo de Demandas e da Rotina) abre o painel lateral direto,
+     com todos os campos. No quadro, "+ Adicionar demanda" em cada coluna cria rápido só com o título. */
   on(root, "click", "[data-quick]", (event, b) => { quick = b.dataset.quick; render(); });
   on(root, "change", "[data-group-by]", (event, el) => { groupBy = el.value; try { localStorage.setItem("dg-painel-demandas-grupo", groupBy); } catch { /* só não lembra */ } render(); });
 
@@ -281,7 +256,11 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     client_id: filters.client && filters.client !== "interno" ? filters.client : "",
     assignees: filters.person ? [filters.person === "me" ? state.me?.user_id : filters.person].filter(Boolean) : undefined
   });
-  on(document, "click", '[data-action="new-task"]', async () => { if (!loaded) await load(); panel.openNew(presetFromFilters()); });
+  // Abre o painel na hora (sem esperar o quadro carregar); as etiquetas entram quando o quadro chegar
+  on(document, "click", '[data-action="new-task"]', () => {
+    panel.openNew(presetFromFilters());
+    if (!loaded) load().then(() => panel.refreshNewLabels?.()).catch(() => {});
+  });
   on(document, "click", '[data-action="new-edit-request"]', () => panel.openNew({ kind: "edicao", client_id: presetFromFilters().client_id }));
   on(root, "submit", "[data-quick-add]", async (event, form) => {
     event.preventDefault();
@@ -366,17 +345,50 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     }
   }
 
+  /* ---------------- Renomear a coluna direto no quadro (só administrador) ----------------
+     Lápis discreto ao passar o mouse; Enter ou sair do campo salva, Esc desiste. */
+  on(root, "click", "[data-col-rename]", (event, b) => {
+    const id = b.dataset.colRename;
+    const col = columns.find((c) => c.id === id);
+    const h = root.querySelector(`[data-col-name="${CSS.escape(id)}"]`);
+    if (!col || !h || h.querySelector("input")) return;
+    const head = h.closest(".tcol__head");
+    head.classList.add("is-renaming");
+    h.innerHTML = `<input class="tcol__name-input" value="${esc(col.name)}" maxlength="40" aria-label="Nome da coluna" autocomplete="off">`;
+    const input = h.querySelector("input");
+    input.focus(); input.select();
+    let done = false;
+    const finish = async (save) => {
+      if (done) return; done = true;
+      const name = input.value.trim();
+      head.classList.remove("is-renaming");
+      if (!save || !name || name === col.name) { h.textContent = col.name; return; }
+      h.textContent = name;
+      try {
+        const saved = await api.saveColumn(id, { name });
+        columns = columns.map((c) => (c.id === id ? saved : c));
+        render();
+        toast(`Coluna renomeada para "${saved.name}"`);
+      } catch (error) { h.textContent = col.name; toast(error.message, "error"); }
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); finish(true); }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    input.addEventListener("blur", () => finish(true));
+  });
+
   /* ---------------- Colunas (só administrador) ---------------- */
   const colModal = $("#columns-modal");
   const colList = colModal.querySelector("[data-columns]");
   wireDialog(colModal);
   function renderColumns() {
-    const sorted = [...columns].sort((a, b) => a.position - b.position);
+    const sorted = columns.filter((c) => BOARD_STAGES.includes(c.status)).sort((a, b) => a.position - b.position);
     colList.innerHTML = sorted.map((c, i) => `
       <li class="colrow" data-colrow="${esc(c.id)}">
         <span class="tcol__dot tcol--${esc(c.color)}" aria-hidden="true"></span>
         <input class="field__input" data-col-field="name" value="${esc(c.name)}" maxlength="40" aria-label="Nome da coluna">
-        <select class="field__input" data-col-field="status" aria-label="Etapa oficial" title="Etapa oficial (vale nos relatórios e nas regras)">${options(Object.entries(TASK_STATUS).map(([k, v]) => [k, v.label]), c.status)}</select>
+        <select class="field__input" data-col-field="status" aria-label="Etapa oficial" title="Etapa oficial (vale nos relatórios e nas regras)">${options(BOARD_STAGES.map((k) => [k, TASK_STATUS[k].label]), boardStage(c.status))}</select>
         <select class="field__input" data-col-field="color" aria-label="Cor">${options(Object.entries(COLORS), c.color)}</select>
         <label class="check"><input type="checkbox" data-col-field="hidden" ${c.hidden ? "checked" : ""}><span>Esconder</span></label>
         <span class="colrow__move">
@@ -391,7 +403,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     const id = el.closest("[data-colrow]").dataset.colrow;
     const field = el.dataset.colField;
     const value = field === "hidden" ? el.checked : el.value;
-    if (field === "hidden" && value && columns.filter((c) => !c.hidden && c.id !== id).length === 0) { el.checked = false; toast("Deixe pelo menos uma coluna à vista.", "info"); return; }
+    if (field === "hidden" && value && columns.filter((c) => shown(c) && c.id !== id).length === 0) { el.checked = false; toast("Deixe pelo menos uma coluna à vista.", "info"); return; }
     try {
       const saved = await api.saveColumn(id, { [field]: value });
       columns = columns.map((c) => (c.id === id ? saved : c));
@@ -401,14 +413,14 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     } catch (error) { toast(error.message, "error"); renderColumns(); }
   });
   on(colList, "click", "[data-col-move]", async (event, b) => {
-    const sorted = [...columns].sort((a, c) => a.position - c.position);
+    const sorted = columns.filter((c) => BOARD_STAGES.includes(c.status)).sort((a, c) => a.position - c.position);
     const i = sorted.findIndex((c) => c.id === b.closest("[data-colrow]").dataset.colrow);
     const j = i + Number(b.dataset.colMove);
     if (j < 0 || j >= sorted.length) return;
     [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
     try {
       const saved = await Promise.all(sorted.map((c, k) => (c.position === k + 1 ? c : api.saveColumn(c.id, { position: k + 1 }))));
-      columns = saved;
+      columns = [...columns.filter((c) => !BOARD_STAGES.includes(c.status)), ...saved];
       renderColumns();
       render();
     } catch (error) { toast(error.message, "error"); }

@@ -83,10 +83,9 @@ await step("Cria a demanda e abre o painel com Subtarefas, Checklist e Comentár
   await page.fill("[data-task-new] [name=title]", "Campanha de Natal");
   await page.click("[data-task-new] [data-open-after]");
   await panelReady();
-  for (const title of ["Subtarefas", "Checklist"]) assert.ok(await page.isVisible(`#task-body .detail__title:has-text("${title}")`), title);
+  for (const title of ["Subtarefas", "Checklist"]) assert.ok(await page.isVisible(`#task-body :is(.detail__title, .tp-sec__title):has-text("${title}")`), title);
   assert.ok(await page.isVisible("[data-task-comment-form]"), "comentários à vista");
-  assert.ok(await page.isVisible("#task-body .history-toggle__summary"), "histórico fechado, com o botão para abrir");
-  assert.equal(await page.isVisible("[data-task-history]"), false);
+  assert.equal(await page.locator("#task-body .history-toggle__summary, #task-body [data-task-history]").count(), 0, "o painel não tem mais histórico");
 });
 
 await step("Subtarefa entregue para outra pessoa: avisa ela e o responsável da demanda continua o mesmo", async () => {
@@ -159,13 +158,9 @@ await step("Editar o próprio comentário guarda o texto anterior", async () => 
   assert.equal(fake.tasks.comments[0].body, "Oi @Ana Designer, pode separar as fotos até sexta?");
 });
 
-await step("Histórico separado dos comentários e fechado até abrir", async () => {
-  await page.click("#task-body .history-toggle__summary");
-  await page.waitForSelector("[data-task-history] .history__item");
-  assert.match(await page.textContent("[data-task-history]"), /Demanda criada/);
-  assert.equal((await page.$$eval("[data-task-history] .history__title", (n) => n.map((x) => x.textContent))).some((t) => /pode separar/.test(t)), false, "comentário não se mistura com o histórico");
-  await page.click("#task-body .history-toggle__summary");
-  await page.waitForSelector("[data-task-history]", { state: "hidden" });
+await step("Comentários ficam por último no painel", async () => {
+  const last = await page.evaluate(() => [...document.querySelectorAll("#task-drawer .tcard-layout > *")].filter((el) => el.offsetParent).at(-1)?.className || "");
+  assert.match(last, /tp-sec--comments/);
 });
 
 await step("Etiquetas (administrador): renomear, arquivar e criar; arquivada some das escolhas", async () => {

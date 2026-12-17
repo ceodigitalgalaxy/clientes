@@ -5,14 +5,14 @@
      recente, em cartões compactos (clicar abre o conteúdo).
    Tudo vem do banco já recortado pelas permissões (cada um vê os clientes dele). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
-import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
-import { todayISO, addDays, longDayLabel, monthLabel, stampLabel } from "../../../js/lib/dates.js?v=b4465088f1";
-import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=b4465088f1";
-import { stateBlock } from "../ui/states.js?v=b4465088f1";
-import { avatars, eventText, clientDotClass } from "./contents.js?v=b4465088f1";
-import { toneLabels, attentionItems } from "./contents-calendar.js?v=b4465088f1";
-import { dueParts, dueState, dueText, publishText } from "../domain/tasks.js?v=b4465088f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
+import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
+import { todayISO, addDays, longDayLabel, monthLabel, stampLabel } from "../../../js/lib/dates.js?v=aeec61e2e0";
+import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=aeec61e2e0";
+import { stateBlock } from "../ui/states.js?v=aeec61e2e0";
+import { avatars, eventText, clientDotClass } from "./contents.js?v=aeec61e2e0";
+import { toneLabels, attentionItems } from "./contents-calendar.js?v=aeec61e2e0";
+import { dueParts, dueState, dueText, publishText } from "../domain/tasks.js?v=aeec61e2e0";
 
 const WITH_CLIENT = ["aguardando_aprovacao", "reenviado"];
 const DONE = ["agendado", "publicado"];
@@ -44,8 +44,8 @@ export function setupHome({ api, state, navigate, openContent, openTask, focusCo
         ${people(c)}
       </li>`;
   }
-  const card = (id, title, iconName, body, action = "") => `
-    <section class="hcard" aria-labelledby="${id}">
+  const card = (id, title, iconName, body, action = "", cls = "") => `
+    <section class="hcard hcard--${id}${cls ? ` ${cls}` : ""}" aria-labelledby="${id}">
       <header class="hcard__head"><h2 class="hcard__title" id="${id}">${icon(iconName)}${esc(title)}</h2>${action}</header>
       ${body}
     </section>`;
@@ -100,7 +100,7 @@ export function setupHome({ api, state, navigate, openContent, openTask, focusCo
           <button type="button" data-home-scope="equipe" aria-pressed="${scope === "equipe"}">Equipe</button>
         </div>
       </div>
-      <ul class="kpis" aria-label="Resumo: ${esc(whose.toLowerCase())}">
+      <ul class="kpis kpis--bar" aria-label="Resumo: ${esc(whose.toLowerCase())}">
         ${kpi("atencao", late, late === 1 ? "Atrasada" : "Atrasadas", "late", "prazo vencido")}
         ${kpi("atencao", soon, "Vencem logo", "soon", labels.atencao.label.toLowerCase())}
         ${kpi(state.can.send ? "aprovacoes" : "mes", withClient, "Aguardando cliente", "client", "aguardando aprovação")}
@@ -114,7 +114,8 @@ export function setupHome({ api, state, navigate, openContent, openTask, focusCo
         ${card("h-att", "Atrasadas e vencendo logo", "bell",
           (mine.length && attOthers.length ? `<p class="hcard__hint-line">Da equipe, fora as que já estão em Minhas demandas.</p>` : "")
           + (attOthers.length ? `<ul class="hlist">${(attAll ? attOthers : attOthers.slice(0, 5)).map(({ c, n, tone }) => item(c, { when: whenLabel(n), tone })).join("")}</ul>` : empty(att.length ? "O resto está em dia." : "Nada atrasado nem vencendo logo. Tudo em dia.")),
-          attOthers.length > 5 ? `<button class="link-btn" type="button" data-home-att-all aria-expanded="${attAll}">${attAll ? "Mostrar menos" : `Ver todas (${attOthers.length})`}</button>` : "")}
+          attOthers.length > 5 ? `<button class="link-btn" type="button" data-home-att-all aria-expanded="${attAll}">${attAll ? "Mostrar menos" : `Ver todas (${attOthers.length})`}</button>` : "",
+          attOthers.length ? "hcard--alert" : "")}
         ${card("h-next", "Próximas publicações", "calendar",
           next.length ? `<ul class="hlist">${next.map((c) => item(c, { when: publishText(c.scheduled_date, c.scheduled_time, today), tone: toneOf(c) })).join("")}</ul>` : empty("Nada programado para os próximos 7 dias."),
           `<button class="link-btn" type="button" data-home-go="semana">Ver a semana</button>`)}
