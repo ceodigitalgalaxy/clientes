@@ -17,11 +17,11 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=416cc6641e"></script>
+  <script src="js/theme-boot.js?v=b4465088f1"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=416cc6641e">
-  <link rel="stylesheet" href="css/admin.css?v=416cc6641e">
-  <script type="module" src="js/main.js?v=416cc6641e"></script>
+  <link rel="stylesheet" href="../css/style.css?v=b4465088f1">
+  <link rel="stylesheet" href="css/admin.css?v=b4465088f1">
+  <script type="module" src="js/main.js?v=b4465088f1"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -53,13 +53,20 @@
   <!-- Menu lateral fixo (recolhível; no celular abre pelo botão ☰) -->
   <aside class="sidebar" id="sidebar" aria-label="Menu do painel">
     <div class="sidebar__head">
-      <a class="sidebar__brand" href="#/dashboard" aria-label="Digital Galaxy · painel">
+      <a class="sidebar__brand" href="#/inicio" aria-label="Digital Galaxy · painel">
         <span class="sidebar__logo" data-slot="brand-mark" aria-hidden="true"></span>
         <span class="sidebar__name">Digital Galaxy</span>
       </a>
       <button class="icon-btn sidebar__close" type="button" data-sidebar-close aria-label="Fechar menu" data-icon="close"></button>
     </div>
     <nav class="admin-nav" aria-label="Seções do painel">
+      <p class="admin-nav__group" aria-hidden="true"><span class="admin-nav__text">Produção</span></p>
+      <a class="admin-nav__link" href="#/inicio" data-route="inicio" data-icon="home"><span class="admin-nav__text">Rotina</span></a>
+      <a class="admin-nav__link" href="#/gestao" data-route="gestao" data-route-also="demandas conteudos anuncios" data-nav-demandas data-icon="layers"><span class="admin-nav__text">Demandas</span><span class="nav-badge" data-my-tasks hidden></span></a>
+      <a class="admin-nav__link" href="#/aprovacoes" data-route="aprovacoes" data-icon="check" data-needs="send"><span class="admin-nav__text">Aprovações</span><span class="nav-badge" data-approvals-attention hidden></span></a>
+      <a class="admin-nav__link" href="#/lixeira" data-route="lixeira" data-icon="trash" data-needs="admin"><span class="admin-nav__text">Lixeira</span></a>
+
+      <p class="admin-nav__group" aria-hidden="true" data-nav-gestao><span class="admin-nav__text">Gestão</span></p>
       <a class="admin-nav__link" href="#/dashboard" data-route="dashboard" data-icon="dashboard" data-needs="finance"><span class="admin-nav__text">Dashboard</span></a>
       <a class="admin-nav__link" href="#/clientes" data-route="clientes" data-icon="users" data-needs="admin"><span class="admin-nav__text">Clientes</span></a>
       <div class="nav-group" data-needs="finance">
@@ -74,15 +81,7 @@
       <a class="admin-nav__link" href="#/pagamentos" data-route="pagamentos" data-icon="calendarCheck" data-needs="finance"><span class="admin-nav__text">Calendário de pagamentos</span></a>
       <a class="admin-nav__link" href="#/contratos" data-route="contratos" data-icon="fileText" data-needs="finance"><span class="admin-nav__text">Contratos e serviços</span></a>
       <a class="admin-nav__link" href="#/relatorios" data-route="relatorios" data-icon="chart" data-needs="finance"><span class="admin-nav__text">Relatórios</span></a>
-
-      <p class="admin-nav__group" aria-hidden="true"><span class="admin-nav__text">Produção</span></p>
-      <a class="admin-nav__link" href="#/inicio" data-route="inicio" data-icon="home"><span class="admin-nav__text">Minha rotina</span></a>
-      <a class="admin-nav__link" href="#/demandas" data-route="demandas" data-icon="list"><span class="admin-nav__text">Minhas demandas</span><span class="nav-badge" data-my-tasks hidden></span></a>
-      <a class="admin-nav__link" href="#/gestao" data-route="gestao" data-icon="layers"><span class="admin-nav__text">Demandas</span></a>
-      <a class="admin-nav__link" href="#/conteudos" data-route="conteudos" data-icon="calendar"><span class="admin-nav__text">Conteúdos</span></a>
-      <a class="admin-nav__link" href="#/aprovacoes" data-route="aprovacoes" data-icon="check" data-needs="send"><span class="admin-nav__text">Aprovações</span><span class="nav-badge" data-approvals-attention hidden></span></a>
       <a class="admin-nav__link" href="#/equipe" data-route="equipe" data-icon="user" data-needs="admin"><span class="admin-nav__text">Equipe</span></a>
-      <a class="admin-nav__link" href="#/lixeira" data-route="lixeira" data-icon="trash" data-needs="admin"><span class="admin-nav__text">Lixeira</span></a>
     </nav>
     <div class="sidebar__foot">
       <a class="admin-nav__link" href="#/configuracoes" data-route="configuracoes" data-icon="settings"><span class="admin-nav__text">Configurações</span></a>
@@ -122,12 +121,26 @@
     <section class="view" id="view-conteudos" data-view="conteudos" aria-labelledby="conteudos-title" hidden>
       <div class="view__head">
         <div>
-          <h1 class="view__title" id="conteudos-title">Conteúdos</h1>
+          <h1 class="view__title" id="conteudos-title">Demandas</h1>
+          <p class="view__count">Calendário dos posts de cada cliente</p>
         </div>
         <div class="view__buttons">
           <a class="btn btn--ghost" href="#/importar" data-needs="edit" data-icon="download" title="Importar planilha">Importar</a>
           <button class="btn btn--primary" type="button" data-action="new-content" data-icon="sparkle" data-needs="edit">Novo conteúdo</button>
         </div>
+      </div>
+
+      <div class="dnav" data-dnav>
+        <div class="seg seg--sm dnav__who" role="group" aria-label="De quem são as demandas">
+          <button type="button" data-dnav-quem="minhas" aria-pressed="false">Minhas</button>
+          <button type="button" data-dnav-quem="todas" aria-pressed="true">Todas</button>
+        </div>
+        <nav class="ptabs" aria-label="Visões de Demandas">
+          <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
+          <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
+          <a class="ptabs__link" href="#/conteudos" data-ptab="calendario">Calendário</a>
+          <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios<span class="nav-badge" data-ads-attention hidden></span></a>
+        </nav>
       </div>
 
       <form class="filters" id="filters" aria-label="Filtrar conteúdos">
@@ -154,7 +167,6 @@
         <button class="link-btn filters__clear" type="reset" data-icon="refresh">Limpar filtros</button>
       </form>
 
-      <div class="attention" id="attention" aria-live="polite"></div>
       <div class="cal-bar">
         <div class="seg" role="group" aria-label="Como ver os conteúdos" data-cal-modes>
           <button type="button" data-cal-mode="mes" aria-pressed="true">Mês</button>
@@ -200,7 +212,6 @@
           <p class="view__count" data-board-count></p>
         </div>
         <div class="view__buttons">
-          <button class="btn btn--ghost" type="button" data-action="new-edit-request" data-icon="play">Pedido de edição</button>
           <div class="kebab" data-needs="admin">
             <button class="icon-btn kebab__toggle" type="button" data-menu-toggle data-board-settings aria-haspopup="menu" aria-expanded="false" aria-label="Configurar o quadro" title="Configurar o quadro" data-icon="more"></button>
             <div class="menu" role="menu" hidden>
@@ -208,14 +219,20 @@
               <button class="menu__item" type="button" role="menuitem" data-action="board-columns" data-icon="layers">Colunas</button>
             </div>
           </div>
-          <button class="btn btn--primary" type="button" data-action="new-task" data-icon="sparkle">Nova demanda</button>
         </div>
       </div>
-      <nav class="ptabs" aria-label="Partes de Demandas">
-        <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
-        <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
-        <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios a subir<span class="nav-badge" hidden></span></a>
-      </nav>
+      <div class="dnav" data-dnav>
+        <div class="seg seg--sm dnav__who" role="group" aria-label="De quem são as demandas">
+          <button type="button" data-dnav-quem="minhas" aria-pressed="false">Minhas</button>
+          <button type="button" data-dnav-quem="todas" aria-pressed="true">Todas</button>
+        </div>
+        <nav class="ptabs" aria-label="Visões de Demandas">
+          <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
+          <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
+          <a class="ptabs__link" href="#/conteudos" data-ptab="calendario">Calendário</a>
+          <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios<span class="nav-badge" data-ads-attention hidden></span></a>
+        </nav>
+      </div>
       <div class="board-bar" id="board-bar"></div>
       <div class="tboard" id="tboard" aria-busy="true"></div>
     </section>
@@ -224,10 +241,10 @@
     <section class="view" id="view-inicio" data-view="inicio" aria-labelledby="inicio-title" hidden>
       <div class="view__head">
         <div>
-          <h1 class="view__title" id="inicio-title">Início</h1>
+          <h1 class="view__title" id="inicio-title">Rotina</h1>
           <p class="view__text home-date" id="inicio-date"></p>
         </div>
-        <button class="btn btn--primary" type="button" data-action="home-new-content" data-icon="sparkle" data-needs="edit">Novo conteúdo</button>
+        <button class="btn btn--primary" type="button" data-action="new-task" data-icon="plus">Nova demanda</button>
       </div>
       <div class="home" id="home" aria-busy="true"></div>
     </section>
@@ -236,9 +253,21 @@
     <section class="view" id="view-demandas" data-view="demandas" aria-labelledby="demandas-title" hidden>
       <div class="view__head">
         <div>
-          <h1 class="view__title" id="demandas-title">Minhas demandas</h1>
+          <h1 class="view__title" id="demandas-title">Demandas</h1>
           <p class="view__count" data-mine-count></p>
         </div>
+      </div>
+      <div class="dnav" data-dnav>
+        <div class="seg seg--sm dnav__who" role="group" aria-label="De quem são as demandas">
+          <button type="button" data-dnav-quem="minhas" aria-pressed="false">Minhas</button>
+          <button type="button" data-dnav-quem="todas" aria-pressed="true">Todas</button>
+        </div>
+        <nav class="ptabs" aria-label="Visões de Demandas">
+          <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
+          <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
+          <a class="ptabs__link" href="#/conteudos" data-ptab="calendario">Calendário</a>
+          <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios<span class="nav-badge" data-ads-attention hidden></span></a>
+        </nav>
       </div>
       <div class="task-summary" id="task-summary" aria-live="polite"></div>
       <div class="task-board" id="task-list" aria-busy="true"></div>
@@ -349,16 +378,23 @@
     <section class="view" id="view-anuncios" data-view="anuncios" aria-labelledby="anuncios-title" hidden>
       <div class="view__head">
         <div>
-          <h1 class="view__title" id="anuncios-title">Anúncios a subir</h1>
-          <p class="view__count">O que precisa ir para o ar, separado por cliente</p>
+          <h1 class="view__title" id="anuncios-title">Demandas</h1>
+          <p class="view__count">Anúncios que precisam ir para o ar, separados por cliente</p>
         </div>
         <button class="btn btn--primary" type="button" data-action="new-ad" data-icon="sparkle">Novo anúncio</button>
       </div>
-      <nav class="ptabs" aria-label="Partes de Demandas">
-        <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
-        <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
-        <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios a subir<span class="nav-badge" data-ads-attention hidden></span></a>
-      </nav>
+      <div class="dnav" data-dnav>
+        <div class="seg seg--sm dnav__who" role="group" aria-label="De quem são as demandas">
+          <button type="button" data-dnav-quem="minhas" aria-pressed="false">Minhas</button>
+          <button type="button" data-dnav-quem="todas" aria-pressed="true">Todas</button>
+        </div>
+        <nav class="ptabs" aria-label="Visões de Demandas">
+          <a class="ptabs__link" href="#/gestao?modo=quadro" data-ptab="quadro">Quadro</a>
+          <a class="ptabs__link" href="#/gestao?modo=lista" data-ptab="lista">Lista</a>
+          <a class="ptabs__link" href="#/conteudos" data-ptab="calendario">Calendário</a>
+          <a class="ptabs__link" href="#/anuncios" data-ptab="anuncios">Anúncios<span class="nav-badge" data-ads-attention hidden></span></a>
+        </nav>
+      </div>
       <div class="ads-filters">
         <div class="status-tabs" role="tablist" aria-label="Filtrar por status" data-ad-tabs></div>
         <label class="field ads-filters__client">

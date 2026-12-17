@@ -108,7 +108,7 @@ await step("Administrador vê a área Equipe com o próprio cartão", async () =
   await admin.waitForSelector("#team-list .member-card");
   assert.match(await admin.textContent("#team-list"), /Equipe DG.*\(você\).*Administrador/s);
   const nav = await visibleNav(admin);
-  for (const r of ["conteudos", "demandas", "clientes", "equipe", "aprovacoes"]) assert.ok(nav.includes(r), `menu do admin tem ${r}`);
+  for (const r of ["inicio", "gestao", "clientes", "equipe", "aprovacoes"]) assert.ok(nav.includes(r), `menu do admin tem ${r}`);
   assert.equal(await admin.locator("#team-list [data-member-active]").count(), 0, "não desativa a si mesmo");
 });
 
@@ -175,10 +175,10 @@ await step("Colaborador entra pelo Início e vê Minhas demandas, sem áreas de 
   await colab.waitForSelector(".kpis .kpi__n");
   assert.match(colab.url(), /#\/inicio/);
   assert.match(await colab.textContent(".hcard:has(#h-mine)"), /Arte da promoção de pão/);
-  await colab.click('.admin-nav [data-route="demandas"]');
+  await colab.evaluate(() => { location.hash = "#/demandas"; });
   await colab.waitForSelector("#task-list .task-card");
   const nav = await visibleNav(colab);
-  assert.ok(nav.includes("demandas") && nav.includes("conteudos"));
+  assert.ok(nav.includes("inicio") && nav.includes("gestao"));
   for (const r of ["clientes", "equipe", "aprovacoes", "importar"]) assert.ok(!nav.includes(r), `menu sem ${r}`);
   assert.match(await colab.textContent("#task-list"), /Hoje e amanhã.*Arte da promoção de pão/s);
   assert.equal((await colab.textContent("[data-my-tasks]")).trim(), "1");
@@ -300,7 +300,7 @@ await step("Celular: Minhas demandas cabe na tela", async () => {
   await signIn(phone, "ana.design", password);
   await phone.waitForSelector(".kpis .kpi__n");
   await phone.click("[data-sidebar-open]");
-  await phone.click('.admin-nav [data-route="demandas"]');
+  await phone.evaluate(() => { location.hash = "#/demandas"; });
   await phone.waitForSelector("#task-list .task-card");
   const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 1, `sem rolagem lateral (${overflow}px)`);

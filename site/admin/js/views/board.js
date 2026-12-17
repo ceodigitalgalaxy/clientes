@@ -8,29 +8,16 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
-import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=416cc6641e";
-import { wireDialog } from "../ui/dialogs.js?v=416cc6641e";
-import { stateBlock } from "../ui/states.js?v=416cc6641e";
-import { avatars, clientDotClass } from "./contents.js?v=416cc6641e";
-import { setupTaskPanel } from "./task-panel.js?v=416cc6641e";
-import { createBulk } from "../ui/bulk.js?v=416cc6641e";
+import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
+import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=b4465088f1";
+import { wireDialog } from "../ui/dialogs.js?v=b4465088f1";
+import { stateBlock } from "../ui/states.js?v=b4465088f1";
+import { avatars, clientDotClass } from "./contents.js?v=b4465088f1";
+import { setupTaskPanel } from "./task-panel.js?v=b4465088f1";
+import { createBulk } from "../ui/bulk.js?v=b4465088f1";
 
-/* Modelos prontos: um clique preenche título, prazo, prioridade, etiqueta e checklist */
-export const TASK_TEMPLATES = [
-  { key: "post", name: "Post", title: "Post", days: 3, label: "Social media", checklist: ["Legenda", "Arte", "Revisão", "Enviar para aprovação"] },
-  { key: "carrossel", name: "Carrossel", title: "Carrossel", days: 4, label: "Design", checklist: ["Roteiro das telas", "Arte das telas", "Legenda", "Revisão"] },
-  { key: "reels", name: "Reels", title: "Reels", days: 5, label: "Reels", checklist: ["Roteiro", "Captação", "Edição", "Legenda", "Revisão"] },
-  { key: "stories", name: "Stories", title: "Stories", days: 2, label: "Social media", checklist: ["Arte", "Revisão"] },
-  { key: "arte", name: "Arte avulsa", title: "Arte", days: 2, label: "Design", checklist: ["Briefing", "Arte", "Revisão"] },
-  { key: "video", name: "Edição de vídeo", title: "Edição de vídeo", days: 4, label: "Edição", checklist: ["Receber o material", "Edição", "Revisão", "Exportar"] },
-  { key: "captacao", name: "Captação", title: "Captação", days: 3, label: "Captação", checklist: ["Roteiro", "Agendar com o cliente", "Gravar", "Subir o material"] },
-  { key: "anuncio", name: "Anúncio", title: "Subir anúncio", days: 2, label: "", checklist: ["Criativo", "Copy", "Público", "Subir na plataforma"] },
-  { key: "relatorio", name: "Relatório", title: "Relatório mensal", days: 5, label: "", checklist: ["Coletar os números", "Montar o relatório", "Enviar ao cliente"] }
-];
-const dayPlus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const QUICK = [["", "Todas"], ["minhas", "Minhas"], ["atrasadas", "Atrasadas"], ["semana", "Esta semana"], ["sem_resp", "Sem responsável"]];
+const QUICK = [["", "Todas"], ["atrasadas", "Atrasadas"], ["semana", "Esta semana"], ["sem_resp", "Sem responsável"]];
 const GROUPS = [["cliente", "Cliente"], ["pessoa", "Responsável"], ["etapa", "Etapa"]];
 
 const FILTER_KEY = "dg-painel-quadro-filtros";
@@ -85,12 +72,12 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       ${Object.values(filters).some(Boolean) ? '<button class="link-btn" type="button" data-board-clear>Limpar</button>' : ""}`;
   }
   function saveFilters() { try { localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch { /* só não lembra */ } }
-  on(bar, "change", "select", (event, el) => { filters[el.name] = el.value; if (el.name === "client") filters.project = ""; saveFilters(); renderBar(); render(); });
+  on(bar, "change", "select", (event, el) => { filters[el.name] = el.value; if (el.name === "client") filters.project = ""; saveFilters(); renderBar(); render(); if (el.name === "person") document.dispatchEvent(new CustomEvent("dg:board-person")); });
   let typing = null;
   on(bar, "input", "[name=q]", (event, el) => { clearTimeout(typing); typing = setTimeout(() => { filters.q = el.value; saveFilters(); render(); }, 150); });
   let barOpen = false;   // no celular os filtros ficam recolhidos atrás do botão "Filtros"
   on(bar, "click", "[data-board-filters]", () => { barOpen = !barOpen; renderBar(); });
-  on(bar, "click", "[data-board-clear]", () => { filters = {}; saveFilters(); renderBar(); render(); });
+  on(bar, "click", "[data-board-clear]", () => { filters = {}; saveFilters(); renderBar(); render(); document.dispatchEvent(new CustomEvent("dg:board-person")); });
 
   function matches(t) {
     const me = state.me?.user_id;
@@ -246,7 +233,6 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       [tasks, columns, labels, projects] = await Promise.all([api.listTasks(), api.listColumns(), api.listLabels(), api.listProjects()]);
       loaded = true;
       renderBar();
-      renderQuick();
       render();
     } catch (error) {
       root.setAttribute("aria-busy", "false");
@@ -254,56 +240,35 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     }
   }
 
-  /* ---------------- Criação rápida (uma linha) e modelos ---------------- */
+  /* ---------------- Criar: um fluxo só (proposta de melhorias, ponto 6) ----------------
+     Digita o título, Enter, e o cartão abre (como no Trello). Cliente e pessoa vêm do filtro
+     do quadro; o modelo (Post, Reels…) se escolhe dentro do cartão. "Mais opções" abre o
+     formulário completo (repetir, pedido de edição, post do calendário). */
   const qc = document.createElement("form");
   qc.className = "qcreate";
   qc.noValidate = true;
-  qc.setAttribute("aria-label", "Criar demanda rápida");
+  qc.setAttribute("aria-label", "Nova demanda");
   bar.before(qc);
-  let tpl = null;   // modelo escolhido
   function renderQuick() {
-    const people = state.team.filter((m) => m.active !== false);
-    const preset = presetFromFilters();
     qc.innerHTML = `
       <div class="qcreate__row">
-        <input class="field__input qcreate__title" name="title" maxlength="200" autocomplete="off" placeholder="O que precisa ser feito? (Enter cria)" aria-label="Título da demanda">
-        <select class="field__input" name="client_id" aria-label="Cliente"><option value="">Interno</option>${options(state.clients.filter((c) => c.active).map((c) => [c.id, c.name]), preset.client_id)}</select>
-        <select class="field__input" name="assignee" aria-label="Responsável"><option value="">Responsável</option>${options(people.map((m) => [m.user_id, m.name || m.username]), (preset.assignees || [state.me?.user_id])[0] || "")}</select>
-        <input class="field__input" type="date" name="due_date" aria-label="Prazo">
-        <select class="field__input" name="priority" aria-label="Prioridade">${options(Object.entries(TASK_PRIORITIES).map(([k, v]) => [k, v.label]), "media")}</select>
+        <input class="field__input qcreate__title" name="title" maxlength="200" autocomplete="off" placeholder="+ Nova demanda (Enter cria)" aria-label="Título da nova demanda">
         <button class="btn btn--primary" type="submit">${icon("plus")}<span>Criar</span></button>
-      </div>
-      <div class="qcreate__tpls" role="group" aria-label="Modelos prontos"><span class="qcreate__tpl-label">Modelos:</span>${TASK_TEMPLATES.map((m) => `<button class="chip-btn" type="button" data-tpl="${m.key}" aria-pressed="${tpl?.key === m.key}">${esc(m.name)}</button>`).join("")}
-        ${tpl ? `<span class="qcreate__tpl-hint">${icon("check")}${esc(tpl.checklist.length)} itens de checklist${tpl.label ? ` · etiqueta ${esc(tpl.label)}` : ""} · prazo em ${tpl.days} dias</span>` : ""}</div>`;
+        <button class="btn btn--ghost" type="button" data-action="new-task">Mais opções</button>
+      </div>`;
   }
-  on(qc, "click", "[data-tpl]", (event, b) => {
-    const m = TASK_TEMPLATES.find((x) => x.key === b.dataset.tpl);
-    const keep = { title: qc.elements.title.value, client_id: qc.elements.client_id.value, assignee: qc.elements.assignee.value };
-    tpl = tpl?.key === m.key ? null : m;
-    renderQuick();
-    qc.elements.client_id.value = keep.client_id; qc.elements.assignee.value = keep.assignee;
-    const client = state.clients.find((c) => c.id === keep.client_id)?.name;
-    qc.elements.title.value = tpl ? (keep.title && !TASK_TEMPLATES.some((x) => keep.title.startsWith(x.title)) ? keep.title : `${tpl.title}${client ? ` · ${client}` : ""}`) : keep.title;
-    if (tpl) qc.elements.due_date.value = dayPlus(tpl.days);
-    qc.elements.title.focus();
-  });
   qc.addEventListener("submit", async (event) => {
     event.preventDefault();
     const title = qc.elements.title.value.trim();
     if (!title) { qc.elements.title.focus(); return; }
     const btn = qc.querySelector("[type=submit]");
     btn.disabled = true;
-    const label = tpl?.label ? labels.find((l) => l.name.toLowerCase() === tpl.label.toLowerCase() && !l.archived_at) : null;
+    const preset = presetFromFilters();
     try {
-      const created = await api.createTask({ title, client_id: qc.elements.client_id.value, priority: qc.elements.priority.value, due_date: qc.elements.due_date.value, due_time: "" },
-        { assignees: [qc.elements.assignee.value].filter(Boolean), labels: label ? [label.id] : [], checklist: tpl?.checklist || [] });
-      if (tpl?.checklist?.length) created.task_checklist = tpl.checklist.map(() => ({ done: false }));
+      const created = await api.createTask({ title, client_id: preset.client_id }, { assignees: preset.assignees || [state.me?.user_id].filter(Boolean) });
       board.upsert(created);
-      toast("Demanda criada", "success");
-      const keep = { client_id: qc.elements.client_id.value, assignee: qc.elements.assignee.value };
-      tpl = null; renderQuick();
-      qc.elements.client_id.value = keep.client_id; qc.elements.assignee.value = keep.assignee;
-      qc.elements.title.focus();
+      qc.elements.title.value = "";
+      panel.open(created.id);
     } catch (error) { toast(error.message, "error"); }
     finally { btn.disabled = false; }
   });
@@ -316,7 +281,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     client_id: filters.client && filters.client !== "interno" ? filters.client : "",
     assignees: filters.person ? [filters.person === "me" ? state.me?.user_id : filters.person].filter(Boolean) : undefined
   });
-  on(document, "click", '[data-action="new-task"]', () => panel.openNew(presetFromFilters()));
+  on(document, "click", '[data-action="new-task"]', async () => { if (!loaded) await load(); panel.openNew(presetFromFilters()); });
   on(document, "click", '[data-action="new-edit-request"]', () => panel.openNew({ kind: "edicao", client_id: presetFromFilters().client_id }));
   on(root, "submit", "[data-quick-add]", async (event, form) => {
     event.preventDefault();
@@ -539,6 +504,14 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     openNew: (preset) => panel.openNew(preset),
     /** Pedido de edição (do quadro ou de um conteúdo do calendário) */
     async openEditRequest(preset = {}) { if (!loaded) await load(); panel.openNew({ ...preset, kind: "edicao" }); },
-    reset() { tasks = []; loaded = false; }
+    reset() { tasks = []; loaded = false; },
+    /** Minhas | Todas da seção Demandas: liga/desliga o filtro "Só as minhas" */
+    isMine: () => filters.person === "me",
+    setMine(on) {
+      const next = on ? "me" : (filters.person === "me" ? "" : filters.person || "");
+      if ((filters.person || "") === next) return;
+      filters.person = next; saveFilters();
+      if (loaded) { renderBar(); render(); }
+    }
   };
 }

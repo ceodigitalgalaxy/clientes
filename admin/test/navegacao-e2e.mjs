@@ -52,9 +52,11 @@ async function newPage(user, pass, name) {
 }
 const visibleView = (p) => p.evaluate(() => document.querySelector("[data-view]:not([hidden])")?.dataset.view);
 const hashRoute = (p) => p.evaluate(() => location.hash.replace(/^#\/?/, "").split("?")[0]);
-const ROUTES = { dashboard: "Dashboard", inicio: "Minha rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Conteúdos", aprovacoes: "Aprovações", anuncios: "Anúncios a subir", clientes: "Clientes",
+const ROUTES = { dashboard: "Dashboard", inicio: "Rotina", demandas: "Minhas demandas", gestao: "Demandas", conteudos: "Calendário de posts", aprovacoes: "Aprovações", anuncios: "Anúncios a subir", clientes: "Clientes",
   importar: "Importar por planilha", financeiro: "Visão geral", entradas: "Entradas (a receber)", despesas: "Despesas (a pagar)", parcelamentos: "Parcelamentos", pagamentos: "Calendário de pagamentos",
   contratos: "Contratos e serviços", relatorios: "Relatórios", equipe: "Equipe", lixeira: "Lixeira", configuracoes: "Configurações" };
+// Quadro, Lista (Minhas), Calendário e Anúncios são visões de Demandas: o título da página é "Demandas" e o menu marca Demandas
+const DEMANDAS = ["gestao", "demandas", "conteudos", "anuncios"];
 // Partes do financeiro dividem a mesma seção (data-view="financeiro")
 const VIEW_OF = { entradas: "financeiro", despesas: "financeiro", parcelamentos: "financeiro", pagamentos: "financeiro", contratos: "financeiro", relatorios: "financeiro" };
 
@@ -69,16 +71,15 @@ await step("Cada seção abre pelo endereço direto (recarregando): título da a
     await admin.waitForFunction((r) => document.querySelector(`[data-view="${r}"]`) && !document.querySelector(`[data-view="${r}"]`).hidden, view);
     assert.equal(await visibleView(admin), view);
     assert.equal(await admin.title(), `${title} · Painel da agência`, route);
-    // Anúncios ficam dentro de Demandas (aba "Anúncios a subir"): o menu marca Demandas
-    if (route !== "importar") assert.equal(await admin.getAttribute(`.sidebar [data-route="${route === "anuncios" ? "gestao" : route}"]`, "aria-current"), "page", `menu marcado em ${route}`);
-    if (!["inicio"].includes(route)) assert.equal((await admin.textContent(`[data-view="${view}"] .view__title`)).trim(), title, `título da página em ${route}`);
+    if (route !== "importar") assert.equal(await admin.getAttribute(`.sidebar [data-route="${DEMANDAS.includes(route) ? "gestao" : route}"]`, "aria-current"), "page", `menu marcado em ${route}`);
+    if (route !== "inicio") assert.equal((await admin.textContent(`[data-view="${view}"] .view__title`)).trim(), DEMANDAS.includes(route) ? "Demandas" : title, `título da página em ${route}`);
   }
 });
 
-await step("Endereço inexistente cai na página inicial (Dashboard para o administrador) e o endereço é corrigido", async () => {
+await step("Endereço inexistente cai na página inicial (a Rotina, para todo mundo) e o endereço é corrigido", async () => {
   await admin.goto(`${ORIGIN}/admin/#/financeiro-que-nao-existe`);
-  await admin.waitForFunction(() => location.hash === "#/dashboard");
-  assert.equal(await visibleView(admin), "dashboard");
+  await admin.waitForFunction(() => location.hash === "#/inicio");
+  assert.equal(await visibleView(admin), "inicio");
 });
 
 await step("Todo link interno do menu leva a uma seção que existe", async () => {
@@ -88,7 +89,7 @@ await step("Todo link interno do menu leva a uma seção que existe", async () =
 
 await step("Voltar e avançar do navegador trocam de seção corretamente", async () => {
   await admin.click('.admin-nav [data-route="gestao"]'); await admin.waitForFunction(() => location.hash === "#/gestao");
-  await admin.click('.admin-nav [data-route="conteudos"]'); await admin.waitForFunction(() => location.hash.startsWith("#/conteudos"));
+  await admin.click('#view-gestao [data-ptab="calendario"]'); await admin.waitForFunction(() => location.hash.startsWith("#/conteudos"));
   await admin.goBack(); await admin.waitForFunction(() => location.hash === "#/gestao");
   assert.equal(await visibleView(admin), "gestao");
   await admin.goForward(); await admin.waitForFunction(() => location.hash.startsWith("#/conteudos"));

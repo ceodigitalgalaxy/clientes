@@ -5,15 +5,15 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
-import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
-import { stampLabel } from "../../../js/lib/dates.js?v=416cc6641e";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, linkHost } from "../domain/tasks.js?v=416cc6641e";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=416cc6641e";
-import { kebab } from "../ui/menu.js?v=416cc6641e";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=416cc6641e";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=416cc6641e";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=416cc6641e";
+import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
+import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
+import { stampLabel } from "../../../js/lib/dates.js?v=b4465088f1";
+import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=b4465088f1";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=b4465088f1";
+import { kebab } from "../ui/menu.js?v=b4465088f1";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=b4465088f1";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=b4465088f1";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=b4465088f1";
 
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
 
@@ -626,7 +626,9 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <p class="field__hint">Referência, roteiro, arte ou documento (até 25 MB cada). Arraste para cá ou toque em Anexar.</p>
       </section>
       ${t.parent_id ? "" : subtasksHtml(t, subtasks)}
-      <section class="detail"><h3 class="detail__title">Checklist <span class="detail__count" data-check-count></span></h3>
+      <section class="detail"><div class="detail__head"><h3 class="detail__title">Checklist <span class="detail__count" data-check-count></span></h3>
+        ${t.kind === "edicao" ? "" : `<label class="tpl-pick"><span class="visually-hidden">Usar um modelo</span><select class="field__input field__input--sm" data-task-template>
+          <option value="">Usar modelo…</option>${options(TASK_TEMPLATES.map((m) => [m.key, `${m.name} · ${m.checklist.length} itens`]))}</select></label>`}</div>
         <div data-checklist>${checklistHtml()}</div>
         <form class="inline-add" data-check-add novalidate><input class="field__input field__input--sm" name="body" maxlength="300" placeholder="+ Adicionar item" aria-label="Novo item do checklist" autocomplete="off"></form></section>
       </div>
@@ -865,6 +867,41 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       render();
       body.querySelector("[data-subtask-add] [name=title]")?.focus();
     } catch (error) { toast(error.message, "error"); setBusy(button, false); }
+  });
+
+  /* ---------- Modelo (Post, Reels…): escolhido dentro do cartão (proposta de melhorias, ponto 6) ----------
+     Soma os itens de checklist que ainda não existem, põe a etiqueta do modelo (se existir) e,
+     se a demanda ainda não tem prazo, sugere um. Não apaga nada do que já está no cartão. */
+  on(body, "change", "[data-task-template]", async (event, select) => {
+    const m = TASK_TEMPLATES.find((x) => x.key === select.value);
+    if (!m || !current) return;
+    select.disabled = true;
+    const id = current.id;
+    flash("Aplicando o modelo…", "busy");
+    try {
+      const have = new Set((activity.taskId === id ? activity.checklist || [] : []).map((i) => i.body.trim().toLowerCase()));
+      const added = [];
+      for (const text of m.checklist) if (!have.has(text.toLowerCase())) added.push(await api.addChecklist(id, text));
+      if (current?.id !== id) return;
+      activity.checklist = [...(activity.checklist || []), ...added];
+      const label = m.label ? board.labels().find((l) => l.name.toLowerCase() === m.label.toLowerCase() && !l.archived_at) : null;
+      if (label && !labelsOf(current).includes(label.id)) {
+        const next = [...labelsOf(current), label.id];
+        await api.setTaskLabels(id, next, labelsOf(current));
+        current = { ...current, task_labels: next.map((label_id) => ({ label_id })) };
+        board.upsert(current);
+      }
+      if (!current.due_at) {
+        const d = new Date(); d.setDate(d.getDate() + m.days);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        await save({ due_date: iso, due_time: "" });
+      }
+      flash("Salvo ✓");
+      toast(`Modelo ${m.name}: ${added.length} ${added.length === 1 ? "item" : "itens"} no checklist`, "success");
+      render();
+      syncCardCounts();
+    } catch (error) { flash("Não salvou", "error"); toast(error.message, "error"); }
+    finally { const el = body.querySelector("[data-task-template]"); if (el) { el.disabled = false; el.value = ""; } }
   });
 
   /* ---------- Checklist ---------- */

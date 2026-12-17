@@ -184,7 +184,7 @@ await step("Equipe entra no painel da agência", async () => {
   await admin.click('.crm-name:has-text("Padaria Central")');
   await admin.waitForSelector("#client-page .portal-user__name");
   assert.equal(await admin.textContent("#client-page .portal-user__name"), "padaria");
-  await admin.click('.admin-nav [data-route="conteudos"]');
+  await admin.evaluate(() => { location.hash = "#/conteudos"; });
 });
 
 await step("Imagem cadastrada no painel aparece na data certa do calendário", async () => {

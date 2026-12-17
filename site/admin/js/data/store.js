@@ -12,7 +12,7 @@
    português.
    ========================================================================== */
 
-import { FINANCE_ERRORS } from "../domain/finance.js?v=416cc6641e";
+import { FINANCE_ERRORS } from "../domain/finance.js?v=b4465088f1";
 
 export class StoreError extends Error {
   constructor(status, message, code) {

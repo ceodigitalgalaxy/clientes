@@ -11,16 +11,16 @@
    Endereço: #/anuncios?status=...&client_id=...
    ========================================================================== */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
-import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
-import { stampLabel } from "../../../js/lib/dates.js?v=416cc6641e";
-import { renderMedia, mediaFallback, mediaCover, coverHtml, embedCoverHtml, wireMediaFallbacks } from "../../../js/ui/media.js?v=416cc6641e";
-import { wireCarousel } from "../../../js/ui/preview.js?v=416cc6641e";
-import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "../../../js/ui/ad-preview.js?v=416cc6641e";
-import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=416cc6641e";
-import { AD_STAGES, AD_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, platformLabel, adCanSend, adSendBlock, validateAdFilters } from "../domain/rules.js?v=416cc6641e";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=416cc6641e";
-import { stateBlock, loadingCards, button } from "../ui/states.js?v=416cc6641e";
+import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
+import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
+import { stampLabel } from "../../../js/lib/dates.js?v=b4465088f1";
+import { renderMedia, mediaFallback, mediaCover, coverHtml, embedCoverHtml, wireMediaFallbacks } from "../../../js/ui/media.js?v=b4465088f1";
+import { wireCarousel } from "../../../js/ui/preview.js?v=b4465088f1";
+import { renderAdMock, renderAdTexts, renderAdHistory, adStatusBadge } from "../../../js/ui/ad-preview.js?v=b4465088f1";
+import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=b4465088f1";
+import { AD_STAGES, AD_STATUS, AD_PLATFORMS, AD_OBJECTIVES, AD_FORMATS, AD_CTAS, platformLabel, adCanSend, adSendBlock, validateAdFilters } from "../domain/rules.js?v=b4465088f1";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=b4465088f1";
+import { stateBlock, loadingCards, button } from "../ui/states.js?v=b4465088f1";
 
 const ACCEPT = UPLOAD_LIMITS.mediaTypes.join(",");
 const EDITABLE = ["rascunho", "alteracoes_solicitadas"];
@@ -62,7 +62,7 @@ export function setupAds({ api, state, toast, confirm, navigate, del }) {
   const drawer = $("#ad-drawer");
   const drawerBody = drawer.querySelector("[data-ad-body]");
   const drawerBadges = drawer.querySelector("[data-ad-badges]");
-  const attention = document.querySelector("[data-ads-attention]");
+  const attention = { set hidden(v) { document.querySelectorAll("[data-ads-attention]").forEach((el) => { el.hidden = v; }); }, set textContent(v) { document.querySelectorAll("[data-ads-attention]").forEach((el) => { el.textContent = v; }); }, setAttribute(k, v) { document.querySelectorAll("[data-ads-attention]").forEach((el) => el.setAttribute(k, v)); } };
 
   let ads = [];
   let filters = {};

@@ -8,13 +8,13 @@
      a etapa (no celular, um seletor no cartão faz o mesmo).
    Só monta o HTML; os cliques e o arrastar ficam em contents.js. */
 
-import { esc } from "../../../js/lib/dom.js?v=416cc6641e";
-import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
-import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=416cc6641e";
-import { typeBadge } from "../../../js/ui/badges.js?v=416cc6641e";
-import { TONES, alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=416cc6641e";
-import { kebab } from "../ui/menu.js?v=416cc6641e";
-import { PRODUCTION_STATUS } from "../domain/rules.js?v=416cc6641e";
+import { esc } from "../../../js/lib/dom.js?v=b4465088f1";
+import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
+import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=b4465088f1";
+import { typeBadge } from "../../../js/ui/badges.js?v=b4465088f1";
+import { TONES, alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=b4465088f1";
+import { kebab } from "../ui/menu.js?v=b4465088f1";
+import { PRODUCTION_STATUS } from "../domain/rules.js?v=b4465088f1";
 
 export const CAL_MODES = { mes: "Mês", semana: "Semana", dia: "Dia", quadro: "Quadro", lista: "Lista" };
 /** Colunas do quadro: "" = ainda não começou */
@@ -217,34 +217,11 @@ function board(ctx) {
     </div>`;
 }
 
-/* ---------- Precisam de atenção ---------- */
+/* ---------- Atrasadas e vencendo (a lista fica na Rotina) ---------- */
 /** Os conteúdos atrasados, urgentes e com prazo perto (fora os concluídos), do mais apertado ao mais folgado */
 export function attentionItems(contents, today, limits) {
   return contents
     .map((c) => ({ c, tone: alertTone(c, today, limits), n: daysFrom(today, nearestDeadline(c)) }))
     .filter((x) => x.tone === "urgente" || x.tone === "atencao")
     .sort((a, b) => (a.n ?? 99) - (b.n ?? 99) || a.c.title.localeCompare(b.c.title));
-}
-export function renderAttention(ctx, items, open) {
-  if (!items.length) return "";
-  const late = items.filter((x) => x.n !== null && x.n < 0).length;
-  const urgent = items.filter((x) => x.tone === "urgente").length - late;
-  const soon = items.filter((x) => x.tone === "atencao").length;
-  const parts = [late && `<b class="att__n att__n--late">${late}</b> ${late === 1 ? "atrasada" : "atrasadas"}`, urgent && `<b class="att__n att__n--urgent">${urgent}</b> ${urgent === 1 ? "urgente" : "urgentes"}`, soon && `<b class="att__n att__n--soon">${soon}</b> com prazo perto`].filter(Boolean);
-  const when = (n) => (n === null ? "" : n < 0 ? `Atrasado ${-n} ${-n === 1 ? "dia" : "dias"}` : n === 0 ? "Vence hoje" : n === 1 ? "Vence amanhã" : `Vence em ${n} dias`);
-  return `
-    <div class="att${open ? " is-open" : ""}">
-      <button class="att__bar" type="button" data-action="toggle-attention" aria-expanded="${open}">
-        ${icon("bell")}<span class="att__title">Precisam de atenção</span><span class="att__parts">${parts.join('<span class="att__sep">·</span>')}</span><span class="att__chev">${icon("chevronRight")}</span>
-      </button>
-      ${open ? `<ul class="att__list">${items.slice(0, 12).map(({ c, tone, n }) => `
-        <li class="att__item tone--${tone}">
-          <button type="button" class="att__open" data-view-content="${esc(c.id)}">
-            <span class="att__when">${esc(when(n))}</span>
-            <span class="att__name">${esc(c.title)}</span>
-            <span class="att__client"><span class="cli-dot ${cli(ctx, c)}" aria-hidden="true"></span>${esc(ctx.clientName(c.client_id))}</span>
-          </button>
-          ${ctx.people(c)}
-        </li>`).join("")}${items.length > 12 ? `<li class="att__more">e mais ${items.length - 12}</li>` : ""}</ul>` : ""}
-    </div>`;
 }

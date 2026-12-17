@@ -62,10 +62,11 @@ const F = fake.finance;
 
 const admin = await login("admdg-teste", "Senha-de-teste-123");
 
-await step("Abre no Dashboard, com o menu lateral e a busca no topo", async () => {
-  await admin.waitForFunction(() => location.hash === "#/dashboard");
+await step("Abre na Rotina; o Dashboard fica em Gestão, com o menu lateral e a busca no topo", async () => {
+  await admin.waitForFunction(() => location.hash === "#/inicio");
+  await admin.click('.admin-nav [data-route="dashboard"]');
+  await admin.waitForSelector('.admin-nav [data-route="dashboard"][aria-current="page"]');
   assert.equal(await admin.isVisible(".sidebar .admin-nav"), true);
-  assert.equal(await admin.getAttribute('.admin-nav [data-route="dashboard"]', "aria-current"), "page");
   assert.equal(await admin.isVisible(".topbar__search"), true);
   assert.match(await admin.textContent("#dashboard"), /Faturamento do mês/);
 });
@@ -289,7 +290,7 @@ await step("Tema escuro e menu recolhido ficam salvos ao recarregar", async () =
 
 await step("Sócio (só consulta) vê o financeiro mas não cria; colaboradora sem acesso não vê", async () => {
   const socio = await login("socio.teste", "Senha-do-Socio-123");
-  await socio.waitForFunction(() => location.hash === "#/dashboard");
+  await socio.waitForFunction(() => location.hash === "#/inicio");
   await go(socio, "#/entradas");
   assert.equal(await socio.isVisible('[data-fin-new="receita"]'), false);
   assert.equal(await socio.isVisible("[data-fin-quickpay]"), false);

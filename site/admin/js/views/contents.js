@@ -1,20 +1,20 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
-import { setupQuickApproval } from "./quick-approval.js?v=416cc6641e";
-import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=416cc6641e";
-import { typeBadge } from "../../../js/ui/badges.js?v=416cc6641e";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=416cc6641e";
-import { PRIORITIES } from "../domain/rules.js?v=416cc6641e";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=416cc6641e";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=416cc6641e";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=416cc6641e";
-import { reviewSections, mountReview } from "./content-review.js?v=416cc6641e";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=416cc6641e";
-import { kebab } from "../ui/menu.js?v=416cc6641e";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle, attentionItems, renderAttention } from "./contents-calendar.js?v=416cc6641e";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=416cc6641e";
+import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
+import { setupQuickApproval } from "./quick-approval.js?v=b4465088f1";
+import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=b4465088f1";
+import { typeBadge } from "../../../js/ui/badges.js?v=b4465088f1";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=b4465088f1";
+import { PRIORITIES } from "../domain/rules.js?v=b4465088f1";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=b4465088f1";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=b4465088f1";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=b4465088f1";
+import { reviewSections, mountReview } from "./content-review.js?v=b4465088f1";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=b4465088f1";
+import { kebab } from "../ui/menu.js?v=b4465088f1";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle } from "./contents-calendar.js?v=b4465088f1";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=b4465088f1";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
@@ -267,29 +267,9 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     calendar.innerHTML = renderCalendar(calCtx());
   }
 
-  /* "Precisam de atenção": atrasados e com prazo perto, de todo o período (não só do mês aberto) */
-  const attention = $("#attention");
-  const ATT_KEY = "dg-painel-atencao-aberta";
-  let attentionOpen = (() => { try { return localStorage.getItem(ATT_KEY) === "1"; } catch { return false; } })();
-  let attentionList = [];
-  function renderAttentionBox() { attention.innerHTML = renderAttention(calCtx(), attentionList, attentionOpen); }
-  async function loadAttention() {
-    const today = todayISO();
-    try {
-      // Cliente e responsável do filtro valem aqui; período e status, não (é sempre "de hoje para trás e o que vence logo")
-      const rest = { client_id: state.filters.client_id };
-      let rows = await api.listContents({ ...rest, from: addDays(today, -90), to: addDays(today, Number(state.alerts.soon)) });
-      const who = state.filters.assignee;
-      if (who) rows = rows.filter((c) => (who === "ninguem" ? !(c.assignees || []).length : (c.assignees || []).includes(who)));
-      attentionList = attentionItems(rows, today, state.alerts);
-    } catch { attentionList = []; }
-    renderAttentionBox();
-  }
-  on(attention, "click", '[data-action="toggle-attention"]', () => {
-    attentionOpen = !attentionOpen;
-    try { localStorage.setItem(ATT_KEY, attentionOpen ? "1" : "0"); } catch { /* só não lembra */ }
-    renderAttentionBox();
-  });
+  /* A lista de atrasados e com prazo perto fica só na Rotina (proposta de melhorias, ponto 2):
+     aqui no calendário ela repetia a mesma informação. */
+  function loadAttention() {}
 
   function render() {
     if (mode !== "lista") { queueMicrotask(syncBulk); renderCal(); return; }
@@ -1005,14 +985,13 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     } catch (error) { toast(error.message, "error"); }
   }
 
-  /** Vindo do Início: abre Conteúdos num modo (mes, semana, quadro…) e/ou com "Precisam de atenção" aberto */
-  function focus({ mode: next = null, attention: openAttention = false, client = undefined } = {}) {
+  /** Vindo da Rotina: abre o calendário num modo (mes, semana, quadro…) */
+  function focus({ mode: next = null, client = undefined } = {}) {
     if (next && CAL_MODES[next]) {
       mode = next;
       cursor = selected = todayISO();
       try { localStorage.setItem(MODE_KEY, mode); } catch { /* só não lembra */ }
     }
-    if (openAttention) attentionOpen = true;
     navigate("conteudos", client ? { client_id: client } : {});
   }
 

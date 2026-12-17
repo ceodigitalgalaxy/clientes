@@ -2,9 +2,9 @@
    Buscar, Restaurar (volta com as subtarefas) ou Excluir de vez (duas confirmações).
    Depois de 30 dias o banco apaga sozinho (task_trash_purge, todo dia). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=416cc6641e";
-import { icon } from "../../../js/lib/icons.js?v=416cc6641e";
-import { stateBlock, loadingRows } from "../ui/states.js?v=416cc6641e";
+import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
+import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
+import { stateBlock, loadingRows } from "../ui/states.js?v=b4465088f1";
 
 const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const dateLabel = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
