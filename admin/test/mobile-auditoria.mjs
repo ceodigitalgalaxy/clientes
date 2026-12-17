@@ -90,7 +90,7 @@ for (const [i, t] of ["Editar reels da padaria com legenda e trilha nova para o 
 
 const phone = (w, h) => ({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 // tamanho, opções, fonte aumentada?  (320 = iPhone com "Zoom de tela" / Android pequeno)
-const ALL_SIZES = [["390", { ...devices["iPhone 13"] }, false], ["360", phone(360, 740), false], ["320", phone(320, 640), false], ["390g", { ...devices["iPhone 13"] }, true], ["360g", phone(360, 740), true]];
+const ALL_SIZES = [["390", { ...devices["iPhone 13"] }, false], ["360", phone(360, 740), false], ["320", phone(320, 640), false], ["390g", { ...devices["iPhone 13"] }, true], ["360g", phone(360, 740), true], ["1280d", { viewport: { width: 1280, height: 800 } }, false], ["1024d", { viewport: { width: 1024, height: 768 } }, false]];
 const SIZES = ALL_SIZES.filter(([s]) => !process.env.SIZES || process.env.SIZES.split(",").includes(s));
 const ROUTES = ["#/dashboard", "#/inicio", "#/demandas", "#/gestao?modo=quadro", "#/gestao?modo=lista", "#/anuncios", "#/conteudos", "#/aprovacoes", "#/clientes",
   `#/cliente?id=${longClient.id}`, `#/cliente?id=${c1.id}&aba=financeiro`, `#/cliente?id=${c1.id}&aba=historico`, `#/cliente?id=${c1.id}&aba=arquivos`,
@@ -193,6 +193,7 @@ for (const [size, opts, big] of SIZES) {
     } catch (e) { report.push(`${size} ${r}: a verificação travou (${e.message.split("\n")[0].slice(0, 80)})`); await m.context().close().catch(() => {}); m = await page(opts); }
   }
   for (const [n, route, clicks] of MODALS) {
+    if (n === "menu" && size.endsWith("d")) continue;   // no computador o menu já fica aberto ao lado
     try {
       await go(m, route); await m.waitForTimeout(300);
       for (const sel of clicks) { await m.locator(sel).first().click({ timeout: 3000 }); await m.waitForTimeout(500); }

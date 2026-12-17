@@ -8,19 +8,19 @@
    - Nada é apagado: lançamento é cancelado e recebimento/pagamento é estornado,
      sempre com motivo, e tudo fica no histórico. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
-import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=aeec61e2e0";
-import { stateBlock, loadingRows } from "../ui/states.js?v=aeec61e2e0";
-import { createBulk } from "../ui/bulk.js?v=aeec61e2e0";
+import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
+import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f66692ed44";
+import { stateBlock, loadingRows } from "../ui/states.js?v=f66692ed44";
+import { createBulk } from "../ui/bulk.js?v=f66692ed44";
 import {
   STATUS, statusLabel, METHODS, ACCOUNT_KINDS, REVENUE_KINDS, formatMoney, moneyInput, todayBR, monthRange, shiftMonth, monthLabel, monthTitle, shortDate,
   validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, entryTotals, newRequestId,
   GOAL_KINDS, GOAL_BASIS, validateGoal, goalReading, meiReading, percent,
   validateContract, monthlyRows, monthlyTotals, contractCovers,
   validateInstallments, installmentPreview, scheduleFrom, validateCustomInstallments, installmentLabel, isOpenEntry, projection, toCsv, centsForSheet, monthDue, daysBetween, whatsappLink, chargeMessage, parseMoney
-} from "../domain/finance.js?v=aeec61e2e0";
-import { STAGE_LABEL } from "../domain/crm.js?v=aeec61e2e0";
+} from "../domain/finance.js?v=f66692ed44";
+import { STAGE_LABEL } from "../domain/crm.js?v=f66692ed44";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const AUDIT_ACTIONS = { criou: "criou", alterou: "alterou", cancelou: "cancelou", estornou: "estornou" };
@@ -185,12 +185,18 @@ export function setupFinance({ api, state, toast, confirm, navigate, del }) {
   }
 
   /* ---------- Abas ---------- */
+  let lastTab = null;
   function syncTabs() {
     const panelTab = st.tab === "visao" ? "lancamentos" : st.tab;
     view.querySelector("[data-fin-tabs]").hidden = st.route !== "financeiro";
     view.querySelectorAll("[data-fin-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.finTab === st.tab)));
     view.querySelectorAll("[data-fin-panel]").forEach((p) => { p.hidden = p.dataset.finPanel !== panelTab; });
     view.querySelector("[data-fin-overview]").hidden = st.tab !== "visao";
+    // Troca de aba: o conteúdo entra suave (só opacidade, ver .view-enter em sistema.css)
+    if (lastTab !== st.tab) {
+      lastTab = st.tab;
+      view.querySelectorAll("[data-fin-panel]:not([hidden]), [data-fin-overview]:not([hidden])").forEach((el) => { el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); });
+    }
     view.querySelector("[data-fin-month-label]").textContent = monthTitle(st.month);
     view.querySelectorAll("[data-fin-basis]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.finBasis === st.basis)));
     // O mês vale para o resumo, lançamentos, mensalidades, metas, calendário e relatórios

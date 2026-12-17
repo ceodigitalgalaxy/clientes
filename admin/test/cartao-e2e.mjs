@@ -124,6 +124,24 @@ await step("Anexos: envia imagem e PDF, mostra miniatura e o tipo, conta 2", asy
   await shot(admin, "cartao-1-computador");
 });
 
+await step("Nova demanda: anexa antes de criar; os arquivos sobem junto e aparecem no cartão", async () => {
+  await admin.keyboard.press("Escape");
+  await admin.waitForSelector("#task-drawer:not([open])", { state: "attached" });
+  await go(admin, "#/gestao?modo=quadro");
+  await admin.click('#view-gestao [data-action="new-task"]');
+  await admin.waitForSelector("#task-drawer[open] [data-task-new]");
+  await admin.fill("[data-task-new] [name=title]", "Post com referência");
+  await admin.setInputFiles("[data-new-attach-input]", [{ name: "briefing.pdf", mimeType: "application/pdf", buffer: PDF }, { name: "virus.exe", mimeType: "application/x-msdownload", buffer: PDF }]);
+  await admin.waitForFunction(() => document.querySelectorAll("[data-new-files] .attach").length === 1);
+  assert.match(await admin.textContent("[data-new-files]"), /briefing\.pdf.*sobe ao criar/s);
+  assert.equal(await admin.textContent("[data-new-attach-count]"), "(1)", "o arquivo não aceito fica de fora");
+  await admin.click("[data-task-new] [data-open-after]");
+  await admin.waitForSelector("#task-drawer[open] .tcard-layout");
+  await admin.waitForFunction(() => /briefing\.pdf/.test(document.querySelector("[data-attach-list]")?.textContent || ""));
+  await admin.keyboard.press("Escape");
+  await admin.waitForSelector("#task-drawer:not([open])", { state: "attached" });
+});
+
 await step("Anexo fica guardado: fecha e abre de novo, continua lá", async () => {
   await admin.keyboard.press("Escape");
   await admin.waitForSelector("#task-drawer:not([open])", { state: "attached" });

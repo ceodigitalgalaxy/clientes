@@ -270,14 +270,18 @@ body.admin ::selection { background: var(--primary-tint); color: var(--ink); }
 .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
 .set-col { display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
 .set-card { gap: var(--s-4); }
-.set-me { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "photo name" "photo error" "photo btn"; column-gap: var(--s-5); row-gap: var(--s-3); align-items: start; }
-.set-me__photo { grid-area: photo; display: grid; justify-items: center; gap: var(--s-2); }
-.set-me > .field { grid-area: name; }
-.set-me > .form-error { grid-area: error; }
-.set-me > .btn { grid-area: btn; justify-self: start; }
+.set-me { display: grid; gap: var(--s-4); max-width: none; }
+.set-me__photo { display: flex; align-items: center; gap: var(--s-4); padding-bottom: var(--s-4); border-bottom: 1px solid var(--stroke); }
+.set-me__preview { width: 64px; height: 64px; font-size: var(--fs-lg); box-shadow: 0 0 0 1px var(--stroke); }
+.set-me__photo-side { display: grid; gap: 2px; min-width: 0; }
+.set-me__photo-label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); }
+.set-me__photo-hint { font-size: var(--fs-xs); color: var(--text-subtle); }
+.set-me__photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.set-me__remove { color: var(--bad-ink); }
+@media (hover: hover) { .set-me__remove:hover { border-color: color-mix(in srgb, var(--bad) 40%, var(--stroke-strong)); background: var(--bad-soft); } }
 .set-pass { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); max-width: none; }
 .set-pass > .set-pass__current, .set-pass > .form-error { grid-column: 1 / -1; }
-.set-pass > .btn { grid-column: 1 / -1; justify-self: start; }
+.set-pass > .form-actions { grid-column: 1 / -1; }
 .set-card > .field__hint { margin: 0; padding-top: var(--s-3); border-top: 1px solid var(--stroke); }
 .set-link { padding: var(--s-3); border-radius: var(--r-md); transition: background-color var(--t-fast) var(--ease-std); }
 .set-link + .set-link { margin-top: -4px; }
@@ -409,10 +413,10 @@ legend.tp-box__label + * { clear: both; }
 /* Só opacidade: transform na view vira referência dos menus position:fixed e os tira do lugar. */
 @keyframes ds-view-in { from { opacity: 0; } }
 @keyframes ds-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
-.view.view-enter { animation: ds-view-in 220ms var(--ease-std) backwards; }
+.view.view-enter, .view-enter { animation: ds-view-in 220ms var(--ease-std) backwards; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
-  .view.view-enter, .prio-menu__list { animation: none; }
+  .view.view-enter, .view-enter, .prio-menu__list { animation: none; }
   .btn, .kpi, .tcard, .tp-box, .field__input, .sidebar .admin-nav__link, .prio-menu__chev { transition: none; }
   .btn:active:not(:disabled), .kpi:hover, .tcard:hover { transform: none; }
 }
@@ -468,7 +472,111 @@ legend.tp-box__label + * { clear: both; }
   .dstats { grid-template-columns: minmax(0, 1fr); }
   .dstat + .dstat { border-left: 0; border-top: 1px solid var(--stroke); }
   .dstat { padding: var(--s-3) var(--s-4); }
-  .set-me { grid-template-columns: minmax(0, 1fr); grid-template-areas: "photo" "name" "error" "btn"; }
-  .set-me__photo { justify-items: start; grid-template-columns: auto auto; align-items: center; }
   .set-pass { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 14. Ajustes finos (dez/2026, revisão de espaçamento e equilíbrio) ------------------ */
+
+/* Ação que conclui um formulário fica mais longe dos campos que o resto do formulário:
+   o grupo de campos usa 12–16px; o botão final ganha +8px. */
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.set-pass { row-gap: var(--s-4); }
+.set-card > .field__hint { margin-top: var(--s-1); }
+
+/* Linha de destaque: reta, só à esquerda, sem acompanhar a curva do canto.
+   Um único desenho para a Rotina, avisos, financeiro, quadro e cartões de prazo. */
+.hitem, .att__item, .acal-item, .notif__open, .task-card, .agenda-card, .kcard, .inst-card.is-late, .due-item--late,
+.inbox__pay--late .inbox__item, .dstat--late, .tcard.is-pinned, .trow.is-pinned, .adrow.needs-attention, .paycal__cell.is-late button { position: relative; }
+.hitem, .att__item, .acal-item, .notif__open { border-left: 0; }
+.task-card, .agenda-card, .kcard, .inst-card.is-late, .due-item--late { border-left-width: 1px; }
+.inbox__pay--late .inbox__item, .dstat--late, .tcard.is-pinned, .trow.is-pinned, .adrow.needs-attention { box-shadow: none; }
+.tcard.is-pinned { box-shadow: var(--elev-1); }
+.paycal__cell.is-late button { border-left: 0; }
+.hitem::after, .att__item::after, .acal-item::after, .notif__open::after, .task-card::after, .agenda-card::after, .kcard::after, .inst-card.is-late::after, .due-item--late::after,
+.inbox__pay--late .inbox__item::after, .dstat--late::after, .tcard.is-pinned::after, .trow.is-pinned::after, .adrow.needs-attention::after, .paycal__cell.is-late button::after {
+  content: ""; position: absolute; top: 10px; bottom: 10px; left: 0; width: 3px; border-radius: 2px; background: var(--t, var(--bad)); pointer-events: none; }
+.task-card::after, .agenda-card::after, .kcard::after, .inst-card.is-late::after, .due-item--late::after, .tcard.is-pinned::after { left: -1px; }
+.inst-card.is-late::after, .due-item--late::after, .inbox__pay--late .inbox__item::after, .paycal__cell.is-late button::after { background: var(--out, var(--bad)); }
+.dstat--late::after, .tcard.is-pinned::after, .trow.is-pinned::after, .adrow.needs-attention::after { background: var(--bad); }
+.acal-item::after { top: 4px; bottom: 4px; }
+.hitem { padding-left: var(--s-3); }
+.hlist { display: grid; gap: var(--s-1); }
+/* O cartão "Atrasadas" não leva contorno: quem marca o atraso são as linhas de dentro */
+.hcard--alert { border-color: var(--stroke); box-shadow: var(--elev-1); }
+/* Resumo do financeiro: mesma linha reta, longe dos cantos */
+.fin-sum::before { inset: 14px auto 14px 0; width: 3px; border-radius: 0 2px 2px 0; }
+
+/* Avisos (sininho): respiro entre os itens e linha reta nos atrasados */
+.inbox__list, .inbox ul { display: grid; gap: var(--s-1); }
+.inbox__item { padding: var(--s-3); border-radius: var(--r-md); }
+.inbox__pay--late .inbox__item { padding-left: var(--s-4); }
+
+/* Rotina: duas colunas independentes (o cartão de baixo encosta no de cima) */
+.home-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-areas: none; gap: var(--s-4); align-items: start; }
+.home-col { display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
+.home-col > .hcard { grid-area: auto; margin: 0; }
+
+/* Busca no topo: à direita, junto dos botões de tema, avisos e conta */
+.topbar__search { margin-left: auto; flex: 0 1 300px; max-width: 300px; height: var(--h-md); color: var(--text-subtle); background: var(--surface); }
+.topbar__inner > .topbar__logo + .topbar__search { margin-left: auto; }
+
+/* Seletor de abas (Resumo, Metas, Contas…): selecionado sempre legível, troca suave */
+.seg button { transition: background-color 220ms var(--ease-std), color 220ms var(--ease-std), box-shadow 220ms var(--ease-std); }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgba(19, 7, 59, 0.12), 0 0 0 1px var(--stroke); }
+@media (hover: hover) { .seg button:hover:not([aria-pressed="true"]):not([aria-selected="true"]) { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); } }
+@media (hover: hover) { .seg button[aria-selected="true"]:hover, .seg button[aria-pressed="true"]:hover { color: var(--ink); } }
+:root[data-theme="dark"] .seg button[aria-selected="true"], :root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #fff; background: var(--primary-tint); box-shadow: none; }
+
+/* Painel da demanda: títulos de seção, dica e campo com ritmo regular */
+.tp-sec { gap: var(--s-3); }
+.tp-sec__head + .field__hint, .tp-sec__head + p { margin: calc(var(--s-2) * -1) 0 0; font-size: var(--fs-sm); line-height: var(--lh-normal, 1.5); color: var(--text-subtle); }
+.tp .subtask-add { margin: 0; }
+.tp .detail { display: grid; }
+
+/* Título da demanda (nova e pedido de edição): um contorno só, sem linha extra embaixo */
+.task-new__title { width: 100%; padding: var(--s-1) var(--s-2); margin-left: calc(var(--s-2) * -1); border: 1px solid transparent; border-radius: var(--r-sm); background: none; font-family: inherit; font-size: var(--fs-xl); font-weight: 700; color: var(--ink); }
+.task-new__title:hover { border-color: var(--stroke); }
+.task-new__title:focus, .task-new__title:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.task-new__title::placeholder { color: var(--text-subtle); font-weight: 600; }
+
+/* Caixas do painel: altura do conteúdo, nada esticado; data e hora sempre dentro do contorno */
+.tp-boxes { align-items: start; }
+.tp-boxes:not(.tp-boxes--3) { grid-template-columns: minmax(0, 1fr); }
+.tp-boxes--3 { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.5fr); align-items: stretch; }
+.tp-box .input-row { grid-template-columns: minmax(0, 1fr) 108px; }
+.tp-box input[type="date"], .tp-box input[type="time"] { min-width: 0; font-variant-numeric: tabular-nums; }
+.tp-box input[type="time"] { padding-right: var(--s-1); }
+.tp-box .input-row .field__input { width: 100%; }
+/* Nova demanda: Cliente e Prazo em uma linha cada (rótulo à esquerda), sem altura sobrando */
+.tp-boxes:not(.tp-boxes--3) > .tp-box { grid-template-columns: 88px minmax(0, 1fr); align-items: center; column-gap: var(--s-3); padding: var(--s-2) var(--s-3); }
+.tp-boxes:not(.tp-boxes--3) > .tp-box > .tp-box__label { grid-column: 1; }
+.tp-boxes:not(.tp-boxes--3) > .tp-box:has(.due-quick) { grid-template-columns: 88px auto minmax(0, 248px); justify-content: start; }
+.tp-boxes:not(.tp-boxes--3) > .tp-box .due-quick { flex-wrap: nowrap; }
+/* Valores com etiqueta (Recebido + R$ …): nunca encostam nem saem do contorno */
+.fin-row { column-gap: var(--s-3); padding-right: var(--s-4); }
+.fin-row__amount { min-width: max-content; padding-right: 2px; }
+.fin-row2 { min-width: 0; }
+
+@media (max-width: 1024px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-col { display: contents; }
+  .home-col--main > .hcard:first-child { order: 1; } .home-col--side > .hcard:first-child { order: 2; }
+  .home-col--main > .hcard:nth-child(2) { order: 3; } .home-col--side > :nth-child(2) { order: 4; }
+  .tp-boxes--3 { grid-template-columns: minmax(0, 1fr); }
+  .tp-boxes:not(.tp-boxes--3) > .tp-box, .tp-boxes:not(.tp-boxes--3) > .tp-box:has(.due-quick) { grid-template-columns: minmax(0, 1fr); row-gap: var(--s-2); padding: var(--s-3); }
+  .form-actions .btn { flex: 1 1 auto; }
+}
+
+/* Propriedades do cartão (Etiquetas, Cliente, Projeto): divisória reta e valores na mesma coluna */
+.tp .task-props--quiet { border-radius: 0; border-left: 0; border-right: 0; padding: var(--s-2) 0; gap: 0; }
+.tp .task-props--quiet .task-prop { grid-template-columns: 120px minmax(0, 1fr); gap: var(--s-3); min-height: 44px; }
+.tp .task-props--quiet .task-prop dd > .field__input:first-child, .tp .task-props--quiet .task-prop dd > select:first-child { margin-left: calc(var(--s-2) * -1); padding-left: var(--s-2); }
+.tp .task-props--quiet .task-prop dd > .field__optional:first-child, .tp .task-props--quiet .task-prop dd > .task-labels:first-child { padding-left: 0; }
+.tp .task-props--quiet .field__input { min-height: var(--h-sm); font-size: var(--fs-base); }
+.tp .task-props--quiet .task-prop dd > .input-row { display: flex; align-items: center; gap: var(--s-2); margin-left: calc(var(--s-2) * -1); }
+.tp .task-props--quiet .task-prop dd > .input-row > select { padding-left: var(--s-2); }
+/* Topo: busca encostada nos botões da direita */
+@media (min-width: 769px) { .topbar .user-menu { margin-left: 0; } .topbar__inner { gap: var(--s-2); } .topbar__search { margin-right: var(--s-1); } }

@@ -5,15 +5,18 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
-import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
-import { stampLabel } from "../../../js/lib/dates.js?v=aeec61e2e0";
-import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=aeec61e2e0";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=aeec61e2e0";
-import { kebab } from "../ui/menu.js?v=aeec61e2e0";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=aeec61e2e0";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=aeec61e2e0";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=aeec61e2e0";
+import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
+import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
+import { stampLabel } from "../../../js/lib/dates.js?v=f66692ed44";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=f66692ed44";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f66692ed44";
+import { kebab } from "../ui/menu.js?v=f66692ed44";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=f66692ed44";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=f66692ed44";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=f66692ed44";
+import { taskFileProblem } from "../api.js?v=f66692ed44";
+
+const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt";
 
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
 
@@ -160,6 +163,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
   function openNew(preset = {}) {
     if (preset.kind === "edicao") { openEditRequest(preset); return; }
     current = null;
+    newFiles = [];
     drawer.classList.remove("is-card");
     drawer.classList.add("is-new");
     const prio = preset.priority || "media";
@@ -179,6 +183,12 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <section class="tp-sec">
           <label class="tp-sec__title" for="tnew-desc">${icon("fileText")}Referência e detalhes</label>
           <textarea class="field__input tp__desc" id="tnew-desc" name="description" rows="5" maxlength="10000" placeholder="O que precisa ser feito, links de referência, textos, tamanhos, o que é esperado…">${esc(preset.description || "")}</textarea>
+        </section>
+        <section class="tp-sec task-attach" data-new-attach aria-labelledby="tnew-attach-title">
+          <div class="tp-sec__head"><h3 class="tp-sec__title" id="tnew-attach-title">${icon("paperclip")}Anexos <span class="detail__count" data-new-attach-count></span></h3>
+            <label class="btn btn--ghost btn--sm task-attach__add">${icon("paperclip")}<span>Anexar</span><input class="visually-hidden" type="file" multiple data-new-attach-input
+              accept="${ACCEPT}"></label></div>
+          <ul class="attach-grid" data-new-files></ul>
         </section>
         <div class="tp-boxes">
           <label class="tp-box"><span class="tp-box__label">${icon("users")}Cliente</span>
@@ -348,6 +358,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
           board.upsert(t);
           made.push(t);
         }
+        if (newFiles.length) await uploadNewFiles(made.map((t) => t.id));
         toast(`${made.length} demandas criadas${repeat.label && !repeat.label.includes("datas") ? ` (${repeat.label})` : ""}`);
         if (openAfter) await open(made[0].id); else closeDialog(drawer);
         return;
@@ -357,6 +368,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         column_id: data.column_id || undefined, parent_id: data.parent_id || undefined, content_id: data.content_id || undefined, priority: data.priority || "media"
       }, { assignees, labels });
       board.upsert(created);
+      if (newFiles.length) await uploadNewFiles([created.id]);
       toast("Demanda criada");
       if (openAfter) await open(created.id); else closeDialog(drawer);
     } catch (error) {
@@ -392,7 +404,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     const done = subtasks.filter((x) => x.status === "concluido").length;
     const team = people(t.client_id);
     return `
-      <section class="detail"><h3 class="detail__title">Subtarefas ${subtasks.length ? `<span class="detail__count">${done}/${subtasks.length}</span>` : ""}</h3>
+      <section class="tp-sec detail"><div class="tp-sec__head"><h3 class="tp-sec__title detail__title">${icon("layers")}Subtarefas ${subtasks.length ? `<span class="detail__count">${done}/${subtasks.length}</span>` : ""}</h3></div>
         ${subtasks.length ? `<ul class="subtasks">${subtasks.map((x) => {
           const due = dueState(x.due_at, x.status);
           const ids = assigneesOf(x);
@@ -474,6 +486,36 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
   }
   /* ---------------- Anexos (abaixo da descrição, com miniatura) ---------------- */
   let attach = { taskId: null, items: null, sending: [] };
+  /* Arquivos escolhidos no "Nova demanda": ficam aqui e sobem assim que a demanda é criada */
+  let newFiles = [];
+  function paintNewFiles() {
+    const list = body.querySelector("[data-new-files]");
+    if (!list) return;
+    list.innerHTML = newFiles.map((f, i) => `<li class="attach"><span class="attach__link">
+        <span class="attach__thumb"><span class="attach__ext">${f.type.startsWith("video/") ? icon("play") : f.type.startsWith("image/") ? icon("image") : icon("fileText")}<b>${esc(extOf(f.name))}</b></span></span>
+        <span class="attach__meta"><span class="attach__name">${esc(f.name)}</span><span class="attach__size">${esc(sizeLabel(f.size))} · sobe ao criar</span></span></span>
+        <button class="attach__del" type="button" data-new-file-del="${i}" aria-label="Tirar ${esc(f.name)}">${icon("close")}</button></li>`).join("");
+    const count = body.querySelector("[data-new-attach-count]");
+    if (count) count.textContent = newFiles.length ? `(${newFiles.length})` : "";
+  }
+  function addNewFiles(files) {
+    for (const file of files) {
+      const problem = taskFileProblem(file);
+      if (problem) { toast(problem, "error"); continue; }
+      newFiles.push(file);
+    }
+    paintNewFiles();
+  }
+  on(body, "change", "[data-new-attach-input]", (event, input) => { const files = [...input.files]; input.value = ""; addNewFiles(files); });
+  on(body, "click", "[data-new-file-del]", (event, b) => { newFiles.splice(Number(b.dataset.newFileDel), 1); paintNewFiles(); });
+  async function uploadNewFiles(taskIds) {
+    const files = newFiles; newFiles = [];
+    let failed = 0;
+    for (const id of taskIds) for (const file of files) {
+      try { await api.uploadTaskAttachment(id, file); } catch { failed += 1; }
+    }
+    if (failed) toast(`${failed} anexo${failed > 1 ? "s" : ""} não ${failed > 1 ? "foram enviados" : "foi enviado"}. Abra a demanda e anexe de novo.`, "error");
+  }
   const sizeLabel = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   const extOf = (name) => (String(name).split(".").pop() || "").slice(0, 4).toUpperCase();
   function attachHtml() {
@@ -668,7 +710,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       <section class="tp-sec task-attach" data-attach-box aria-labelledby="task-attach-title">
         <div class="tp-sec__head"><h3 class="tp-sec__title" id="task-attach-title">${icon("paperclip")}Anexos <span class="detail__count" data-attach-count></span></h3>
           <label class="btn btn--ghost btn--sm task-attach__add">${icon("paperclip")}<span>Anexar</span><input class="visually-hidden" type="file" multiple data-attach-input
-            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt"></label></div>
+            accept="${ACCEPT}"></label></div>
         <ul class="attach-grid" data-attach-list>${attachHtml()}</ul>
       </section>
       <section class="tp-sec">

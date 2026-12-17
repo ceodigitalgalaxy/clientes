@@ -1,9 +1,9 @@
 /* Configurações: aparência (tema e menu, valem para este aparelho) e atalhos
    para os cadastros do painel conforme o perfil. */
 
-import { $, esc } from "../../../js/lib/dom.js?v=aeec61e2e0";
-import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
-import { passwordProblem } from "../../../js/domain/accounts.js?v=aeec61e2e0";
+import { $, esc } from "../../../js/lib/dom.js?v=f66692ed44";
+import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
+import { passwordProblem } from "../../../js/domain/accounts.js?v=f66692ed44";
 
 const initialsOf = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 const THEMES = [["auto", "Igual ao aparelho"], ["claro", "Claro"], ["escuro", "Escuro"]];
@@ -37,14 +37,18 @@ export function setupSettings({ state, setTheme, readTheme, auth, toast, api, on
         <form class="set-me" data-set-me novalidate>
           <div class="set-me__photo">
             <span class="set-me__preview" data-me-preview>${photo ? `<img src="${esc(photo)}" alt="Sua foto">` : `<span aria-hidden="true">${esc(initialsOf(myName || auth.user?.username))}</span>`}</span>
-            <div class="set-me__photo-actions">
+            <div class="set-me__photo-side">
+              <span class="set-me__photo-label">Foto</span>
+              <span class="set-me__photo-hint">JPG, PNG ou WEBP</span>
+              <div class="set-me__photo-actions">
               <label class="btn btn--ghost btn--sm set-me__pick">${icon("camera")}<span>${photo ? "Trocar foto" : "Pôr foto"}</span><input class="visually-hidden" type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
-              ${photo ? `<button class="link-btn link-btn--danger" type="button" data-me-remove>Tirar foto</button>` : ""}
+              ${photo ? `<button class="btn btn--ghost btn--sm set-me__remove" type="button" data-me-remove>Tirar foto</button>` : ""}
+              </div>
             </div>
           </div>
           <label class="field"><span class="field__label">Seu nome</span><input class="field__input" name="name" maxlength="80" autocomplete="name" value="${esc(myName)}" placeholder="Como a equipe te chama" required></label>
           <p class="form-error" role="alert" hidden></p>
-          <button class="btn btn--primary" type="submit">Salvar perfil</button>
+          <div class="form-actions"><button class="btn btn--primary" type="submit">Salvar perfil</button></div>
         </form>
         <p class="field__hint">Aparece nos cartões das demandas, nos comentários e em quem é responsável. Você entra com o usuário <b>${esc(auth.user?.username || "")}</b>, que não muda.</p>
       </section>
@@ -54,7 +58,7 @@ export function setupSettings({ state, setTheme, readTheme, auth, toast, api, on
           <label class="field"><span class="field__label">Senha nova</span><input class="field__input" type="password" name="next" autocomplete="new-password" minlength="6" required></label>
           <label class="field"><span class="field__label">Repita a senha nova</span><input class="field__input" type="password" name="again" autocomplete="new-password" required></label>
           <p class="form-error" role="alert" hidden></p>
-          <button class="btn btn--primary" type="submit">Trocar senha</button>
+          <div class="form-actions"><button class="btn btn--primary" type="submit">Trocar senha</button></div>
         </form>
         <p class="field__hint">Pelo menos 6 caracteres, sem o seu nome de usuário. Os outros aparelhos onde você entrou precisam entrar de novo.</p>
       </section>
