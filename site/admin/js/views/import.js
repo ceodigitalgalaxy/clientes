@@ -5,18 +5,18 @@
       que parece repetido (desmarcado). Miniatura da referência em cada linha.
    3. Importar os marcados de uma vez (tudo ou nada). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
-import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
-import { timeLabel } from "../../../js/lib/dates.js?v=aeec61e2e0";
-import { typeBadge } from "../../../js/ui/badges.js?v=aeec61e2e0";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=aeec61e2e0";
-import { NETWORKS, CONTENT_STATUS } from "../domain/rules.js?v=aeec61e2e0";
-import { readSpreadsheet } from "../lib/spreadsheet.js?v=aeec61e2e0";
-import { mapRows, COLUMN_LABELS } from "../domain/import.js?v=aeec61e2e0";
-import { mapAdRows, AD_COLUMN_LABELS } from "../domain/import-ads.js?v=aeec61e2e0";
-import { AD_FORMATS, platformLabel } from "../domain/rules.js?v=aeec61e2e0";
-import { setBusy } from "../ui/dialogs.js?v=aeec61e2e0";
-import { stateBlock } from "../ui/states.js?v=aeec61e2e0";
+import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
+import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
+import { timeLabel } from "../../../js/lib/dates.js?v=f66692ed44";
+import { typeBadge } from "../../../js/ui/badges.js?v=f66692ed44";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=f66692ed44";
+import { NETWORKS, CONTENT_STATUS } from "../domain/rules.js?v=f66692ed44";
+import { readSpreadsheet } from "../lib/spreadsheet.js?v=f66692ed44";
+import { mapRows, COLUMN_LABELS } from "../domain/import.js?v=f66692ed44";
+import { mapAdRows, AD_COLUMN_LABELS } from "../domain/import-ads.js?v=f66692ed44";
+import { AD_FORMATS, platformLabel } from "../domain/rules.js?v=f66692ed44";
+import { setBusy } from "../ui/dialogs.js?v=f66692ed44";
+import { stateBlock } from "../ui/states.js?v=f66692ed44";
 
 const shortDate = (iso) => (iso ? iso.split("-").reverse().join("/") : "—");
 

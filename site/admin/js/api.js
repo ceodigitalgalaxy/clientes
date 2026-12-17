@@ -2,12 +2,25 @@
    Valida os dados antes de enviar (domain/rules.js); o banco confere de novo
    com as próprias regras e só aceita membros da equipe (RLS). */
 
-import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=aeec61e2e0";
-import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=aeec61e2e0";
-import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=aeec61e2e0";
-import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=aeec61e2e0";
-import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=aeec61e2e0";
-import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=aeec61e2e0";
+import { validateClient, validateContent, validateContentFilters, parseUsername, passwordProblem, CONTENT_STATUS, PRODUCTION_STATUS, isUuid, validateAd, validateAdFilters, AD_LIMITS, validateBrandKit, validateBatch, validateMember } from "./domain/rules.js?v=f66692ed44";
+import { validateTask, isId, TASK_STATUS, COLORS, httpsUrl } from "./domain/tasks.js?v=f66692ed44";
+import { ALERT_DEFAULTS, validateAlertSettings } from "./domain/deadlines.js?v=f66692ed44";
+import { validateEntry, validateSettlement, validateAccount, validateCategory, validateReason, validateEntryFilters, monthRange, isDate, validateGoal, parseMoney, validateContract, validateInstallments, validateCustomInstallments, todayBR, monthDue } from "./domain/finance.js?v=f66692ed44";
+import { NOTE_KINDS, FILE_KINDS } from "./domain/crm.js?v=f66692ed44";
+import { UPLOAD_LIMITS, fileName, fileProblem, resizeImage } from "../../js/lib/storage.js?v=f66692ed44";
+
+
+/* Anexos da demanda: tipos aceitos e limite. Usado ao enviar e antes, no "Nova demanda". */
+export const TASK_FILE_TYPES = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "text/plain": "txt",
+        "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "application/msword": "doc", "application/vnd.ms-excel": "xls",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx" };
+export function taskFileProblem(file) {
+  if (!TASK_FILE_TYPES[file?.type]) return `"${file?.name || "Arquivo"}": envie imagem, PDF, vídeo, Word, Excel, PowerPoint ou texto.`;
+  if (file.size > 25 * 1024 * 1024) return `"${file.name}" passa de 25 MB. Para vídeo grande, cole o link do Drive na descrição.`;
+  if (!file.size) return `"${file.name}" está vazio.`;
+  return "";
+}
 
 export class ApiError extends Error {
   constructor(status, message, fields) { super(message); this.status = status; this.fields = fields || {}; }
@@ -825,14 +838,9 @@ export function createApi({ store, onSessionLost, access = null, storage = null,
     }),
     uploadTaskAttachment: guard(async (taskId, file, { onProgress } = {}) => {
       if (!storage) throw new ApiError(500, "Envio de arquivos indisponível.");
-      const TYPES = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "text/plain": "txt",
-        "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "application/msword": "doc", "application/vnd.ms-excel": "xls",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx" };
-      const ext = TYPES[file?.type];
-      if (!ext) throw new ApiError(422, `"${file?.name || "Arquivo"}": envie imagem, PDF, vídeo, Word, Excel, PowerPoint ou texto.`);
-      if (file.size > 25 * 1024 * 1024) throw new ApiError(422, `"${file.name}" passa de 25 MB. Para vídeo grande, cole o link do Drive na descrição.`);
-      if (!file.size) throw new ApiError(422, `"${file.name}" está vazio.`);
+      const problem = taskFileProblem(file);
+      if (problem) throw new ApiError(422, problem);
+      const ext = TASK_FILE_TYPES[file.type];
       const id = requireId(taskId);
       const path = `${id}/${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 8)}.${ext}`;
       await storage.upload("task-files", path, file, { onProgress });

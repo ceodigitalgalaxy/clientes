@@ -4,9 +4,9 @@
    Toda semana: marca os dias (Seg…Dom), de quando até quando. Ou escolhe as datas uma a uma.
    Mostra a prévia ("8 demandas: sex 04/12, sex 11/12…") antes de salvar. */
 
-import { esc } from "../../../js/lib/dom.js?v=aeec61e2e0";
-import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
-import { WEEKDAYS, recurrenceDates, addDays, weekdayOf, MAX_OCCURRENCES } from "../domain/recurrence.js?v=aeec61e2e0";
+import { esc } from "../../../js/lib/dom.js?v=f66692ed44";
+import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
+import { WEEKDAYS, recurrenceDates, addDays, weekdayOf, MAX_OCCURRENCES } from "../domain/recurrence.js?v=f66692ed44";
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const SHORT = Object.fromEntries(WEEKDAYS.map(([n, s]) => [n, s.toLowerCase()]));
