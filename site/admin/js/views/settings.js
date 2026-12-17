@@ -1,9 +1,9 @@
 /* Configurações: aparência (tema e menu, valem para este aparelho) e atalhos
    para os cadastros do painel conforme o perfil. */
 
-import { $, esc } from "../../../js/lib/dom.js?v=b4465088f1";
-import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
-import { passwordProblem } from "../../../js/domain/accounts.js?v=b4465088f1";
+import { $, esc } from "../../../js/lib/dom.js?v=aeec61e2e0";
+import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
+import { passwordProblem } from "../../../js/domain/accounts.js?v=aeec61e2e0";
 
 const initialsOf = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 const THEMES = [["auto", "Igual ao aparelho"], ["claro", "Claro"], ["escuro", "Escuro"]];
@@ -29,7 +29,10 @@ export function setupSettings({ state, setTheme, readTheme, auth, toast, api, on
     const mine = state.team.find((m) => m.user_id === state.me?.user_id);
     const myName = (state.me?.name || "").trim();
     const photo = mine?.photo;
+    // Duas colunas alinhadas: à esquerda o que é seu (perfil, senha e, abaixo, aparência);
+    // à direita os atalhos da agência. No celular vira uma coluna, na mesma ordem.
     root.innerHTML = `
+      <div class="set-col" aria-label="Sua conta">
       <section class="pcard set-card set-profile" id="meu-perfil" aria-labelledby="set-me"><h2 class="pcard__title" id="set-me">Meu perfil</h2>
         <form class="set-me" data-set-me novalidate>
           <div class="set-me__photo">
@@ -45,15 +48,9 @@ export function setupSettings({ state, setTheme, readTheme, auth, toast, api, on
         </form>
         <p class="field__hint">Aparece nos cartões das demandas, nos comentários e em quem é responsável. Você entra com o usuário <b>${esc(auth.user?.username || "")}</b>, que não muda.</p>
       </section>
-      <section class="pcard set-card" aria-labelledby="set-look"><h2 class="pcard__title" id="set-look">Aparência</h2>
-        <fieldset class="set-theme"><legend class="field__label">Tema</legend>
-          ${THEMES.map(([k, l]) => `<label class="set-theme__opt"><input type="radio" name="theme" value="${k}"${theme === k ? " checked" : ""}><span class="set-theme__swatch set-theme__swatch--${k}" aria-hidden="true"></span><span>${esc(l)}</span></label>`).join("")}
-        </fieldset>
-        <p class="field__hint">Vale para este aparelho. O botão ${icon("moon")} no topo alterna rápido entre claro e escuro.</p>
-      </section>
       <section class="pcard set-card" aria-labelledby="set-pass"><h2 class="pcard__title" id="set-pass">Minha senha</h2>
         <form class="set-pass" data-set-pass novalidate>
-          <label class="field"><span class="field__label">Senha atual</span><input class="field__input" type="password" name="current" autocomplete="current-password" required></label>
+          <label class="field set-pass__current"><span class="field__label">Senha atual</span><input class="field__input" type="password" name="current" autocomplete="current-password" required></label>
           <label class="field"><span class="field__label">Senha nova</span><input class="field__input" type="password" name="next" autocomplete="new-password" minlength="6" required></label>
           <label class="field"><span class="field__label">Repita a senha nova</span><input class="field__input" type="password" name="again" autocomplete="new-password" required></label>
           <p class="form-error" role="alert" hidden></p>
@@ -61,7 +58,14 @@ export function setupSettings({ state, setTheme, readTheme, auth, toast, api, on
         </form>
         <p class="field__hint">Pelo menos 6 caracteres, sem o seu nome de usuário. Os outros aparelhos onde você entrou precisam entrar de novo.</p>
       </section>
-      ${fin}${team}`;
+      <section class="pcard set-card" aria-labelledby="set-look"><h2 class="pcard__title" id="set-look">Aparência</h2>
+        <fieldset class="set-theme"><legend class="field__label">Tema</legend>
+          ${THEMES.map(([k, l]) => `<label class="set-theme__opt"><input type="radio" name="theme" value="${k}"${theme === k ? " checked" : ""}><span class="set-theme__swatch set-theme__swatch--${k}" aria-hidden="true"></span><span>${esc(l)}</span></label>`).join("")}
+        </fieldset>
+        <p class="field__hint">Vale para este aparelho. O botão ${icon("moon")} no topo alterna rápido entre claro e escuro.</p>
+      </section>
+      </div>
+      ${fin || team ? `<div class="set-col" aria-label="Agência">${fin}${team}</div>` : ""}`;
     // Vindo do aviso "sem nome" ou do menu da conta: já com o cursor no nome
     if (/[?&]perfil=1/.test(location.hash)) root.querySelector("[data-set-me] [name=name]")?.focus();
   }

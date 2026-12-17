@@ -74,34 +74,36 @@ const openCard = async (p, id) => {
   await go(p, "#/gestao?modo=quadro");
   await p.click(`[data-task-open-card="${id}"]`);
   await p.waitForSelector("#task-drawer[open] .tcard-layout");
-  await p.waitForSelector("[data-attach-list] .attach-grid__empty, [data-attach-list] .attach");
+  await p.waitForSelector("[data-attach-list] .attach-grid__empty, [data-attach-list] .attach", { state: "attached" });
 };
 
-await step("Computador: duas colunas, comentários e histórico na direita", async () => {
+await step("Computador: uma coluna na ordem certa — anexos no topo, comentários por último, sem histórico", async () => {
   await openCard(admin, task.id);
-  const box = await admin.evaluate(() => {
-    const r = (s) => document.querySelector(s).getBoundingClientRect();
-    return { main: r(".tcard-main"), side: r(".tcard-side"), drawer: r("#task-drawer .drawer__panel") };
+  const order = await admin.evaluate(() => {
+    const top = (s) => document.querySelector(`#task-drawer ${s}`)?.getBoundingClientRect().top ?? null;
+    return { boxes: top(".tp-boxes--3"), attach: top("[data-attach-box]"), desc: top('[data-task-field="description"]'), check: top("[data-subtask-form], [data-check-form], .task-checklist") , comments: top("[data-task-comment-form]") };
   });
-  assert.ok(box.drawer.width >= 1000, `cartão largo (${box.drawer.width})`);
-  assert.ok(box.side.left > box.main.right - 1, "comentários à direita do conteúdo");
-  assert.ok(Math.abs(box.side.top - box.main.top) < 40, "as duas colunas começam juntas");
-  assert.equal(await admin.locator(".tcard-side [data-task-comment-form]").count(), 1);
-  assert.equal(await admin.locator(".tcard-side [data-history-toggle]").count(), 1);
+  assert.ok(order.boxes < order.attach && order.attach < order.desc, `etapa/responsável/entrega, depois anexos, depois detalhes: ${JSON.stringify(order)}`);
+  const last = await admin.evaluate(() => { const secs = [...document.querySelectorAll("#task-drawer .tcard-layout > *")].filter((el) => el.offsetParent); return secs.at(-1)?.className || ""; });
+  assert.match(last, /tp-sec--comments/, "comentários são o último bloco");
+  assert.equal(await admin.locator("#task-drawer [data-history-toggle], #task-drawer .history-toggle__summary").count(), 0, "sem histórico");
+  assert.equal(await admin.locator("#task-drawer .task-attach .btn, #task-drawer .task-attach label").filter({ hasText: "Anexar" }).count(), 1, "um botão Anexar");
+  for (const s of [".tp-boxes--3 > .tp-box:nth-child(1)", ".tp-boxes--3 > .tp-box:nth-child(2)", ".tp-boxes--3 > .tp-box:nth-child(3)"]) {
+    const w = await admin.$eval(`#task-drawer ${s}`, (el) => parseFloat(getComputedStyle(el).borderTopWidth));
+    assert.ok(w >= 1, `${s} com contorno`);
+  }
 });
 
-await step("Campos aparecem como texto (sem borda) e viram campo ao passar o mouse", async () => {
-  const sel = '#task-drawer [data-task-field="priority"]';
-  const before = await admin.$eval(sel, (el) => getComputedStyle(el).borderTopColor);
-  await admin.hover(sel);
-  await admin.waitForTimeout(250);
-  const after = await admin.$eval(sel, (el) => getComputedStyle(el).borderTopColor);
-  assert.match(before, /rgba\(0, 0, 0, 0\)|transparent/);
-  assert.notEqual(before, after);
-  await admin.selectOption(sel, "alta");
+await step("Prioridade no topo do painel: menu com seta, troca e salva", async () => {
+  await admin.click("#task-drawer [data-prio-toggle]");
+  await admin.waitForSelector("#task-drawer .prio-menu__list:not([hidden])");
+  assert.deepEqual(await admin.$$eval("#task-drawer [data-prio-pick]", (n) => n.map((x) => x.dataset.prioPick)), ["baixa", "media", "alta", "urgente"]);
+  await admin.click('#task-drawer [data-prio-pick="alta"]');
   await admin.waitForFunction((id) => true, task.id);
   await admin.waitForTimeout(600);
   assert.equal(fake.tasks.all().find((t) => t.id === task.id).priority, "alta");
+  assert.match(await admin.textContent("#task-drawer [data-prio-toggle]"), /Alta/);
+  assert.equal(await admin.locator("#task-drawer .prio-menu__list:not([hidden])").count(), 0, "fecha depois de escolher");
 });
 
 await step("Anexos: envia imagem e PDF, mostra miniatura e o tipo, conta 2", async () => {
@@ -179,9 +181,9 @@ await step("Celular: uma coluna, anexos em grade e nada saindo da tela", async (
     const b = (s) => document.querySelector(s).getBoundingClientRect();
     const body = document.querySelector("#task-drawer .drawer__body");
     const out = [...document.querySelectorAll("#task-drawer .drawer__body *")].filter((el) => { const x = el.getBoundingClientRect(); return x.width && x.right > innerWidth + 1; }).map((el) => el.className || el.tagName).slice(0, 5);
-    return { main: b(".tcard-main"), side: b(".tcard-side"), wide: body.scrollWidth - body.clientWidth, out };
+    return { attach: b("[data-attach-box]"), comments: b("[data-task-comment-form]"), wide: body.scrollWidth - body.clientWidth, out };
   });
-  assert.ok(r.side.top >= r.main.bottom - 1, "comentários embaixo do conteúdo");
+  assert.ok(r.comments.top >= r.attach.bottom - 1, "comentários embaixo do conteúdo");
   assert.equal(r.wide, 0, "sem rolagem lateral");
   assert.equal(JSON.stringify(r.out), "[]");
   await phone.locator("[data-attach-box]").scrollIntoViewIfNeeded();

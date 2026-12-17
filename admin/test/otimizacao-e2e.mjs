@@ -217,11 +217,12 @@ await step("Anúncios: dentro de Demandas, agrupados por cliente e recolhidos; e
 
 await step("Demandas: criar é um fluxo só (título + Enter abre o cartão) e o modelo se escolhe no cartão", async () => {
   await go(admin, "#/gestao?modo=lista");
-  await admin.waitForSelector(".qcreate");
+  await admin.waitForSelector('#view-gestao [data-action="new-task"]');
   // O cliente vem do filtro do quadro
   await admin.selectOption('#board-bar [name="client"]', pet.id);
-  await admin.fill(".qcreate__title", "Reels · Pet Amigo");
-  await admin.press(".qcreate__title", "Enter");
+  await admin.click('#view-gestao [data-action="new-task"]');
+  await admin.fill("#task-drawer[open] [data-task-new] [name=title]", "Reels · Pet Amigo");
+  await admin.press("#task-drawer[open] [data-task-new] [name=title]", "Enter");
   await admin.waitForSelector("#task-drawer[open] [data-task-template]");
   await admin.selectOption("[data-task-template]", "reels");
   await admin.waitForFunction(() => document.querySelectorAll("[data-checklist] [data-check-done]").length === 5);
@@ -234,8 +235,9 @@ await step("Demandas: criar é um fluxo só (título + Enter abre o cartão) e o
   await admin.waitForSelector("#task-drawer:not([open])", { state: "attached" });
   await admin.selectOption('#board-bar [name="client"]', "");
   // Sem modelo: só o título + Enter
-  await admin.fill(".qcreate__title", "Ligar para o cliente");
-  await admin.press(".qcreate__title", "Enter");
+  await admin.click('#view-gestao [data-action="new-task"]');
+  await admin.fill("#task-drawer[open] [data-task-new] [name=title]", "Ligar para o cliente");
+  await admin.press("#task-drawer[open] [data-task-new] [name=title]", "Enter");
   await admin.waitForSelector("#task-drawer[open] .tcard-layout");
   await admin.keyboard.press("Escape");
   await admin.waitForSelector('.trow:has-text("Ligar para o cliente")');

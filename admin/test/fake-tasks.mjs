@@ -14,7 +14,8 @@ export function createFakeTasks({ store, h }) {
   const columns = [["A fazer", "a_fazer", "cinza"], ["Em andamento", "em_andamento", "azul"], ["Em revisão", "em_revisao", "roxo"],
     ["Aguardando outra pessoa", "aguardando_pessoa", "laranja"], ["Aguardando cliente", "aguardando_cliente", "amarelo"],
     ["Ajustes solicitados", "ajustes", "vermelho"], ["Concluído", "concluido", "verde"]]
-    .map(([name, status, color], i) => ({ id: randomUUID(), name, status, color, position: i + 1, hidden: false }));
+    // Migração 20261219120000: só as três etapas do quadro ficam à vista
+    .map(([name, status, color], i) => ({ id: randomUUID(), name, status, color, position: i + 1, hidden: !["a_fazer", "em_andamento", "concluido"].includes(status) }));
   const labels = [["Reels", "rosa"], ["Design", "roxo"], ["Captação", "laranja"], ["Edição", "azul"], ["Social media", "verde"],
     ["Cliente prioritário", "amarelo"], ["Aguardando material", "cinza"], ["Ajuste solicitado", "vermelho"]]
     .map(([name, color]) => ({ id: randomUUID(), name, color, archived_at: null }));
@@ -85,13 +86,11 @@ export function createFakeTasks({ store, h }) {
     if ((prev.archived_at || null) !== (next.archived_at || null)) log(next.id, next.archived_at ? "arquivada" : "restaurada", actor);
   }
 
-  /** Como private.sync_tasks_from_content (a aprovação do conteúdo move a demanda ligada) */
+  /** Como private.sync_tasks_from_content: conteúdo aprovado conclui a demanda ligada; ajuste devolve para Em andamento */
   function syncFromContent(before, after) {
     let status = null;
     if (after.final_status === "aprovado" && before.final_status !== "aprovado") status = "concluido";
-    else if ((after.approval_status === "ajustes" && before.approval_status !== "ajustes") || (after.final_status === "ajustes" && before.final_status !== "ajustes")) status = "ajustes";
-    else if ((["aguardando_aprovacao", "reenviado"].includes(after.approval_status) && before.approval_status !== after.approval_status)
-      || (["aguardando_aprovacao", "reenviado"].includes(after.final_status) && before.final_status !== after.final_status)) status = "aguardando_cliente";
+    else if ((after.approval_status === "ajustes" && before.approval_status !== "ajustes") || (after.final_status === "ajustes" && before.final_status !== "ajustes")) status = "em_andamento";   // migração 20261219120000: aprovação e fluxo interno separados
     if (!status) return;
     for (const t of tasks.values()) {
       if (t.content_id !== after.id || t.parent_id || t.archived_at || t.status === "concluido" || t.status === status) continue;

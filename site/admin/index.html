@@ -17,11 +17,12 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=b4465088f1"></script>
+  <script src="js/theme-boot.js?v=aeec61e2e0"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=b4465088f1">
-  <link rel="stylesheet" href="css/admin.css?v=b4465088f1">
-  <script type="module" src="js/main.js?v=b4465088f1"></script>
+  <link rel="stylesheet" href="../css/style.css?v=aeec61e2e0">
+  <link rel="stylesheet" href="css/admin.css?v=aeec61e2e0">
+  <link rel="stylesheet" href="css/sistema.css?v=aeec61e2e0">
+  <script type="module" src="js/main.js?v=aeec61e2e0"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -54,8 +55,8 @@
   <aside class="sidebar" id="sidebar" aria-label="Menu do painel">
     <div class="sidebar__head">
       <a class="sidebar__brand" href="#/inicio" aria-label="Digital Galaxy · painel">
-        <span class="sidebar__logo" data-slot="brand-mark" aria-hidden="true"></span>
-        <span class="sidebar__name">Digital Galaxy</span>
+        <span class="sidebar__logo" data-slot="brand-logo" aria-hidden="true"></span>
+        <span class="sidebar__logo-mini" data-slot="brand-mark" aria-hidden="true"></span>
       </a>
       <button class="icon-btn sidebar__close" type="button" data-sidebar-close aria-label="Fechar menu" data-icon="close"></button>
     </div>
@@ -93,7 +94,7 @@
   <header class="topbar">
     <div class="topbar__inner">
       <button class="icon-btn topbar__menu" type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menu" data-icon="menu"></button>
-      <span class="topbar__logo" data-slot="brand-mark" aria-hidden="true"></span>
+      <span class="topbar__logo" data-slot="brand-logo" aria-hidden="true"></span>
       <button class="topbar__search qs-toggle" type="button" data-action="quick-search" aria-label="Buscar clientes, lançamentos, demandas (Ctrl+K)" data-icon="search"><span class="qs-toggle__text">Buscar clientes, lançamentos, demandas…</span><kbd class="qs-toggle__kbd">Ctrl K</kbd></button>
       <div class="user-menu">
         <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Mudar para o tema escuro" title="Tema claro ou escuro"><span class="theme-toggle__sun" data-icon="sun"></span><span class="theme-toggle__moon" data-icon="moon"></span></button>
@@ -106,7 +107,7 @@
           <div class="me-pop" id="me-pop" hidden>
             <span class="user-menu__name" id="user-name" data-icon="user"></span>
             <span class="me-pop__role" data-me-role></span>
-            <a class="me-pop__link" href="#/configuracoes?perfil=1" data-icon="user">Meu perfil (nome e foto)</a>
+            <a class="me-pop__link" href="#/configuracoes?perfil=1" data-icon="user">Meu perfil</a>
             <a class="me-pop__link" href="#/configuracoes" data-icon="settings">Configurações</a>
             <button class="me-pop__out" type="button" data-action="sign-out" data-icon="logout">Sair do painel</button>
           </div>
@@ -212,6 +213,7 @@
           <p class="view__count" data-board-count></p>
         </div>
         <div class="view__buttons">
+          <button class="btn btn--primary" type="button" data-action="new-task" data-icon="plus">Nova demanda</button>
           <div class="kebab" data-needs="admin">
             <button class="icon-btn kebab__toggle" type="button" data-menu-toggle data-board-settings aria-haspopup="menu" aria-expanded="false" aria-label="Configurar o quadro" title="Configurar o quadro" data-icon="more"></button>
             <div class="menu" role="menu" hidden>
@@ -256,6 +258,7 @@
           <h1 class="view__title" id="demandas-title">Demandas</h1>
           <p class="view__count" data-mine-count></p>
         </div>
+        <button class="btn btn--primary" type="button" data-action="new-task" data-icon="plus">Nova demanda</button>
       </div>
       <div class="dnav" data-dnav>
         <div class="seg seg--sm dnav__who" role="group" aria-label="De quem são as demandas">

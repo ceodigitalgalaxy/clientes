@@ -2,10 +2,10 @@
    vencimentos (7 dias) e pagamentos atrasados. Só para quem vê o financeiro
    (o banco não entrega nada para os outros). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
-import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
-import { stateBlock, loadingRows } from "../ui/states.js?v=b4465088f1";
-import { formatMoney, shortDate, todayBR, monthDue, monthLabel, monthRange, daysBetween, isOpenEntry, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=b4465088f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
+import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
+import { stateBlock, loadingRows } from "../ui/states.js?v=aeec61e2e0";
+import { formatMoney, shortDate, todayBR, monthDue, monthLabel, monthRange, daysBetween, isOpenEntry, whatsappLink, chargeMessage, installmentLabel } from "../domain/finance.js?v=aeec61e2e0";
 
 const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -57,14 +57,30 @@ export function setupDashboard({ api, state, toast, navigate, finance }) {
     const lateIncome = st.late.filter((e) => e.direction === "receita");
     const debtors = new Set(lateIncome.map((e) => e.client_id || e.counterparty || e.id));
     const active = state.clients.filter((c) => c.stage === "ativo").length;
-    const card = (cls, ic, label, value, sub, href) => `<a class="dkpi dkpi--${cls}" href="${href}"><span class="dkpi__icon">${icon(ic)}</span><span class="dkpi__label">${esc(label)}</span><span class="dkpi__value">${esc(value)}</span>${sub ? `<span class="dkpi__sub">${esc(sub)}</span>` : ""}</a>`;
-    return `<div class="dkpis" aria-label="Números do mês">
-      ${card("in", "trendUp", "Faturamento do mês", formatMoney(billed), `recebido ${formatMoney(sum(income, "settled_cents"))}`, "#/entradas")}
-      ${card("plain", "wallet", "A receber no mês", formatMoney(toReceive), `${income.filter(isOpenEntry).length} em aberto`, "#/entradas")}
-      ${card("out", "trendDown", "Despesas do mês", formatMoney(spent), `pago ${formatMoney(sum(expense, "settled_cents"))}`, "#/despesas")}
-      ${card(billed - spent < 0 ? "neg" : "res", "chart", "Lucro previsto", formatMoney(billed - spent), "faturamento − despesas", "#/financeiro")}
-      ${card("plain", "users", "Clientes ativos", String(active), `${state.clients.length} no total`, "#/clientes?etapa=ativo")}
-      ${card(debtors.size ? "late" : "ok", "alert", "Inadimplentes", String(debtors.size), debtors.size ? `${formatMoney(sum(lateIncome, "open_cents"))} em atraso` : "ninguém em atraso", "#/clientes?pagamento=atrasado")}
+    // Hierarquia: o resultado do mês em destaque (com faturamento e despesas lado a lado e a
+    // proporção entre eles); os outros números ficam numa lista compacta ao lado.
+    const result = billed - spent;
+    const ratio = billed ? Math.min(100, Math.round((spent / billed) * 100)) : (spent ? 100 : 0);
+    const received = sum(income, "settled_cents");
+    const paid = sum(expense, "settled_cents");
+    const mini = (cls, ic, label, value, sub, href) => `<a class="dstat dstat--${cls}" href="${href}"><span class="dstat__icon">${icon(ic)}</span><span class="dstat__label">${esc(label)}</span><span class="dstat__value">${esc(value)}</span>${sub ? `<span class="dstat__sub">${esc(sub)}</span>` : ""}</a>`;
+    return `<div class="dtop" aria-label="Números do mês">
+      <section class="dhero${result < 0 ? " is-neg" : ""}" aria-labelledby="dhero-title">
+        <div class="dhero__head"><h2 class="dhero__title" id="dhero-title">Lucro previsto</h2><a class="link-btn" href="#/financeiro">Ver financeiro${icon("arrowRight")}</a></div>
+        <p class="dhero__value">${esc(formatMoney(result))}</p>
+        <p class="dhero__hint">faturamento − despesas de ${esc(monthLabel(month).toLowerCase())}</p>
+        <div class="dhero__split">
+          <a class="dhero__part dhero__part--in" href="#/entradas"><span class="dhero__label">${icon("trendUp")}Faturamento do mês</span><b>${esc(formatMoney(billed))}</b><small>recebido ${esc(formatMoney(received))}</small></a>
+          <a class="dhero__part dhero__part--out" href="#/despesas"><span class="dhero__label">${icon("trendDown")}Despesas do mês</span><b>${esc(formatMoney(spent))}</b><small>pago ${esc(formatMoney(paid))}</small></a>
+        </div>
+        ${billed || spent ? `<div class="dhero__bar" role="img" aria-label="As despesas são ${ratio}% do faturamento"><span class="dhero__fill" data-ratio="${ratio}"></span></div>
+        <p class="dhero__ratio">Despesas = <b>${ratio}%</b> do faturamento</p>` : ""}
+      </section>
+      <div class="dstats">
+        ${mini("plain", "wallet", "A receber no mês", formatMoney(toReceive), `${income.filter(isOpenEntry).length} em aberto`, "#/entradas")}
+        ${mini("plain", "users", "Clientes ativos", String(active), `${state.clients.length} no total`, "#/clientes?etapa=ativo")}
+        ${mini(debtors.size ? "late" : "ok", "alert", "Inadimplentes", String(debtors.size), debtors.size ? `${formatMoney(sum(lateIncome, "open_cents"))} em atraso` : "ninguém em atraso", "#/clientes?pagamento=atrasado")}
+      </div>
     </div>`;
   }
 
@@ -162,6 +178,8 @@ export function setupDashboard({ api, state, toast, navigate, finance }) {
   function render() {
     root.setAttribute("aria-busy", "false");
     root.innerHTML = `${kpis()}<div class="dash-grid">${chart()}${upcoming()}</div>${late()}`;
+    // Largura da barra pelo CSSOM (a política de segurança não deixa style="" no HTML)
+    root.querySelectorAll("[data-ratio]").forEach((el) => { el.style.width = `${el.dataset.ratio}%`; });
   }
 
   // Dica do gráfico: passar o mouse, tocar ou focar com o teclado

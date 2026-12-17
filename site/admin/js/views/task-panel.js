@@ -5,34 +5,18 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=b4465088f1";
-import { icon } from "../../../js/lib/icons.js?v=b4465088f1";
-import { stampLabel } from "../../../js/lib/dates.js?v=b4465088f1";
-import { TASK_STATUS, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=b4465088f1";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=b4465088f1";
-import { kebab } from "../ui/menu.js?v=b4465088f1";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=b4465088f1";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=b4465088f1";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=b4465088f1";
+import { $, esc, on } from "../../../js/lib/dom.js?v=aeec61e2e0";
+import { icon } from "../../../js/lib/icons.js?v=aeec61e2e0";
+import { stampLabel } from "../../../js/lib/dates.js?v=aeec61e2e0";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=aeec61e2e0";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=aeec61e2e0";
+import { kebab } from "../ui/menu.js?v=aeec61e2e0";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=aeec61e2e0";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=aeec61e2e0";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=aeec61e2e0";
 
 const options = (entries, selected = "") => entries.map(([v, l]) => `<option value="${esc(v)}"${v === (selected ?? "") ? " selected" : ""}>${esc(l)}</option>`).join("");
 
-const EVENT_TEXT = {
-  criada: () => "Demanda criada",
-  status: (e) => `Etapa: ${TASK_STATUS[e.to_value]?.label || e.to_value}`,
-  responsavel_adicionado: (e) => `${e.metadata?.name || "Alguém"} virou responsável`,
-  responsavel_removido: (e) => `${e.metadata?.name || "Alguém"} saiu da demanda`,
-  prazo: (e) => (e.to_value ? `Entrega: ${new Date(e.to_value).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Prazo removido"),
-  prioridade: (e) => `Prioridade: ${TASK_PRIORITIES[e.to_value]?.label || e.to_value}`,
-  titulo: (e) => `Título: "${e.to_value}"`,
-  cliente: () => "Cliente alterado",
-  conteudo: (e) => (e.to_value ? "Ligada a um conteúdo do calendário" : "Desligada do conteúdo"),
-  arquivada: () => "Arquivada",
-  restaurada: () => "Restaurada",
-  edicao_entregue: (e) => `Edição entregue (rodada ${e.to_value})`,
-  edicao_ajuste: (e) => `Ajuste pedido (rodada ${e.to_value})`,
-  edicao_aprovada: (e) => `Edição aprovada (rodada ${e.to_value})`
-};
 const LAST_EDITOR = "dg-painel-ultimo-editor";
 const rememberEditor = (id) => { try { localStorage.setItem(LAST_EDITOR, id); } catch { /* só não lembra */ } };
 const lastEditor = () => { try { return localStorage.getItem(LAST_EDITOR) || ""; } catch { return ""; } };
@@ -94,6 +78,71 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     picker.querySelector("[data-label-rows]").innerHTML = labelRows(chosen);
   }
 
+  /* ---------------- Prioridade no topo do painel (criar e editar) ----------------
+     Botão com seta que abre Baixa, Média, Alta e Urgente. Ao criar, guarda num campo do
+     formulário (form="tnew"); ao editar, salva na hora. Cor + ícone + texto (nunca só cor). */
+  const PRIO_ORDER = ["baixa", "media", "alta", "urgente"];
+  function prioMenu(value, form = "") {
+    const v = TASK_PRIORITIES[value] ? value : "media";
+    return `<div class="prio-menu" data-prio-menu>
+      <button class="prio-menu__btn prio--${v}" type="button" data-prio-toggle aria-haspopup="listbox" aria-expanded="false" aria-label="Prioridade: ${esc(TASK_PRIORITIES[v].label)}. Mudar prioridade">
+        <span class="prio-menu__icon">${icon(v === "urgente" ? "alert" : "flag")}</span><span class="prio-menu__text"><small>Prioridade</small><span data-prio-label>${esc(TASK_PRIORITIES[v].label)}</span></span><span class="prio-menu__chev">${icon("chevronDown")}</span></button>
+      <ul class="prio-menu__list" role="listbox" aria-label="Prioridade" hidden>${PRIO_ORDER.map((k) => `
+        <li role="option" aria-selected="${k === v}" class="prio-menu__opt prio--${k}" data-prio-pick="${k}" tabindex="-1">
+          <span class="prio-menu__icon">${icon(k === "urgente" ? "alert" : "flag")}</span><span>${esc(TASK_PRIORITIES[k].label)}${k === "urgente" ? "<small>fica fixada no topo</small>" : ""}</span><span class="prio-menu__check">${icon("check")}</span></li>`).join("")}</ul>
+      ${form ? `<input type="hidden" name="priority" form="${form}" value="${v}">` : ""}
+    </div>`;
+  }
+  function closePrio(menu, focus = false) {
+    const btn = menu.querySelector("[data-prio-toggle]");
+    menu.querySelector(".prio-menu__list").hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (focus) btn.focus();
+  }
+  function setPrio(menu, k) {
+    const btn = menu.querySelector("[data-prio-toggle]");
+    btn.className = `prio-menu__btn prio--${k}`;
+    btn.setAttribute("aria-label", `Prioridade: ${TASK_PRIORITIES[k].label}. Mudar prioridade`);
+    btn.querySelector(".prio-menu__icon").innerHTML = icon(k === "urgente" ? "alert" : "flag");
+    btn.querySelector("[data-prio-label]").textContent = TASK_PRIORITIES[k].label;
+    menu.querySelectorAll("[data-prio-pick]").forEach((o) => o.setAttribute("aria-selected", String(o.dataset.prioPick === k)));
+    const input = menu.querySelector("input[name=priority]");
+    if (input) input.value = k;
+    const hint = body.querySelector("[data-prio-hint]");
+    if (hint) hint.hidden = k !== "urgente";
+  }
+  async function pickPrio(menu, k) {
+    closePrio(menu, true);
+    if (menu.querySelector("input[name=priority]")) { setPrio(menu, k); return; }   // criando: só guarda
+    if (!current || current.priority === k) return;
+    setPrio(menu, k);
+    await save({ priority: k });
+  }
+  on(badges, "click", "[data-prio-toggle]", (event, btn) => {
+    const menu = btn.closest("[data-prio-menu]");
+    const list = menu.querySelector(".prio-menu__list");
+    const opening = list.hidden;
+    list.hidden = !opening;
+    btn.setAttribute("aria-expanded", String(opening));
+    if (opening) (list.querySelector('[aria-selected="true"]') || list.firstElementChild).focus();
+  });
+  on(badges, "click", "[data-prio-pick]", (event, opt) => pickPrio(opt.closest("[data-prio-menu]"), opt.dataset.prioPick));
+  badges.addEventListener("keydown", (event) => {
+    const opt = event.target.closest?.("[data-prio-pick]");
+    if (!opt) return;
+    const menu = opt.closest("[data-prio-menu]");
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closePrio(menu, true); return; }
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pickPrio(menu, opt.dataset.prioPick); return; }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const sib = event.key === "ArrowDown" ? opt.nextElementSibling : opt.previousElementSibling;
+      (sib || opt).focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    badges.querySelectorAll("[data-prio-menu]").forEach((menu) => { if (!menu.contains(event.target) && !menu.querySelector(".prio-menu__list").hidden) closePrio(menu); });
+  });
+
   /* ---------------- Nova demanda (criação rápida) ---------------- */
   const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   /** Atalhos de prazo: hoje, amanhã e a próxima sexta (quando não é hoje nem amanhã) */
@@ -106,44 +155,46 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     const week = new Date(); week.setDate(week.getDate() + 7); out.push(["Em 1 semana", isoOf(week)]);
     return out;
   }
+  /** Nova demanda: abre direto no painel lateral, na mesma estrutura do painel de edição.
+      Ordem: título e prioridade no topo, Referência e detalhes, Cliente, Prazo, Repetir, Pra quem. */
   function openNew(preset = {}) {
     if (preset.kind === "edicao") { openEditRequest(preset); return; }
     current = null;
     drawer.classList.remove("is-card");
-    badges.innerHTML = `<span class="appr-chip appr-chip--neutral">${icon("sparkle")}Nova demanda</span>`;
+    drawer.classList.add("is-new");
+    const prio = preset.priority || "media";
+    badges.innerHTML = `<h2 class="tp-head__title">Nova demanda</h2>${prioMenu(prio, "tnew")}`;
     tools.innerHTML = "";
     const clientId = preset.client_id ?? "";
     body.innerHTML = `
-      <form class="task-new" data-task-new novalidate>
-        <label class="field"><span class="visually-hidden">Título</span>
-          <input class="task-new__title" name="title" maxlength="200" placeholder="O que precisa ser feito?" autocomplete="off" value="${esc(preset.title || "")}" required></label>
+      <form class="tp task-new" id="tnew" data-task-new novalidate>
+        <p class="field__hint tp__urgent" data-prio-hint${prio === "urgente" ? "" : " hidden"}>${icon("alert")}Urgente fica fixada no topo do quadro, da lista e de Minhas demandas.</p>
+        <label class="field tp__title-field"><span class="visually-hidden">Título</span>
+          <textarea class="task-title task-new__title" name="title" rows="1" maxlength="200" placeholder="O que precisa ser feito?" autocomplete="off" required>${esc(preset.title || "")}</textarea></label>
         ${preset.parent_id ? "" : `<div class="kind-pick" role="group" aria-label="Tipo de demanda">
           <button class="kind-chip is-on" type="button" aria-pressed="true">${icon("check")}Tarefa</button>
           <button class="kind-chip" type="button" data-new-kind="edicao" aria-pressed="false">${icon("play")}Edição de vídeo</button>
           ${state.can.edit ? `<button class="kind-chip" type="button" data-new-kind="conteudo" aria-pressed="false">${icon("calendar")}Post do calendário</button>` : ""}
         </div>`}
-        <label class="field"><span class="field__label">Cliente</span>
-          <select class="field__input" name="client_id"><option value="">Interno da agência</option>${options(visibleClients().map((c) => [c.id, c.name]), clientId)}</select></label>
-        <fieldset class="field"><legend class="field__label">Para quem</legend><div data-new-people>${peoplePicker(clientId, preset.assignees || [state.me?.user_id].filter(Boolean))}</div></fieldset>
-        <div class="field"><span class="field__label">Prazo</span>
-          <div class="due-quick" role="group" aria-label="Atalhos de prazo">${quickDays().map(([label, iso]) => `<button class="kind-chip" type="button" data-due-quick="${esc(iso)}" aria-pressed="${preset.due_date === iso}">${esc(label)}</button>`).join("")}</div>
-          <span class="input-row"><input class="field__input" type="date" name="due_date" value="${esc(preset.due_date || "")}" aria-label="Data"><input class="field__input task-time" type="time" name="due_time" value="${esc(preset.due_time || "")}" aria-label="Hora"></span></div>
-        <fieldset class="field"><legend class="field__label">Prioridade</legend>
-          <div class="prio-pick" role="radiogroup" aria-label="Prioridade">${["baixa", "media", "alta", "urgente"].map((k) => `<label class="prio-opt prio-opt--${k}"><input type="radio" name="priority" value="${k}"${(preset.priority || "media") === k ? " checked" : ""}><span>${k === "urgente" ? icon("alert") : ""}${esc(TASK_PRIORITIES[k].label)}</span></label>`).join("")}</div>
-          <span class="field__hint" data-prio-hint${(preset.priority || "media") === "urgente" ? "" : " hidden"}>Urgente fica fixada no topo do quadro, da lista e de Minhas demandas.</span>
-        </fieldset>
+        <section class="tp-sec">
+          <label class="tp-sec__title" for="tnew-desc">${icon("fileText")}Referência e detalhes</label>
+          <textarea class="field__input tp__desc" id="tnew-desc" name="description" rows="5" maxlength="10000" placeholder="O que precisa ser feito, links de referência, textos, tamanhos, o que é esperado…">${esc(preset.description || "")}</textarea>
+        </section>
+        <div class="tp-boxes">
+          <label class="tp-box"><span class="tp-box__label">${icon("users")}Cliente</span>
+            <select class="field__input" name="client_id"><option value="">Interno da agência</option>${options(visibleClients().map((c) => [c.id, c.name]), clientId)}</select></label>
+          <div class="tp-box"><span class="tp-box__label">${icon("clock")}Prazo</span>
+            <div class="due-quick" role="group" aria-label="Atalhos de prazo">${quickDays().map(([label, iso]) => `<button class="kind-chip" type="button" data-due-quick="${esc(iso)}" aria-pressed="${preset.due_date === iso}">${esc(label)}</button>`).join("")}</div>
+            <span class="input-row"><input class="field__input" type="date" name="due_date" value="${esc(preset.due_date || "")}" aria-label="Data"><input class="field__input task-time" type="time" name="due_time" value="${esc(preset.due_time || "")}" aria-label="Hora"></span></div>
+        </div>
         ${preset.parent_id ? "" : repeatHtml({ noun: ["demanda", "demandas"] })}
+        <fieldset class="tp-box tp-box--people"><legend class="tp-box__label">${icon("user")}Pra quem</legend><div data-new-people>${peoplePicker(clientId, preset.assignees || [state.me?.user_id].filter(Boolean))}</div></fieldset>
         <details class="form-fold" data-new-more>
-          <summary class="form-fold__head"><span class="form-fold__icon">${icon("list")}</span><span class="form-fold__title">Mais detalhes</span><span class="form-fold__hint">descrição e etiquetas</span></summary>
-          <div class="form-fold__body task-new__more">
-            <label class="field"><span class="field__label">Descrição</span>
-              <textarea class="field__input" name="description" rows="3" maxlength="10000" placeholder="Detalhes, referências, o que é esperado…"></textarea></label>
-            <fieldset class="field"><legend class="field__label">Etiquetas</legend>${labelPicker(preset.labels || [])}</fieldset>
-          </div>
+          <summary class="form-fold__head"><span class="form-fold__icon">${icon("tag")}</span><span class="form-fold__title">Etiquetas</span><span class="form-fold__hint">opcional</span></summary>
+          <div class="form-fold__body task-new__more">${labelPicker(preset.labels || [])}</div>
         </details>
         <p class="form-error" role="alert" hidden></p>
         <div class="task-new__actions">
-          <span class="field__hint">Subtarefas e checklist você completa depois.</span>
           <button class="btn btn--ghost" type="submit" value="open" data-open-after>Criar e abrir</button>
           <button class="btn btn--primary" type="submit" value="close">${icon("check")}<span>Criar demanda</span></button>
         </div>
@@ -152,7 +203,9 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <input type="hidden" name="content_id" value="${esc(preset.content_id || "")}">
       </form>`;
     if (!drawer.open) drawer.showModal();
-    body.querySelector("[name=title]").focus();
+    const title = body.querySelector("[name=title]");
+    autosize(title);
+    title.focus();
   }
   /* ---------------- Pedido de edição de vídeo ---------------- */
   /** Quem pode receber o pedido: quem enxerga o cliente; o último editor escolhido já vem marcado */
@@ -161,7 +214,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     return `<option value="">Escolher depois</option>${options(list.map((m) => [m.user_id, `${m.name || m.username}${m.job_title ? ` · ${m.job_title}` : ""}${m.user_id === state.me?.user_id ? " (você)" : ""}`]), list.some((m) => m.user_id === chosen) ? chosen : "")}`;
   }
   function openEditRequest(preset = {}) {
-    drawer.classList.remove("is-card");
+    drawer.classList.remove("is-card", "is-new");
     current = null;
     badges.innerHTML = `<span class="appr-chip appr-chip--neutral">${icon("play")}Pedido de edição</span>`;
     tools.innerHTML = "";
@@ -259,9 +312,14 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     closeDialog(drawer);
     document.dispatchEvent(new CustomEvent("new-content-request", { detail: { client_id: carry.client_id, title: carry.title, scheduled_date: carry.due_date } }));
   });
-  on(body, "change", "[data-task-new] [name=priority]", (event, input) => {
-    input.form.querySelector("[data-prio-hint]").hidden = input.value !== "urgente";
+  // Título da nova demanda: cresce com o texto; Enter cria (como antes), Shift+Enter não quebra linha
+  body.addEventListener("keydown", (event) => {
+    const area = event.target.closest?.("[data-task-new] [name=title]");
+    if (!area || event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    area.form.requestSubmit(area.form.querySelector("[type=submit]"));
   });
+  on(body, "input", "[data-task-new] [name=title]", (event, area) => autosize(area));
   on(body, "change", "[data-task-new] [name=client_id]", (event, select) => {
     const chosen = [...body.querySelectorAll("[data-task-new] [name=assignee]:checked")].map((b) => b.value);
     body.querySelector("[data-new-people]").innerHTML = peoplePicker(select.value, chosen);
@@ -317,7 +375,6 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     const chosen = labelsOf(t).map((id) => board.labels().find((l) => l.id === id)).filter(Boolean);
     return chosen.length ? chosen.map((l) => `<span class="label-chip label-chip--${esc(l.color)}">${esc(l.name)}</span>`).join("") : '<span class="field__optional">Nenhuma</span>';
   };
-  let historyOpen = false;   // o histórico fica fechado até a pessoa abrir (e assim continua ao trocar de demanda)
   let draft = "";            // comentário sendo escrito (sobrevive ao redesenho do painel)
   let composer = null;       // @menção do campo de comentário
   const me = () => state.me?.user_id;
@@ -573,36 +630,51 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
 
   function render() {
     const t = current;
-    const cols = board.columns().filter((c) => !c.hidden || c.id === t.column_id);
-    const col = board.columns().find((c) => c.id === t.column_id) || cols.find((c) => c.status === t.status);
+    // Só as três etapas do quadro (com o nome que a coluna tiver); etapa antiga aparece como "Em andamento"
+    const cols = board.columns().filter((c) => !c.hidden && BOARD_STAGES.includes(c.status)).sort((a, b) => a.position - b.position);
+    const col = cols.find((c) => c.id === t.column_id) || cols.find((c) => c.status === boardStage(t.status)) || cols[0];
     const parent = t.parent_id ? board.tasks().find((x) => x.id === t.parent_id) : null;
     const subtasks = board.tasks().filter((x) => x.parent_id === t.id);
     const { date, time } = dueParts(t.due_at);
     const due = dueState(t.due_at, t.status);
     const projects = board.projects().filter((p) => p.client_id === t.client_id && !p.archived_at);
     const assigned = assigneesOf(t);
-    badges.innerHTML = `<span class="col-chip col-chip--${esc(col?.color || TASK_STATUS[t.status].color)}">${esc(col?.name || TASK_STATUS[t.status].label)}</span>${t.archived_at ? `<span class="appr-chip appr-chip--neutral">${icon("box")}Arquivada</span>` : ""}${t.series_id ? `<span class="appr-chip appr-chip--neutral" title="Criada pela opção Repetir">${icon("repeat")}Recorrente</span>` : ""}<span class="save-state${lastFlash ? ` save-state--${lastFlash.tone}` : ""}" data-save-state aria-live="polite">${lastFlash ? esc(lastFlash.text) : ""}</span>`;
+    badges.innerHTML = `<h2 class="tp-head__title">Demanda</h2>${prioMenu(t.priority)}${t.archived_at ? `<span class="appr-chip appr-chip--neutral">${icon("box")}Arquivada</span>` : ""}${t.series_id ? `<span class="appr-chip appr-chip--neutral" title="Criada pela opção Repetir">${icon("repeat")}Recorrente</span>` : ""}<span class="save-state${lastFlash ? ` save-state--${lastFlash.tone}` : ""}" data-save-state aria-live="polite">${lastFlash ? esc(lastFlash.text) : ""}</span>`;
     tools.innerHTML = kebab([
       { label: "Duplicar", icon: "copy", attrs: 'data-task-act="duplicate"' },
       t.archived_at ? { label: "Restaurar", icon: "refresh", attrs: 'data-task-act="restore"' } : { label: "Arquivar", icon: "box", attrs: 'data-task-act="archive"' },
       state.can.admin && { label: "Excluir", icon: "trash", attrs: 'data-task-act="delete"', danger: true }
     ], "Mais ações da demanda");
+    drawer.classList.remove("is-new");
     drawer.classList.add("is-card");
+    // Mesma estrutura do Nova demanda: título e prioridade no topo; Etapa, Responsável e Entrega em
+    // caixas com contorno; anexos logo abaixo (só o botão Anexar); detalhes; checklist; comentários por último.
     body.innerHTML = `
-      <div class="tcard-layout"><div class="tcard-main">
+      <div class="tp tcard-layout">
       <p class="task-crumbs">${parent ? `<button class="link-btn" type="button" data-task-open="${esc(parent.id)}">${icon("chevronLeft")}${esc(parent.title)}</button><span>·</span>` : ""}<span class="cli-dot ${clientDotClass(state.clients, t.client_id)}" aria-hidden="true"></span>${esc(clientName(t.client_id))}</p>
-      <label class="field"><span class="visually-hidden">Título</span>
+      <label class="field tp__title-field"><span class="visually-hidden">Título</span>
         <textarea class="task-title" data-task-field="title" rows="1" maxlength="200">${esc(t.title)}</textarea></label>
       ${t.kind === "edicao" ? editBoxHtml(t) : ""}
+      <div class="tp-boxes tp-boxes--3">
+        <label class="tp-box tp-box--stage"><span class="tp-box__label">${icon("layers")}Etapa</span>
+          <select class="field__input" data-task-field="column_id">${options(cols.map((c) => [c.id, c.name]), col?.id)}</select></label>
+        <div class="tp-box"><span class="tp-box__label">${icon("user")}Responsável</span>
+          <div class="task-people">${assigned.length ? assigned.map((id) => `<span class="person-chip">${personAvatar(state.team, id)}${esc(personName(state.team, id).split(" ")[0])}</span>`).join("") : '<span class="field__optional">Ninguém ainda</span>'}
+          <button class="link-btn" type="button" data-task-people-edit aria-expanded="false" aria-label="Alterar responsáveis">${icon("edit")}<span>Alterar</span></button></div></div>
+        <div class="tp-box"><span class="tp-box__label">${icon("clock")}Entrega${due ? `<span class="due-pill due-pill--${esc(due.tone)}">${esc(due.label)}</span>` : ""}</span>
+          <span class="input-row"><input class="field__input" type="date" data-task-due="date" value="${esc(date)}" aria-label="Data de entrega"><input class="field__input task-time" type="time" data-task-due="time" value="${esc(time)}" aria-label="Hora de entrega"></span></div>
+      </div>
+      <div class="task-people-edit tp-box" data-task-people-box hidden><span class="tp-box__label">${icon("user")}Quem faz</span>${peoplePicker(t.client_id, assigned)}<button class="btn btn--primary btn--sm" type="button" data-task-people-save>Salvar responsáveis</button></div>
+      <section class="tp-sec task-attach" data-attach-box aria-labelledby="task-attach-title">
+        <div class="tp-sec__head"><h3 class="tp-sec__title" id="task-attach-title">${icon("paperclip")}Anexos <span class="detail__count" data-attach-count></span></h3>
+          <label class="btn btn--ghost btn--sm task-attach__add">${icon("paperclip")}<span>Anexar</span><input class="visually-hidden" type="file" multiple data-attach-input
+            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt"></label></div>
+        <ul class="attach-grid" data-attach-list>${attachHtml()}</ul>
+      </section>
+      <section class="tp-sec">
+        <label class="tp-sec__title" for="task-desc-${esc(t.id)}">${icon("fileText")}Referência e detalhes</label>
+        <textarea class="field__input tp__desc task-desc" id="task-desc-${esc(t.id)}" data-task-field="description" rows="4" maxlength="10000" placeholder="O que precisa ser feito, links de referência, textos, tamanhos, o que é esperado…">${esc(t.description || "")}</textarea></section>
       <dl class="task-props task-props--quiet">
-        <div class="task-prop"><dt>${icon("layers")}Etapa</dt><dd><select class="field__input field__input--sm" data-task-field="column_id">${options(cols.map((c) => [c.id, c.name]), col?.id)}</select></dd></div>
-        <div class="task-prop"><dt>${icon("user")}Responsáveis</dt><dd>
-          <div class="task-people">${assigned.length ? assigned.map((id) => `<span class="person-chip">${personAvatar(state.team, id)}${esc(personName(state.team, id))}</span>`).join("") : '<span class="field__optional">Ninguém ainda</span>'}
-          <button class="link-btn" type="button" data-task-people-edit aria-expanded="false">${icon("edit")}<span>Alterar</span></button></div>
-          <div class="task-people-edit" data-task-people-box hidden>${peoplePicker(t.client_id, assigned)}<button class="btn btn--primary btn--sm" type="button" data-task-people-save>Salvar responsáveis</button></div>
-        </dd></div>
-        <div class="task-prop"><dt>${icon("clock")}Entrega</dt><dd><span class="input-row"><input class="field__input field__input--sm" type="date" data-task-due="date" value="${esc(date)}"><input class="field__input field__input--sm task-time" type="time" data-task-due="time" value="${esc(time)}"></span>${due ? `<span class="due-pill due-pill--${esc(due.tone)}">${esc(due.label)}</span>` : ""}</dd></div>
-        <div class="task-prop"><dt>${icon("target")}Prioridade</dt><dd><select class="field__input field__input--sm" data-task-field="priority">${options(Object.entries(TASK_PRIORITIES).map(([k, v]) => [k, v.label]), t.priority)}</select></dd></div>
         <div class="task-prop"><dt>${icon("tag")}Etiquetas</dt><dd>
           <div class="task-people"><span data-labels-now>${labelsNow(t)}</span>
           <button class="link-btn" type="button" data-task-labels-edit aria-expanded="${labelsOpen}">${icon("edit")}<span>${labelsOpen ? "Fechar" : "Alterar"}</span></button></div>
@@ -616,37 +688,21 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <div class="task-prop"><dt>${icon("eye")}Referência</dt><dd><input class="field__input field__input--sm" type="url" inputmode="url" maxlength="1000" data-task-field="reference_url" value="${esc(t.reference_url || "")}" placeholder="https://… (opcional)"></dd></div>` : ""}
         ${t.content_id ? `<div class="task-prop"><dt>${icon("calendar")}Conteúdo</dt><dd><button class="link-btn" type="button" data-task-content="${esc(t.content_id)}">${icon("arrowRight")}<span>Abrir o conteúdo do calendário</span></button></dd></div>` : ""}
       </dl>
-      <section class="detail"><h3 class="detail__title">Descrição</h3>
-        <textarea class="field__input task-desc" data-task-field="description" rows="4" maxlength="10000" placeholder="Toque para escrever: detalhes, referências, o que é esperado…">${esc(t.description || "")}</textarea></section>
-      <section class="detail task-attach" data-attach-box aria-labelledby="task-attach-title">
-        <div class="detail__head"><h3 class="detail__title" id="task-attach-title">Anexos <span class="detail__count" data-attach-count></span></h3>
-          <label class="btn btn--ghost btn--sm task-attach__add">${icon("paperclip")}<span>Anexar</span><input class="visually-hidden" type="file" multiple data-attach-input
-            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt"></label></div>
-        <ul class="attach-grid" data-attach-list>${attachHtml()}</ul>
-        <p class="field__hint">Referência, roteiro, arte ou documento (até 25 MB cada). Arraste para cá ou toque em Anexar.</p>
-      </section>
-      ${t.parent_id ? "" : subtasksHtml(t, subtasks)}
-      <section class="detail"><div class="detail__head"><h3 class="detail__title">Checklist <span class="detail__count" data-check-count></span></h3>
+      <section class="tp-sec"><div class="tp-sec__head"><h3 class="tp-sec__title">${icon("check")}Checklist <span class="detail__count" data-check-count></span></h3>
         ${t.kind === "edicao" ? "" : `<label class="tpl-pick"><span class="visually-hidden">Usar um modelo</span><select class="field__input field__input--sm" data-task-template>
           <option value="">Usar modelo…</option>${options(TASK_TEMPLATES.map((m) => [m.key, `${m.name} · ${m.checklist.length} itens`]))}</select></label>`}</div>
         <div data-checklist>${checklistHtml()}</div>
         <form class="inline-add" data-check-add novalidate><input class="field__input field__input--sm" name="body" maxlength="300" placeholder="+ Adicionar item" aria-label="Novo item do checklist" autocomplete="off"></form></section>
-      </div>
-      <aside class="tcard-side" aria-label="Comentários e atividade">
-      <section class="detail task-activity">
-        <h3 class="detail__title">Comentários <span class="detail__count" data-comment-count></span></h3>
-        <div data-task-comments>${commentsHtml()}</div>
+      ${t.parent_id ? "" : subtasksHtml(t, subtasks)}
+      <section class="tp-sec tp-sec--comments task-activity" aria-labelledby="task-comments-title">
+        <h3 class="tp-sec__title" id="task-comments-title">${icon("message")}Comentários <span class="detail__count" data-comment-count></span></h3>
         <form class="comment-form" data-task-comment-form novalidate>
           <textarea class="field__input" name="body" rows="2" maxlength="5000" placeholder="Escreva um comentário. Use @ para chamar alguém da equipe." aria-label="Novo comentário"></textarea>
           <p class="form-error" role="alert" hidden></p>
           <div class="comment-form__actions"><span class="field__hint">${icon("lock")}Só a equipe vê · Ctrl+Enter envia</span><button class="btn btn--primary btn--sm" type="submit">${icon("send")}<span>Comentar</span></button></div>
         </form>
+        <div data-task-comments>${commentsHtml()}</div>
       </section>
-      <details class="detail history-toggle" data-history-toggle="demanda" ${historyOpen ? "open" : ""}>
-        <summary class="history-toggle__summary">${icon("clock")}<span>Histórico</span><span class="history-toggle__hint">o que mudou e quem mudou</span></summary>
-        <div data-task-history><p class="field__hint">Carregando…</p></div>
-      </details>
-      </aside>
       </div>`;
     autosize(body.querySelector(".task-title"));
     const area = body.querySelector("[data-task-comment-form] textarea");
@@ -655,18 +711,9 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     composer = attachMentions(area, () => mentionable(current));
     paintCounts();
     paintAttach();
-    if (historyOpen) loadHistory(t.id);   // fechado: só busca quando a pessoa abrir
   }
   function autosize(area) { if (!area) return; area.style.height = "auto"; area.style.height = `${area.scrollHeight}px`; }
 
-  async function loadHistory(id) {
-    const box = body.querySelector("[data-task-history]");
-    try {
-      const events = await api.taskEvents(id);
-      if (!box.isConnected || current?.id !== id) return;
-      box.innerHTML = events.length ? `<ul class="history">${events.map((e) => `<li class="history__item">${icon("dot")}<div><p class="history__title">${esc((EVENT_TEXT[e.event_type] || (() => e.event_type))(e))} <span class="history__meta">· ${esc(e.actor_name || "")} · ${esc(stampLabel(e.created_at))}</span></p></div></li>`).join("")}</ul>` : '<p class="field__hint">Sem registros.</p>';
-    } catch { if (box.isConnected) box.innerHTML = '<p class="field__hint">Não foi possível carregar o histórico.</p>'; }
-  }
 
   async function open(id) {
     if (current?.id !== id) { lastFlash = null; draft = ""; activity = { taskId: id, comments: null, checklist: null }; }
@@ -939,12 +986,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     } catch (error) { toast(error.message, "error"); }
   });
 
-  /* ---------- Comentários e histórico ---------- */
-  body.addEventListener("toggle", (event) => {
-    if (!event.target.matches?.("[data-history-toggle]")) return;
-    historyOpen = event.target.open;
-    if (historyOpen && current) loadHistory(current.id);
-  }, true);
+  /* ---------- Comentários ---------- */
   const sentLabel = (n) => (n ? ` · ${n === 1 ? "1 pessoa avisada" : `${n} pessoas avisadas`}` : "");
   on(body, "submit", "[data-task-comment-form]", async (event, form) => {
     event.preventDefault();
@@ -1165,5 +1207,10 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
 
   drawer.addEventListener("close", () => { current = null; });
 
-  return { openNew, open, openEditRequest, current: () => current };
+  /** Nova demanda aberta antes do quadro carregar: põe as etiquetas quando elas chegarem */
+  function refreshNewLabels() {
+    const picker = body.querySelector("[data-task-new] [data-label-picker]");
+    if (picker) refreshLabelRows(picker);
+  }
+  return { openNew, open, openEditRequest, refreshNewLabels, current: () => current };
 }

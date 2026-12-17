@@ -13,6 +13,17 @@ export const TASK_STATUS = Object.freeze({
   concluido: { label: "Concluído", color: "verde" }
 });
 
+/** Etapas internas do quadro de Demandas: só três (A fazer, Em andamento, Concluído).
+    As outras continuam válidas no banco (histórico e demandas antigas), mas aparecem como
+    "Em andamento". O fluxo de aprovação do cliente fica no conteúdo, não aqui. */
+export const BOARD_STAGES = Object.freeze(["a_fazer", "em_andamento", "concluido"]);
+export const boardStage = (status) => (BOARD_STAGES.includes(status) ? status : status ? "em_andamento" : "a_fazer");
+/** Nome da etapa para mostrar: o nome da coluna (editável no quadro) ou o padrão */
+export function stageName(status, columns = []) {
+  const s = boardStage(status);
+  return columns.find((c) => !c.hidden && c.status === s)?.name || TASK_STATUS[s].label;
+}
+
 export const COLORS = Object.freeze({
   cinza: "Cinza", azul: "Azul", roxo: "Roxo", amarelo: "Amarelo", laranja: "Laranja", vermelho: "Vermelho", verde: "Verde", rosa: "Rosa"
 });

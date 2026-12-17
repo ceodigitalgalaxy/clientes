@@ -119,9 +119,11 @@ await step("Nova demanda com prioridade Urgente: avisa que fica fixada e entra n
   await page.locator('[data-action="new-task"]:visible').first().click();
   await page.waitForSelector("#task-drawer[open] [data-task-new]");
   await page.fill("[data-task-new] [name=title]", "Arte urgente do Natal");
-  assert.equal(await page.isChecked('[data-task-new] [name=priority][value="media"]'), true, "padrão: média");
+  assert.equal(await page.inputValue('#task-drawer input[name=priority][form="tnew"]'), "media", "padrão: média");
   assert.equal(await page.isVisible("[data-task-new] [data-prio-hint]"), false);
-  await page.click('[data-task-new] .prio-opt--urgente');
+  await page.click("#task-drawer [data-prio-toggle]");
+  await page.click('#task-drawer [data-prio-pick="urgente"]');
+  assert.equal(await page.inputValue('#task-drawer input[name=priority][form="tnew"]'), "urgente");
   assert.equal(await page.isVisible("[data-task-new] [data-prio-hint]"), true);
   await shot(page, "urgencia-nova");
   await page.click("[data-task-new] .btn--primary[type=submit]");
@@ -136,8 +138,9 @@ await step("Nova demanda com prioridade Urgente: avisa que fica fixada e entra n
 await step("Mudar a prioridade na demanda aberta reordena na hora", async () => {
   const id = fake.tasks.all().find((x) => x.title === "Sem prazo nenhum").id;
   await page.click(`[data-task-open-card="${id}"]`);
-  await page.waitForSelector('#task-drawer[open] [data-task-field="priority"]');
-  await page.selectOption('#task-drawer [data-task-field="priority"]', "urgente");
+  await page.waitForSelector("#task-drawer[open] [data-prio-toggle]");
+  await page.click("#task-drawer [data-prio-toggle]");
+  await page.click('#task-drawer [data-prio-pick="urgente"]');
   await page.waitForFunction(() => document.querySelectorAll(".tcard.is-pinned").length === 3);
   await page.keyboard.press("Escape");
   const titles = await page.$$eval('[data-tcol] .tcard .tcard__title', (n) => n.map((x) => x.textContent));
@@ -152,11 +155,12 @@ await step("Celular: escolher prioridade cabe na tela e a urgente aparece primei
   await shot(phone, "urgencia-celular");
   await go(phone, "#/gestao");
   await phone.locator('[data-action="new-task"]:visible').first().click();
-  await phone.waitForSelector("#task-drawer[open] .prio-pick");
+  await phone.waitForSelector("#task-drawer[open] [data-prio-toggle]");
   await phone.waitForTimeout(700);   // a gaveta termina de deslizar
-  await phone.locator(".prio-pick").scrollIntoViewIfNeeded();
+  await phone.click("#task-drawer [data-prio-toggle]");
+  await phone.waitForSelector("#task-drawer .prio-menu__list:not([hidden])");
   await shot(phone, "urgencia-nova-celular");
-  const over = await phone.evaluate(() => [...document.querySelectorAll(".prio-pick *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length);
+  const over = await phone.evaluate(() => [...document.querySelectorAll(".prio-menu, .prio-menu *")].filter((el) => { const r = el.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length);
   assert.equal(over, 0);
   await phone.context().close();
 });

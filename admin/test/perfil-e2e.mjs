@@ -103,7 +103,7 @@ await step("Cartão da demanda: foto (ou iniciais) e o primeiro nome de cada res
   await admin.click(`[data-task-open-card="${card.id}"]`);
   await admin.waitForSelector("#task-drawer[open] .person-chip");
   const chips = await admin.$$eval("#task-drawer .person-chip", (n) => n.map((x) => [x.textContent.trim(), Boolean(x.querySelector("img"))]));
-  assert.deepEqual(chips, [["Bruna Lima", true], ["ADAna Designer", false]], JSON.stringify(chips));
+  assert.deepEqual(chips, [["Bruna", true], ["ADAna", false]], JSON.stringify(chips));
   await admin.click('#task-drawer [data-action="close-drawer"]');
 });
 

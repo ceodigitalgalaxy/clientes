@@ -21,3 +21,4 @@ $P -d dg_teste -f "$DIR/recorrencia.sql" 2>&1 | grep -E "ok:|FALHOU|ERROR" | sed
 $P -d dg_teste -f "$DIR/lixeira.sql" 2>&1 | grep -E "ok:|FALHOU|ERROR" | sed 's/^.*NOTICE:  /  /'
 $P -d dg_teste -f "$DIR/perfil.sql" 2>&1 | grep -E "ok:|FALHOU|ERROR" | sed 's/^.*NOTICE:  /  /'
 $P -d dg_teste -f "$DIR/anexos.sql" 2>&1 | grep -E "ok:|FALHOU|ERROR" | sed 's/^.*NOTICE:  /  /'
+$P -d dg_teste -f "$DIR/etapas.sql" 2>&1 | grep -E "ok:|FALHOU|ERROR" | sed 's/^.*NOTICE:  /  /'
