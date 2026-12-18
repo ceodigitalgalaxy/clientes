@@ -5,16 +5,16 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=4a64c16205";
-import { icon } from "../../../js/lib/icons.js?v=4a64c16205";
-import { stampLabel } from "../../../js/lib/dates.js?v=4a64c16205";
-import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=4a64c16205";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=4a64c16205";
-import { kebab } from "../ui/menu.js?v=4a64c16205";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=4a64c16205";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=4a64c16205";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=4a64c16205";
-import { taskFileProblem } from "../api.js?v=4a64c16205";
+import { $, esc, on } from "../../../js/lib/dom.js?v=abcc156025";
+import { icon } from "../../../js/lib/icons.js?v=abcc156025";
+import { stampLabel } from "../../../js/lib/dates.js?v=abcc156025";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=abcc156025";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=abcc156025";
+import { kebab } from "../ui/menu.js?v=abcc156025";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=abcc156025";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=abcc156025";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=abcc156025";
+import { taskFileProblem } from "../api.js?v=abcc156025";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt";
 
@@ -685,7 +685,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     tools.innerHTML = kebab([
       { label: "Duplicar", icon: "copy", attrs: 'data-task-act="duplicate"' },
       t.archived_at ? { label: "Restaurar", icon: "refresh", attrs: 'data-task-act="restore"' } : { label: "Arquivar", icon: "box", attrs: 'data-task-act="archive"' },
-      state.can.admin && { label: "Excluir", icon: "trash", attrs: 'data-task-act="delete"', danger: true }
+      (state.can.admin || t.created_by === me() || assigned.includes(me())) && { label: "Excluir", icon: "trash", attrs: 'data-task-act="delete"', danger: true }
     ], "Mais ações da demanda");
     drawer.classList.remove("is-new");
     drawer.classList.add("is-card");

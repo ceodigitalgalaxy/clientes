@@ -12,7 +12,7 @@
    português.
    ========================================================================== */
 
-import { FINANCE_ERRORS } from "../domain/finance.js?v=4a64c16205";
+import { FINANCE_ERRORS } from "../domain/finance.js?v=abcc156025";
 
 export class StoreError extends Error {
   constructor(status, message, code) {
@@ -47,6 +47,7 @@ export const AD_ERRORS = {
   tipo_invalido: "Não dá para excluir esse tipo de registro.",
   sem_permissao_aprovacao: "Seu usuário não pode mudar o status de aprovação. Peça a um administrador.",
   sem_permissao_arquivar: "Só quem criou a demanda ou um administrador pode arquivá-la.",
+  sem_permissao_excluir: "Só quem criou a demanda, quem é responsável por ela ou um administrador pode excluí-la.",
   subtarefa_de_subtarefa: "Uma subtarefa não pode ter outra subtarefa dentro.",
   link_invalido: "Cole um link que começa com https://.",
   rodada_fechada: "Esta rodada já foi decidida. Atualize a demanda.",
