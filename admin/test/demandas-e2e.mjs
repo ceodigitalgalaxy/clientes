@@ -261,6 +261,27 @@ await step("Arquivar tira do quadro e dá para restaurar", async () => {
   await toastSays(/arquivada/);
   await page.waitForFunction(() => ![...document.querySelectorAll(".tcard__title")].some((n) => n.textContent === "Roteiro do vídeo institucional"));
   assert.ok(byTitle("Roteiro do vídeo institucional").archived_at, "arquivada, não apagada");
+  // Fica em Demandas › Arquivadas: abre o cartão e restaura de volta para o quadro
+  await page.click("#board-bar [data-board-archived]");
+  await page.waitForSelector('#archived-modal[open] .trash-item:has-text("Roteiro do vídeo institucional")');
+  await page.click('#archived-modal .trash-item:has-text("Roteiro do vídeo institucional") [data-archived-open]');
+  await page.waitForSelector("#task-drawer[open] .task-props");
+  assert.match(await page.textContent("#task-drawer"), /Arquivada/);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#task-drawer", { state: "hidden" });
+  await page.click("#board-bar [data-board-archived]");
+  await page.click('#archived-modal .trash-item:has-text("Roteiro do vídeo institucional") [data-archived-restore]');
+  await toastSays(/voltou para o quadro/);
+  await page.waitForSelector('#archived-modal [data-archived-list]:has-text("Nenhuma demanda arquivada")');
+  assert.equal(byTitle("Roteiro do vídeo institucional").archived_at, null);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => [...document.querySelectorAll(".tcard__title")].some((n) => n.textContent === "Roteiro do vídeo institucional"));
+  // Arquiva de novo para os próximos passos
+  await page.click('.tcard:has-text("Roteiro do vídeo institucional") [data-task-open-card]');
+  await page.waitForSelector("#task-drawer[open] .task-props");
+  await page.click("#task-tools [data-menu-toggle]");
+  await page.click('[data-task-act="archive"]');
+  await toastSays(/arquivada/);
 });
 
 /* ============================== Colaboradora ============================== */

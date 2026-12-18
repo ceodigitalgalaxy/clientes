@@ -8,8 +8,8 @@
    O menu abre "flutuando" (position: fixed) para não ser cortado pela lista,
    e sobe quando não cabe embaixo. Fecha ao clicar fora, no Esc, ao rolar e ao escolher. */
 
-import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
-import { esc } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=4a64c16205";
+import { esc } from "../../../js/lib/dom.js?v=4a64c16205";
 
 /** HTML do menu: items = [{ label, icon, attrs: 'data-x="id"', danger }] (itens vazios são ignorados) */
 export function kebab(items, label = "Mais ações") {

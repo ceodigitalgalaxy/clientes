@@ -4,11 +4,11 @@
    O cliente abre o link (sem login), vê o vídeo e a legenda e aprova ou pede ajuste.
    Por baixo é a mesma Central de Aprovação (lote em Aprovações, com histórico e versões). */
 
-import { $, esc } from "../../../js/lib/dom.js?v=c75fe1aa83";
-import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
-import { approvalUrl } from "../../../js/domain/approvals.js?v=c75fe1aa83";
-import { describeMedia } from "../../../js/ui/media.js?v=c75fe1aa83";
-import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=c75fe1aa83";
+import { $, esc } from "../../../js/lib/dom.js?v=4a64c16205";
+import { icon } from "../../../js/lib/icons.js?v=4a64c16205";
+import { approvalUrl } from "../../../js/domain/approvals.js?v=4a64c16205";
+import { describeMedia } from "../../../js/ui/media.js?v=4a64c16205";
+import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=4a64c16205";
 
 const monthOf = (date) => (date ? `${String(date).slice(0, 7)}-01` : `${new Date().toISOString().slice(0, 7)}-01`);
 const UPLOAD_MB = 50;   // limite por arquivo do armazenamento (content-media)

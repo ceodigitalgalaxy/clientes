@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
-import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=c75fe1aa83";
-import { wireDialog } from "../ui/dialogs.js?v=c75fe1aa83";
-import { stateBlock } from "../ui/states.js?v=c75fe1aa83";
-import { avatars, clientDotClass } from "./contents.js?v=c75fe1aa83";
-import { setupTaskPanel } from "./task-panel.js?v=c75fe1aa83";
-import { createBulk } from "../ui/bulk.js?v=c75fe1aa83";
+import { $, esc, on } from "../../../js/lib/dom.js?v=4a64c16205";
+import { icon } from "../../../js/lib/icons.js?v=4a64c16205";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=4a64c16205";
+import { wireDialog } from "../ui/dialogs.js?v=4a64c16205";
+import { stateBlock } from "../ui/states.js?v=4a64c16205";
+import { avatars, clientDotClass } from "./contents.js?v=4a64c16205";
+import { setupTaskPanel } from "./task-panel.js?v=4a64c16205";
+import { createBulk } from "../ui/bulk.js?v=4a64c16205";
 
 const QUICK = [["", "Todas"], ["atrasadas", "Atrasadas"], ["semana", "Esta semana"], ["sem_resp", "Sem responsável"]];
 const GROUPS = [["cliente", "Cliente"], ["pessoa", "Responsável"], ["etapa", "Etapa"]];
@@ -69,7 +69,8 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       <select class="field__input" name="person" aria-label="Pessoa"><option value="">Todas as pessoas</option><option value="me"${filters.person === "me" ? " selected" : ""}>Só as minhas</option>${options(people.map((m) => [m.user_id, m.name || m.username]), filters.person)}</select>
       <select class="field__input" name="project" aria-label="Projeto"><option value="">Todos os projetos</option>${options(projects.filter((p) => !p.archived_at && (!filters.client || filters.client === p.client_id)).map((p) => [p.id, `${p.name} · ${clientName(p.client_id)}`]), filters.project)}</select>
       <select class="field__input" name="label" aria-label="Etiqueta"><option value="">Todas as etiquetas</option>${options(labels.filter((l) => !l.archived_at).map((l) => [l.id, l.name]), filters.label)}</select>
-      ${Object.values(filters).some(Boolean) ? '<button class="link-btn" type="button" data-board-clear>Limpar</button>' : ""}`;
+      ${Object.values(filters).some(Boolean) ? '<button class="link-btn" type="button" data-board-clear>Limpar</button>' : ""}
+      <button class="link-btn board-archived" type="button" data-board-archived>${icon("box")}<span>Arquivadas</span></button>`;
   }
   function saveFilters() { try { localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch { /* só não lembra */ } }
   on(bar, "change", "select", (event, el) => { filters[el.name] = el.value; if (el.name === "client") filters.project = ""; saveFilters(); renderBar(); render(); if (el.name === "person") document.dispatchEvent(new CustomEvent("dg:board-person")); });
@@ -500,6 +501,50 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       renderLabels(); renderBar();
       toast(`Etiqueta "${saved.name}" criada`);
     } catch (error) { toast(error.status === 409 ? "Já existe uma etiqueta com esse nome." : error.message, "error"); }
+  });
+
+  /* ---------------- Arquivadas: ver, abrir e restaurar ---------------- */
+  const archivedModal = $("#archived-modal");
+  wireDialog(archivedModal);
+  const archivedList = archivedModal.querySelector("[data-archived-list]");
+  let archived = [];
+  const archivedDay = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  function renderArchived() {
+    archivedModal.querySelector("[data-archived-count]").textContent = archived.length ? `${archived.length} ${archived.length === 1 ? "demanda" : "demandas"}` : "";
+    if (!archived.length) { archivedList.innerHTML = stateBlock({ iconName: "box", title: "Nenhuma demanda arquivada" }); return; }
+    archivedList.innerHTML = `<ul class="trash-list">${archived.map((t) => `<li class="trash-item" data-archived-row="${esc(t.id)}">
+        <div class="trash-item__main">
+          <p class="trash-item__title">${esc(t.title)}</p>
+          <p class="trash-item__meta">${esc(clientName(t.client_id))} · arquivada em ${esc(archivedDay(t.archived_at))}</p>
+        </div>
+        <div class="trash-item__actions">
+          <button class="btn btn--ghost btn--sm" type="button" data-archived-open="${esc(t.id)}">${icon("eye")}<span>Abrir</span></button>
+          <button class="btn btn--primary btn--sm" type="button" data-archived-restore="${esc(t.id)}">${icon("refresh")}<span>Restaurar</span></button>
+        </div>
+      </li>`).join("")}</ul>`;
+  }
+  async function openArchived() {
+    archivedList.innerHTML = '<p class="field__hint">Carregando…</p>';
+    if (!archivedModal.open) archivedModal.showModal();
+    try {
+      archived = (await api.listTasks({ archived: true })).filter((t) => !t.parent_id && !t.deleted_at)
+        .sort((a, b) => String(b.archived_at).localeCompare(String(a.archived_at)));
+      renderArchived();
+    } catch (error) { archivedList.innerHTML = stateBlock({ iconName: "message", tone: "error", title: "Não foi possível carregar as arquivadas", text: error.message }); }
+  }
+  on(document, "click", "[data-board-archived]", () => openArchived());
+  on(archivedModal, "click", "[data-archived-open]", (event, b) => { archivedModal.close(); panel.open(b.dataset.archivedOpen); });
+  on(archivedModal, "click", "[data-archived-restore]", async (event, b) => {
+    const t = archived.find((x) => x.id === b.dataset.archivedRestore);
+    if (!t || b.disabled) return;
+    b.disabled = true;
+    try {
+      await api.updateTask(t.id, t.version, { archived_at: null });
+      archived = archived.filter((x) => x.id !== t.id);
+      renderArchived();
+      await load();
+      toast(`"${t.title}" voltou para o quadro`);
+    } catch (error) { b.disabled = false; toast(error.message, "error"); }
   });
 
   // Atalho: N cria demanda (fora de campos de texto)
