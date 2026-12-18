@@ -132,7 +132,7 @@ await step("Menu ⋯ na lista: ações secundárias e exclusão que explica o im
 });
 
 await step("Comentário com @menção avisa a pessoa", async () => {
-  await page.click(`.row [data-view-content="${amanha.id}"]`);
+  await page.click(`.row [data-open-content="${amanha.id}"]`);
   await page.waitForSelector("#content-drawer [data-comment-form]");
   const area = "#content-drawer [data-comment-form] textarea";
   await page.click(area);

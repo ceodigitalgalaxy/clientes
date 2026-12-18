@@ -17,12 +17,12 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=f66692ed44"></script>
+  <script src="js/theme-boot.js?v=c75fe1aa83"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=f66692ed44">
-  <link rel="stylesheet" href="css/admin.css?v=f66692ed44">
-  <link rel="stylesheet" href="css/sistema.css?v=f66692ed44">
-  <script type="module" src="js/main.js?v=f66692ed44"></script>
+  <link rel="stylesheet" href="../css/style.css?v=c75fe1aa83">
+  <link rel="stylesheet" href="css/admin.css?v=c75fe1aa83">
+  <link rel="stylesheet" href="css/sistema.css?v=c75fe1aa83">
+  <script type="module" src="js/main.js?v=c75fe1aa83"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -123,7 +123,7 @@
       <div class="view__head">
         <div>
           <h1 class="view__title" id="conteudos-title">Demandas</h1>
-          <p class="view__count">Calendário dos posts de cada cliente</p>
+          <p class="view__count"></p>
         </div>
         <div class="view__buttons">
           <a class="btn btn--ghost" href="#/importar" data-needs="edit" data-icon="download" title="Importar planilha">Importar</a>
@@ -342,7 +342,7 @@
         <section class="fin-setting" data-needs="finmanage">
           <h2 class="detail__title">Início do histórico</h2>
           <form class="fin-history" data-fin-history novalidate>
-            <label class="field"><span class="field__label">A partir de quando os números valem</span><input class="field__input" type="date" name="history_start"><span class="field__hint">Antes dessa data o painel não mostra totais como se estivessem completos.</span></label>
+            <label class="field"><span class="field__label">A partir de quando os números valem</span><input class="field__input" type="date" name="history_start"></label>
             <p class="form-error" role="alert" hidden></p>
             <button class="btn btn--ghost btn--sm" type="submit"><span>Salvar data</span></button>
           </form>
@@ -382,7 +382,7 @@
       <div class="view__head">
         <div>
           <h1 class="view__title" id="anuncios-title">Demandas</h1>
-          <p class="view__count">Anúncios que precisam ir para o ar, separados por cliente</p>
+          <p class="view__count"></p>
         </div>
         <button class="btn btn--primary" type="button" data-action="new-ad" data-icon="sparkle">Novo anúncio</button>
       </div>
@@ -561,7 +561,7 @@
         <div class="field form-grid__wide">
           <span class="field__label">Logos</span>
           <div class="brand-logos" data-brand-logos></div>
-          <span class="field__hint">PNG sem fundo fica melhor. O símbolo aparece no topo dos avisos e planos; o logo principal, no rodapé das ofertas. O alternativo serve para uma unidade com marca própria.</span>
+          <span class="field__hint">PNG sem fundo fica melhor.</span>
         </div>
         <div class="field form-grid__wide">
           <span class="field__label">Cores</span>
@@ -576,7 +576,7 @@
           <span class="field__label">Modelos de arte liberados</span>
           <div class="brand-campaigns" data-brand-models></div>
           <input type="hidden" name="models">
-          <span class="field__hint">Escolha os que fazem sentido para o negócio: varejo usa oferta; academia, evento e plano; podcast, evento e frase; estética automotiva, antes e depois.</span>
+          
         </div>
         <div class="field form-grid__wide">
           <span class="field__label">Campanhas liberadas</span>
@@ -639,7 +639,7 @@
               <button class="link-btn link-btn--danger" type="button" data-logo-remove hidden>Tirar a foto</button>
             </div>
           </div>
-          <span class="field__hint">Aparece no portal do cliente. PNG, JPG ou WebP; a imagem é reduzida automaticamente.</span>
+          <span class="field__hint">PNG, JPG ou WebP.</span>
         </div>
         <label class="field form-grid__wide">
           <span class="field__label">Observações internas <span class="field__optional">(opcional)</span></span>
@@ -842,7 +842,7 @@
         <details class="form-fold form-grid__wide" data-fold="ideia">
           <summary class="form-fold__head"><span class="form-fold__icon" data-icon="lightbulb"></span><span class="form-fold__title">Ideia e roteiro</span><span class="form-fold__hint" data-fold-hint></span></summary>
           <div class="form-grid form-fold__body">
-            <p class="field__hint form-grid__wide">O cliente vê na aprovação da ideia (menos objetivo e pilar).</p>
+            
             <label class="field form-grid__wide">
               <span class="field__label">A ideia</span>
               <textarea class="field__input field__input--area" name="idea" rows="2" maxlength="2000" placeholder="Ex.: Mostrar a primeira fornada do dia saindo do forno."></textarea>
@@ -869,7 +869,7 @@
         <details class="form-fold form-grid__wide" data-fold="texto">
           <summary class="form-fold__head"><span class="form-fold__icon" data-icon="type"></span><span class="form-fold__title">Texto e legenda</span><span class="form-fold__hint" data-fold-hint></span></summary>
           <div class="form-grid form-fold__body">
-            <p class="field__hint form-grid__wide">Só vai ao cliente na aprovação final. A arte e o vídeo entram depois de salvar, em "Arquivos e materiais".</p>
+            
             <label class="field form-grid__wide">
               <span class="field__label" data-art-label>Texto na arte</span>
               <textarea class="field__input field__input--area" name="art_text" rows="2" maxlength="1000" placeholder="O que vai escrito na imagem ou na tela."></textarea>
@@ -900,7 +900,7 @@
             <label class="field form-grid__wide">
               <span class="field__label">Referência</span>
               <input class="field__input" name="media_url" type="url" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" aria-describedby="media-hint">
-              <span class="field__hint" id="media-hint">Link de imagem, YouTube, Vimeo, TikTok, Google Drive ou Instagram público.</span>
+              <span class="field__hint" id="media-hint">Imagem, YouTube, Vimeo, TikTok, Drive ou Instagram.</span>
             </label>
             <fieldset class="field form-grid__wide radio-row" data-media-kind>
               <legend class="field__label">Tipo da mídia</legend>
@@ -963,7 +963,7 @@
         <label class="field form-grid__wide">
           <span class="field__label">Escopo, ideia e referências</span>
           <textarea class="field__input field__input--area" name="campaign_context" rows="5" maxlength="2000" placeholder="Para quem é, período, oferta, o que vamos criar, a ideia do criativo e as referências (cores, estilo, exemplos)..."></textarea>
-          <span class="field__hint">O cliente lê este texto. Marcado como Referência, o anúncio pode ir para aprovação só com ele, sem arquivo nem link.</span>
+          <span class="field__hint">O cliente lê este texto.</span>
         </label>
         <label class="field">
           <span class="field__label">Objetivo da campanha <span class="field__optional">(opcional)</span></span>
@@ -1057,7 +1057,7 @@
         <label class="field" data-create-only><span class="field__label">Usuário de acesso</span><input class="field__input" name="username" maxlength="32" autocomplete="off" spellcheck="false" placeholder="joao.silva" aria-describedby="member-user-hint"><span class="field__hint" id="member-user-hint">Letras, números, ponto ou hífen. Não muda depois.</span></label>
         <label class="field form-grid__wide" data-create-only><span class="field__label">Senha inicial</span>
           <span class="input-row"><input class="field__input" name="password" type="text" maxlength="72" autocomplete="off" spellcheck="false" aria-describedby="member-pass-hint"><button class="btn btn--ghost btn--sm" type="button" data-action="new-password" data-icon="refresh">Gerar outra</button></span>
-          <span class="field__hint" id="member-pass-hint">Copiamos o usuário e a senha ao salvar, para você enviar à pessoa. A senha não fica guardada no painel.</span></label>
+          <span class="field__hint" id="member-pass-hint">Usuário e senha são copiados ao salvar. A senha não fica guardada.</span></label>
         <fieldset class="field radio-row form-grid__wide">
           <legend class="field__label">Perfil</legend>
           <label class="check check--card"><input type="radio" name="role" value="colaborador" checked><span><b>Colaborador</b> · vê só os clientes liberados e as permissões abaixo</span></label>
@@ -1246,7 +1246,7 @@
         <button class="icon-btn modal__close" type="button" data-action="close-modal" aria-label="Fechar" data-icon="close"></button>
       </div>
       <div class="form-grid">
-        <label class="field"><span class="field__label"><span class="tdot tone--atencao" aria-hidden="true"></span> Amarelo: faltam até</span><span class="input-row"><input class="field__input" name="soon" type="number" min="1" max="30" step="1" inputmode="numeric" required><span class="field__suffix">dias</span></span><span class="field__hint">E ainda não foi concluído (agendado ou publicado).</span></label>
+        <label class="field" hidden><span class="field__label"><span class="tdot tone--atencao" aria-hidden="true"></span> Amarelo: faltam até</span><span class="input-row"><input class="field__input" name="soon" type="number" min="1" max="30" step="1" inputmode="numeric" required><span class="field__suffix">dias</span></span><span class="field__hint">E ainda não foi concluído (agendado ou publicado).</span></label>
         <label class="field"><span class="field__label"><span class="tdot tone--urgente" aria-hidden="true"></span> Vermelho: faltam até</span><span class="input-row"><input class="field__input" name="urgent" type="number" min="0" max="29" step="1" inputmode="numeric" required><span class="field__suffix">dias</span></span><span class="field__hint">E não foi aprovado. Atrasado fica sempre vermelho.</span></label>
       </div>
       <p class="form-error" role="alert" hidden></p>

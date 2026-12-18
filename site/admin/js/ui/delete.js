@@ -3,8 +3,8 @@
    2ª: digitar EXCLUIR → "Excluir de vez"
    Depois chama api.adminDelete(kind, ids), que apaga no banco e os arquivos. */
 
-import { $, esc } from "../../../js/lib/dom.js?v=f66692ed44";
-import { closeDialog, wireDialog } from "./dialogs.js?v=f66692ed44";
+import { $, esc } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { closeDialog, wireDialog } from "./dialogs.js?v=c75fe1aa83";
 
 /** Nomes curtos para a mensagem: "A", "B", "C" e mais 4 */
 export function nameList(names, max = 4) {

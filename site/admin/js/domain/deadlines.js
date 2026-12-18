@@ -43,6 +43,11 @@ export function nearestDeadline(c) {
   return [c.due_date, c.scheduled_date].filter(Boolean).sort()[0] || null;
 }
 
+/** As três cores que a equipe vê: vermelho urgente ou atrasado, azul em andamento, verde concluído */
+export function simpleTone(tone) {
+  return tone === "urgente" || tone === "concluido" ? tone : "producao";
+}
+
 export function alertTone(c, today, limits = ALERT_DEFAULTS) {
   if (DONE.includes(c.production_status)) return "concluido";
   const approved = c.final_status === "aprovado" || READY.includes(c.production_status);

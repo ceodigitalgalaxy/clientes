@@ -6,6 +6,7 @@
    (capturas opcionais em ADMIN_SHOTS=pasta) */
 
 import assert from "node:assert/strict";
+import { abrirPost } from "./abrir-post.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -472,10 +473,10 @@ await step("Excluir lote já enviado: confirma, some da lista, pendentes voltam 
 
 await step("Do conteúdo: 'Enviar para aprovação final' cria o lote final; sem arte nem legenda não vai", async () => {
   await admin.goto(`${ORIGIN}/admin/#/conteudos`);
-  await admin.click(`.row [data-view-content="${c2.id}"]`);
+  await abrirPost(admin, `.row [data-open-content="${c2.id}"]`);
   await admin.waitForSelector("#content-drawer [data-send-stage=final]");
   assert.match(await admin.textContent("#content-drawer .approval-box__stages"), /Aprovação da ideia.*Aprovado.*Aprovação final.*Não enviado/s);
-  assert.match(await admin.textContent("#content-drawer"), /Planejamento.*vai no link da ideia.*Produção.*só vai ao cliente na aprovação final/s);
+  assert.match(await admin.textContent("#content-drawer"), /Planejamento.*Produção/s);
   await admin.waitForTimeout(400);
   await shot(admin, "ap11-conteudo-etapas");
   await admin.click("#content-drawer [data-send-stage=final]");
@@ -497,7 +498,7 @@ await step("Do conteúdo: 'Enviar para aprovação final' cria o lote final; sem
   await admin.fill('#content-modal [name="client_notes"]', "Arte com a nova logo.");
   await admin.click("#content-modal [type=submit]");
   await admin.waitForSelector("#content-modal", { state: "hidden" });
-  await admin.click(`.row [data-view-content="${c2.id}"]`);
+  await abrirPost(admin, `.row [data-open-content="${c2.id}"]`);
   await admin.click("#content-drawer [data-send-stage=final]");
   await admin.waitForSelector("#publish-modal[open]");
   await admin.click("#publish-modal [type=submit]");

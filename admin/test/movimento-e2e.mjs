@@ -126,6 +126,18 @@ await step("Menus (conta, avisos, ⋯) abrem com a mesma entrada; cliques repeti
   await page.keyboard.press("Escape");
 });
 
+await step("Menu da conta: fecha ao escolher uma opção e ao tirar o mouse de cima", async () => {
+  await page.click("[data-me-toggle]");
+  await page.waitForSelector("#me-pop:not([hidden])");
+  await page.click('#me-pop a[href="#/configuracoes"]');
+  await page.waitForSelector("#me-pop", { state: "hidden" });
+  await page.click("[data-me-toggle]");
+  await page.waitForSelector("#me-pop:not([hidden])");
+  await page.hover("#me-pop");
+  await page.mouse.move(20, 400);
+  await page.waitForSelector("#me-pop", { state: "hidden", timeout: 2000 });
+});
+
 await step("Teclado: o foco aparece nos botões; pressionar dá retorno sem atrasar a ação", async () => {
   await go(page, "inicio");
   await page.focus('#view-inicio [data-action="new-task"]');

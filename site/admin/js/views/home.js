@@ -5,14 +5,14 @@
      recente, em cartões compactos (clicar abre o conteúdo).
    Tudo vem do banco já recortado pelas permissões (cada um vê os clientes dele). */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { todayISO, addDays, longDayLabel, monthLabel, stampLabel } from "../../../js/lib/dates.js?v=f66692ed44";
-import { alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=f66692ed44";
-import { stateBlock } from "../ui/states.js?v=f66692ed44";
-import { avatars, eventText, clientDotClass } from "./contents.js?v=f66692ed44";
-import { toneLabels, attentionItems } from "./contents-calendar.js?v=f66692ed44";
-import { dueParts, dueState, dueText, publishText } from "../domain/tasks.js?v=f66692ed44";
+import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { todayISO, addDays, longDayLabel, monthLabel, stampLabel } from "../../../js/lib/dates.js?v=c75fe1aa83";
+import { alertTone, simpleTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=c75fe1aa83";
+import { stateBlock } from "../ui/states.js?v=c75fe1aa83";
+import { avatars, eventText, clientDotClass } from "./contents.js?v=c75fe1aa83";
+import { toneLabels, attentionItems } from "./contents-calendar.js?v=c75fe1aa83";
+import { dueParts, dueState, dueText, publishText } from "../domain/tasks.js?v=c75fe1aa83";
 
 const WITH_CLIENT = ["aguardando_aprovacao", "reenviado"];
 const DONE = ["agendado", "publicado"];
@@ -58,7 +58,7 @@ export function setupHome({ api, state, navigate, openContent, openTask, focusCo
     const limits = state.alerts;
     const labels = toneLabels(limits);
     const open = rows.filter((c) => !DONE.includes(c.production_status));
-    const toneOf = (c) => alertTone(c, today, limits);
+    const toneOf = (c) => simpleTone(alertTone(c, today, limits));
     const att = attentionItems(rows, today, limits);
     const me = state.me?.user_id;
     // Números do topo: só o que está comigo ou de toda a equipe (a pessoa escolhe; o rótulo diz qual)

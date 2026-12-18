@@ -21,9 +21,9 @@
      listComments, countComments, listIdeas → vazios por enquanto
    ========================================================================== */
 
-import { activityFromContent } from "../domain/content-mapping.js?v=f66692ed44";
-import { daysInMonth } from "../lib/dates.js?v=f66692ed44";
-import { createStorage } from "../lib/storage.js?v=f66692ed44";
+import { activityFromContent } from "../domain/content-mapping.js?v=c75fe1aa83";
+import { daysInMonth } from "../lib/dates.js?v=c75fe1aa83";
+import { createStorage } from "../lib/storage.js?v=c75fe1aa83";
 
 /** Respostas de portal_decide → mensagens para o cliente */
 const DECISION_ERRORS = {

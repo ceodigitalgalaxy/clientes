@@ -4,6 +4,7 @@
    Rode: node admin/test/e2e.mjs   (capturas opcionais em ADMIN_SHOTS=pasta) */
 
 import assert from "node:assert/strict";
+import { abrirPost } from "./abrir-post.mjs";
 import http from "node:http";
 import { createPreviewServer } from "../server.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
@@ -255,7 +256,7 @@ await step("Mais conteúdos para testar filtros", async () => {
 });
 
 await step("Visualizar conteúdo (detalhes e observação interna)", async () => {
-  await page.click('.row__title:text("Lançamento do pão de fermentação natural")');
+  await abrirPost(page, '.row__title:text("Lançamento do pão de fermentação natural")');
   await page.waitForSelector("#content-drawer[open]");
   assert.equal(await page.textContent("#drawer-title"), "Lançamento do pão de fermentação natural");
   assert.match(await page.textContent(".internal__text"), /Gravar na quinta/);
@@ -277,7 +278,7 @@ await step("Editar conteúdo (sobe a versão)", async () => {
   await page.selectOption('#content-modal [name="approval_status"]', "aguardando_aprovacao");
   await page.click("#content-modal [type=submit]");
   await page.waitForFunction(() => document.querySelector(".toast:last-child")?.textContent.includes("Conteúdo atualizado"));
-  await page.click('.row__title:text("Lançamento do pão de fermentação natural")');
+  await abrirPost(page, '.row__title:text("Lançamento do pão de fermentação natural")');
   await page.waitForSelector("#content-drawer[open]");
   assert.match(await page.textContent(".drawer__version"), /Visível no calendário do cliente · versão 2/);
   assert.match(await page.textContent('#content-drawer .detail:has-text("Legenda") .caption-text'), /pão de fermentação natural!/);

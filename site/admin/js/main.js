@@ -9,40 +9,40 @@
    O banco aplica as mesmas regras (RLS): esconder a tela não é a proteção.
    ========================================================================== */
 
-import { $, on } from "../../js/lib/dom.js?v=f66692ed44";
-import { icon, brandMark, brandLogo } from "../../js/lib/icons.js?v=f66692ed44";
-import { toast } from "../../js/ui/toast.js?v=f66692ed44";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=f66692ed44";
-import { createAuth } from "../../js/lib/auth.js?v=f66692ed44";
-import { createStorage } from "../../js/lib/storage.js?v=f66692ed44";
-import { createSupabaseStore } from "./data/store.js?v=f66692ed44";
-import { createApi } from "./api.js?v=f66692ed44";
-import { validateContentFilters } from "./domain/rules.js?v=f66692ed44";
-import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=f66692ed44";
-import { createDeleteFlow } from "./ui/delete.js?v=f66692ed44";
-import { setupClients } from "./views/clients.js?v=f66692ed44";
-import { setupContents } from "./views/contents.js?v=f66692ed44";
-import { setupAccess } from "./views/access.js?v=f66692ed44";
-import { setupImport } from "./views/import.js?v=f66692ed44";
-import { setupAds } from "./views/ads.js?v=f66692ed44";
-import { setupBrand } from "./views/brand.js?v=f66692ed44";
-import { setupApprovals } from "./views/approvals.js?v=f66692ed44";
-import { setupTrash } from "./views/trash.js?v=f66692ed44";
-import { setupTeam } from "./views/team.js?v=f66692ed44";
-import { setupTasks } from "./views/tasks.js?v=f66692ed44";
-import { setupBoard } from "./views/board.js?v=f66692ed44";
-import { formatFromContent } from "./domain/tasks.js?v=f66692ed44";
-import { setupHome } from "./views/home.js?v=f66692ed44";
-import { setupInbox } from "./views/inbox.js?v=f66692ed44";
-import { setupPush } from "./views/push.js?v=f66692ed44";
-import { wireMenus } from "./ui/menu.js?v=f66692ed44";
-import { labelTables } from "./ui/table-labels.js?v=f66692ed44";
-import { setupSearch } from "./views/search.js?v=f66692ed44";
-import { setupFinance } from "./views/finance.js?v=f66692ed44";
-import { setupCrm } from "./views/crm.js?v=f66692ed44";
-import { setupDashboard } from "./views/dashboard.js?v=f66692ed44";
-import { setupSettings } from "./views/settings.js?v=f66692ed44";
-import { setupDemandasNav } from "./ui/demandas-nav.js?v=f66692ed44";
+import { $, on } from "../../js/lib/dom.js?v=c75fe1aa83";
+import { icon, brandMark, brandLogo } from "../../js/lib/icons.js?v=c75fe1aa83";
+import { toast } from "../../js/ui/toast.js?v=c75fe1aa83";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../js/config.js?v=c75fe1aa83";
+import { createAuth } from "../../js/lib/auth.js?v=c75fe1aa83";
+import { createStorage } from "../../js/lib/storage.js?v=c75fe1aa83";
+import { createSupabaseStore } from "./data/store.js?v=c75fe1aa83";
+import { createApi } from "./api.js?v=c75fe1aa83";
+import { validateContentFilters } from "./domain/rules.js?v=c75fe1aa83";
+import { createConfirm, showFieldErrors, setBusy } from "./ui/dialogs.js?v=c75fe1aa83";
+import { createDeleteFlow } from "./ui/delete.js?v=c75fe1aa83";
+import { setupClients } from "./views/clients.js?v=c75fe1aa83";
+import { setupContents } from "./views/contents.js?v=c75fe1aa83";
+import { setupAccess } from "./views/access.js?v=c75fe1aa83";
+import { setupImport } from "./views/import.js?v=c75fe1aa83";
+import { setupAds } from "./views/ads.js?v=c75fe1aa83";
+import { setupBrand } from "./views/brand.js?v=c75fe1aa83";
+import { setupApprovals } from "./views/approvals.js?v=c75fe1aa83";
+import { setupTrash } from "./views/trash.js?v=c75fe1aa83";
+import { setupTeam } from "./views/team.js?v=c75fe1aa83";
+import { setupTasks } from "./views/tasks.js?v=c75fe1aa83";
+import { setupBoard } from "./views/board.js?v=c75fe1aa83";
+import { formatFromContent } from "./domain/tasks.js?v=c75fe1aa83";
+import { setupHome } from "./views/home.js?v=c75fe1aa83";
+import { setupInbox } from "./views/inbox.js?v=c75fe1aa83";
+import { setupPush } from "./views/push.js?v=c75fe1aa83";
+import { wireMenus } from "./ui/menu.js?v=c75fe1aa83";
+import { labelTables } from "./ui/table-labels.js?v=c75fe1aa83";
+import { setupSearch } from "./views/search.js?v=c75fe1aa83";
+import { setupFinance } from "./views/finance.js?v=c75fe1aa83";
+import { setupCrm } from "./views/crm.js?v=c75fe1aa83";
+import { setupDashboard } from "./views/dashboard.js?v=c75fe1aa83";
+import { setupSettings } from "./views/settings.js?v=c75fe1aa83";
+import { setupDemandasNav } from "./ui/demandas-nav.js?v=c75fe1aa83";
 
 /* O painel não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (veja .admin em admin.css). */
@@ -136,7 +136,7 @@ const clients = setupClients({ api, state, toast, confirm, navigate, del,
   onRender: (kind, message) => { if (crmView && state.route === "clientes") crmView.render(kind, message); },
   onClientsChanged: async () => { await loadClients(); if (state.route === "conteudos") await contents.load(); await crmView?.changed(); } });
 setupBrand({ api, state, toast });
-const contents = setupContents({ api, state, toast, confirm, navigate, del });
+const contents = setupContents({ api, state, toast, confirm, navigate, del, openTaskFor: (id) => boardView.openTaskForContent(id) });
 setupAccess({ api, state, toast, confirm, onChanged: async () => { await loadClients(); await crmView?.changed(); } });
 const importer = setupImport({ api, state, toast, navigate });
 const adsView = setupAds({ api, state, toast, confirm, navigate, del });
@@ -405,6 +405,16 @@ function setMeMenu(open) {
 }
 on(document, "click", "[data-me-toggle]", () => setMeMenu($("#me-pop").hidden));
 document.addEventListener("click", (event) => { if (!event.target.closest?.(".me-wrap")) setMeMenu(false); });
+// Escolheu uma opção: fecha. Com mouse, fecha também ao tirar o mouse de cima (um instante depois)
+on(document, "click", "#me-pop a", () => setMeMenu(false));
+{
+  const wrap = $(".me-wrap");
+  let leave = 0;
+  if (wrap && window.matchMedia("(hover: hover)").matches) {
+    wrap.addEventListener("mouseleave", () => { clearTimeout(leave); leave = setTimeout(() => setMeMenu(false), 350); });
+    wrap.addEventListener("mouseenter", () => clearTimeout(leave));
+  }
+}
 document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !$("#me-pop").hidden) { setMeMenu(false); $("[data-me-toggle]").focus(); } });
 
 on(document, "click", '[data-action="sign-out"]', async () => {

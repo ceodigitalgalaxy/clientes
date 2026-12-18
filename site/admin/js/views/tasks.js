@@ -7,12 +7,12 @@
    O administrador (e quem edita tudo) pode ver as demandas de outra pessoa.
    Dá para mudar a etapa ali mesmo e abrir o item. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=f66692ed44";
-import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, dueText, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=f66692ed44";
-import { stateBlock, loadingRows } from "../ui/states.js?v=f66692ed44";
-import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=f66692ed44";
+import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { PRODUCTION_STATUS, PRIORITIES } from "../domain/rules.js?v=c75fe1aa83";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, dueText, VIDEO_FORMAT_SHORT, linkHost } from "../domain/tasks.js?v=c75fe1aa83";
+import { stateBlock, loadingRows } from "../ui/states.js?v=c75fe1aa83";
+import { dueChip, priorityChip, daysUntil, personName } from "./contents.js?v=c75fe1aa83";
 
 const FORMAT_SHORT = { post: "Post", carrossel: "Carrossel", reels: "Reels", stories: "Stories", video: "Vídeo" };
 const shortDate = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "—");

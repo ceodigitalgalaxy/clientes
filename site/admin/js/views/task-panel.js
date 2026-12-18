@@ -5,16 +5,16 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { stampLabel } from "../../../js/lib/dates.js?v=f66692ed44";
-import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=f66692ed44";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f66692ed44";
-import { kebab } from "../ui/menu.js?v=f66692ed44";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=f66692ed44";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=f66692ed44";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=f66692ed44";
-import { taskFileProblem } from "../api.js?v=f66692ed44";
+import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { stampLabel } from "../../../js/lib/dates.js?v=c75fe1aa83";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=c75fe1aa83";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=c75fe1aa83";
+import { kebab } from "../ui/menu.js?v=c75fe1aa83";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=c75fe1aa83";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=c75fe1aa83";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=c75fe1aa83";
+import { taskFileProblem } from "../api.js?v=c75fe1aa83";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt";
 
@@ -182,7 +182,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         </div>`}
         <section class="tp-sec">
           <label class="tp-sec__title" for="tnew-desc">${icon("fileText")}Referência e detalhes</label>
-          <textarea class="field__input tp__desc" id="tnew-desc" name="description" rows="5" maxlength="10000" placeholder="O que precisa ser feito, links de referência, textos, tamanhos, o que é esperado…">${esc(preset.description || "")}</textarea>
+          <textarea class="field__input tp__desc" id="tnew-desc" name="description" rows="5" maxlength="10000" placeholder="Detalhes e links de referência">${esc(preset.description || "")}</textarea>
         </section>
         <section class="tp-sec task-attach" data-new-attach aria-labelledby="tnew-attach-title">
           <div class="tp-sec__head"><h3 class="tp-sec__title" id="tnew-attach-title">${icon("paperclip")}Anexos <span class="detail__count" data-new-attach-count></span></h3>
@@ -245,7 +245,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         </div>
         <label class="field"><span class="field__label">Pasta do Drive com os brutos</span>
           <input class="field__input" name="drive_url" type="url" inputmode="url" maxlength="1000" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" value="${esc(preset.drive_url || "")}" required>
-          <span class="field__hint">Confira se o editor tem acesso à pasta.</span></label>
+          </label>
         <label class="field"><span class="field__label">O que fazer</span>
           <textarea class="field__input" name="description" rows="3" maxlength="10000" placeholder="Ex.: abrir com a fornada saindo do forno, legenda nas falas, logo no final.">${esc(preset.description || "")}</textarea></label>
         <div class="form-grid">
@@ -413,7 +413,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
             <button class="subtask__title" type="button" data-task-open="${esc(x.id)}">${esc(x.title)}</button>
             <span class="subtask__meta">${due ? `<span class="due-pill due-pill--${esc(due.tone)}">${esc(due.label)}</span>` : ""}${ids.length ? avatarsOf(ids) : '<span class="field__optional">sem responsável</span>'}</span>
           </li>`;
-        }).join("")}</ul>` : '<p class="field__hint">Quebre a demanda em partes e entregue cada uma para alguém (o responsável da demanda continua o mesmo).</p>'}
+        }).join("")}</ul>` : ''}
         <form class="subtask-add" data-subtask-add novalidate>
           <input class="field__input field__input--sm" name="title" maxlength="200" placeholder="+ Nova subtarefa" aria-label="Título da subtarefa" autocomplete="off">
           <select class="field__input field__input--sm" name="assignee" aria-label="Responsável da subtarefa"><option value="">Responsável…</option>${options(team.map((m) => [m.user_id, `${m.name || m.username}${m.user_id === me() ? " (você)" : ""}`]))}</select>
@@ -458,7 +458,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     const list = activity.taskId === current?.id ? activity.comments : null;
     if (!list) return '<p class="field__hint">Carregando…</p>';
     const top = list.filter((c) => !c.parent_id);
-    if (!top.length) return '<p class="field__hint">Nenhum comentário ainda. Combine aqui os detalhes com a equipe.</p>';
+    if (!top.length) return '';
     return `<ul class="tcomments">${top.map((c) => commentHtml(c, list.filter((r) => r.parent_id === c.id))).join("")}</ul>`;
   }
   function paintCounts() {
@@ -715,7 +715,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       </section>
       <section class="tp-sec">
         <label class="tp-sec__title" for="task-desc-${esc(t.id)}">${icon("fileText")}Referência e detalhes</label>
-        <textarea class="field__input tp__desc task-desc" id="task-desc-${esc(t.id)}" data-task-field="description" rows="4" maxlength="10000" placeholder="O que precisa ser feito, links de referência, textos, tamanhos, o que é esperado…">${esc(t.description || "")}</textarea></section>
+        <textarea class="field__input tp__desc task-desc" id="task-desc-${esc(t.id)}" data-task-field="description" rows="4" maxlength="10000" placeholder="Detalhes e links de referência">${esc(t.description || "")}</textarea></section>
       <dl class="task-props task-props--quiet">
         <div class="task-prop"><dt>${icon("tag")}Etiquetas</dt><dd>
           <div class="task-people"><span data-labels-now>${labelsNow(t)}</span>
@@ -728,7 +728,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
         <div class="task-prop"><dt>${icon("download")}Pasta do Drive</dt><dd><input class="field__input field__input--sm" type="url" inputmode="url" maxlength="1000" data-task-field="drive_url" value="${esc(t.drive_url || "")}" placeholder="https://drive.google.com/…"></dd></div>
         <div class="task-prop"><dt>${icon("image")}Formato</dt><dd><span class="input-row"><select class="field__input field__input--sm" data-task-field="video_format"><option value="">Escolha</option>${options(Object.entries(VIDEO_FORMATS), t.video_format || "")}</select><input class="field__input field__input--sm task-dur" maxlength="40" data-task-field="video_duration" value="${esc(t.video_duration || "")}" placeholder="Duração" aria-label="Duração"></span></dd></div>
         <div class="task-prop"><dt>${icon("eye")}Referência</dt><dd><input class="field__input field__input--sm" type="url" inputmode="url" maxlength="1000" data-task-field="reference_url" value="${esc(t.reference_url || "")}" placeholder="https://… (opcional)"></dd></div>` : ""}
-        ${t.content_id ? `<div class="task-prop"><dt>${icon("calendar")}Conteúdo</dt><dd><button class="link-btn" type="button" data-task-content="${esc(t.content_id)}">${icon("arrowRight")}<span>Abrir o conteúdo do calendário</span></button></dd></div>` : ""}
+        ${t.content_id ? `<div class="task-prop"><dt>${icon("calendar")}Post</dt><dd><span class="task-post">${state.can.send ? `<button class="btn btn--ghost btn--sm" type="button" data-quick-approval="${esc(t.content_id)}">${icon("link")}<span>Link de aprovação</span></button>` : ""}<button class="btn btn--ghost btn--sm" type="button" data-task-content="${esc(t.content_id)}">${icon("eye")}<span>Ver post</span></button></span></dd></div>` : ""}
       </dl>
       <section class="tp-sec"><div class="tp-sec__head"><h3 class="tp-sec__title">${icon("check")}Checklist <span class="detail__count" data-check-count></span></h3>
         ${t.kind === "edicao" ? "" : `<label class="tpl-pick"><span class="visually-hidden">Usar um modelo</span><select class="field__input field__input--sm" data-task-template>
@@ -739,9 +739,9 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       <section class="tp-sec tp-sec--comments task-activity" aria-labelledby="task-comments-title">
         <h3 class="tp-sec__title" id="task-comments-title">${icon("message")}Comentários <span class="detail__count" data-comment-count></span></h3>
         <form class="comment-form" data-task-comment-form novalidate>
-          <textarea class="field__input" name="body" rows="2" maxlength="5000" placeholder="Escreva um comentário. Use @ para chamar alguém da equipe." aria-label="Novo comentário"></textarea>
+          <textarea class="field__input" name="body" rows="2" maxlength="5000" placeholder="Escreva um comentário… (@ menciona)" aria-label="Novo comentário"></textarea>
           <p class="form-error" role="alert" hidden></p>
-          <div class="comment-form__actions"><span class="field__hint">${icon("lock")}Só a equipe vê · Ctrl+Enter envia</span><button class="btn btn--primary btn--sm" type="submit">${icon("send")}<span>Comentar</span></button></div>
+          <div class="comment-form__actions"><button class="btn btn--primary btn--sm" type="submit">${icon("send")}<span>Comentar</span></button></div>
         </form>
         <div data-task-comments>${commentsHtml()}</div>
       </section>
