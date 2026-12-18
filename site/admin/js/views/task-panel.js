@@ -5,16 +5,16 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
-import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
-import { stampLabel } from "../../../js/lib/dates.js?v=c75fe1aa83";
-import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=c75fe1aa83";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=c75fe1aa83";
-import { kebab } from "../ui/menu.js?v=c75fe1aa83";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=c75fe1aa83";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=c75fe1aa83";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=c75fe1aa83";
-import { taskFileProblem } from "../api.js?v=c75fe1aa83";
+import { $, esc, on } from "../../../js/lib/dom.js?v=4a64c16205";
+import { icon } from "../../../js/lib/icons.js?v=4a64c16205";
+import { stampLabel } from "../../../js/lib/dates.js?v=4a64c16205";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=4a64c16205";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=4a64c16205";
+import { kebab } from "../ui/menu.js?v=4a64c16205";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=4a64c16205";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=4a64c16205";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=4a64c16205";
+import { taskFileProblem } from "../api.js?v=4a64c16205";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt";
 
@@ -882,7 +882,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     }
     if (act === "archive" || act === "restore") {
       if (await save({ archived_at: act === "archive" ? new Date().toISOString() : null })) {
-        toast(act === "archive" ? "Demanda arquivada (dá para restaurar)" : "Demanda restaurada");
+        toast(act === "archive" ? "Demanda arquivada. Fica em Demandas › Arquivadas" : "Demanda restaurada");
         if (act === "archive") { board.remove(t.id); closeDialog(drawer); } else render();
       }
     }

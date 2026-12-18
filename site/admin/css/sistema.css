@@ -616,3 +616,4 @@ legend.tp-box__label + * { clear: both; }
 .dnav .seg, .dnav .ptabs { margin: 0; }
 .task-post { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .tcard.is-pinned { border-color: var(--stroke); }
+.board-archived { margin-left: auto; white-space: nowrap; }
