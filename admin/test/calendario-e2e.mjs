@@ -115,9 +115,10 @@ await step("Conteúdos abre na Semana (o dia a dia); o Mês mostra cores e legen
   assert.equal(await page.isVisible('#filters [name="from"]'), false, "período vem do calendário");
   assert.equal(await page.locator(`${cell(busyDay)} .acal-item`).count(), 3, "até 3 etiquetas por dia");
   assert.match(await page.textContent(`${cell(busyDay)} .acal__more`), /\+1 conteúdo/);
-  assert.equal(await page.locator(`${cell(busyDay)} .acal-item.tone--cliente`).count(), 1, "aguardando cliente em roxo");
+  assert.equal(await page.locator(`${cell(busyDay)} .acal-item.tone--cliente`).count(), 0, "só 3 cores: aguardando cliente fica como em andamento");
+  assert.deepEqual(await page.$$eval(".tone-legend li", (els) => els.map((e) => e.textContent.trim())), ["Urgente ou atrasado", "Em andamento", "Concluído"]);
   assert.equal(new Set(await page.$$eval(`${cell(busyDay)} .acal-item .cli-dot`, (d) => d.map((x) => x.className))).size, 2, "duas cores de cliente");
-  assert.equal(await page.locator(".tone-legend li").count(), 6);
+  assert.equal(await page.locator(".tone-legend li").count(), 3);
   assert.ok(await page.locator(".acal__cell.is-today").count() === 1);
   await shot("cal01-mes");
 });
@@ -270,16 +271,12 @@ await step("Prazos das cores: o administrador ajusta e vale na hora", async () =
   await page.click('[data-action="alert-settings"]');
   await page.waitForSelector("#alert-modal[open]");
   assert.equal(await page.inputValue('#alert-modal [name="soon"]'), "3");
-  await page.fill('#alert-modal [name="soon"]', "10");
-  await page.fill('#alert-modal [name="urgent"]', "12");
-  await page.click("#alert-modal [type=submit]");
-  await page.waitForSelector("#alert-modal .field__error");
+  assert.equal(await page.isVisible('#alert-modal [name="soon"]'), false, "amarelo não aparece mais");
   await page.fill('#alert-modal [name="urgent"]', "2");
   await shot("cal12-prazos");
   await page.click("#alert-modal [type=submit]");
   await toastSays(/Prazos das cores atualizados/);
-  assert.deepEqual(store.getSettings(), { alert_soon_days: 10, alert_urgent_days: 2 });
-  await page.waitForFunction(() => /Prazo em até 10 dias/.test(document.querySelector(".tone-legend").textContent));
+  assert.deepEqual(store.getSettings(), { alert_soon_days: 3, alert_urgent_days: 2 });
 });
 
 /* ============================== Celular ============================== */

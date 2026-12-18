@@ -7,6 +7,7 @@
    (capturas opcionais em ADMIN_SHOTS=pasta) */
 
 import assert from "node:assert/strict";
+import { abrirPost } from "./abrir-post.mjs";
 import { createPreviewServer } from "../server.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { createFakeSupabase } from "./fake-supabase.mjs";
@@ -251,8 +252,8 @@ await step("O servidor recusa o que a tela esconde (outro cliente, excluir, apro
 await step("Histórico da demanda mostra quem fez cada mudança", async () => {
   await admin.goto(`${ORIGIN}/admin/#/conteudos`);
   await admin.reload();
-  await admin.waitForSelector(`.row [data-view-content="${tarefaId}"]`);
-  await admin.click(`.row [data-view-content="${tarefaId}"]`);
+  await admin.waitForSelector(`.row [data-open-content="${tarefaId}"]`);
+  await abrirPost(admin, `.row [data-open-content="${tarefaId}"]`);
   await admin.waitForSelector("#content-drawer .task-box");
   await admin.waitForFunction(() => /Ana Designer/.test(document.querySelector("#content-drawer")?.textContent || "") && /Histórico/.test(document.querySelector("#content-drawer").textContent));
   // O histórico fica fechado até a pessoa abrir

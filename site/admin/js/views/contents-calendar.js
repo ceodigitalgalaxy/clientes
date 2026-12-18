@@ -8,13 +8,13 @@
      a etapa (no celular, um seletor no cartão faz o mesmo).
    Só monta o HTML; os cliques e o arrastar ficam em contents.js. */
 
-import { esc } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=f66692ed44";
-import { typeBadge } from "../../../js/ui/badges.js?v=f66692ed44";
-import { TONES, alertTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=f66692ed44";
-import { kebab } from "../ui/menu.js?v=f66692ed44";
-import { PRODUCTION_STATUS } from "../domain/rules.js?v=f66692ed44";
+import { esc } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { monthGrid, weekDays, weekLabel, monthLabel, longDayLabel, timeLabel, WEEKDAYS_SHORT, addDays, fromISO, toISO } from "../../../js/lib/dates.js?v=c75fe1aa83";
+import { typeBadge } from "../../../js/ui/badges.js?v=c75fe1aa83";
+import { TONES, alertTone, simpleTone, nearestDeadline, daysFrom } from "../domain/deadlines.js?v=c75fe1aa83";
+import { kebab } from "../ui/menu.js?v=c75fe1aa83";
+import { PRODUCTION_STATUS } from "../domain/rules.js?v=c75fe1aa83";
 
 export const CAL_MODES = { mes: "Mês", semana: "Semana", dia: "Dia", quadro: "Quadro", lista: "Lista" };
 /** Colunas do quadro: "" = ainda não começou */
@@ -58,7 +58,7 @@ export function renderCalendar(ctx) {
   return `${body}${legend(ctx)}`;
 }
 
-const toneOf = (ctx, c) => alertTone(c, ctx.today, ctx.limits);
+const toneOf = (ctx, c) => simpleTone(alertTone(c, ctx.today, ctx.limits));
 /** Ver, editar e excluir num menu ⋯ (as mesmas ações da lista) */
 const cardMenu = (ctx, c) => kebab([
   { label: "Ver detalhes", icon: "eye", attrs: `data-view-content="${esc(c.id)}"` },
@@ -73,7 +73,7 @@ function chip(ctx, c, { detailed = false } = {}) {
   const label = `${c.title} · ${ctx.clientName(c.client_id)}${c.scheduled_time ? ` · ${timeLabel(c.scheduled_time.slice(0, 5))}` : ""} · ${TONES[tone].label}`;
   return `
     <li>
-      <button class="acal-item tone--${tone}${detailed ? " acal-item--detailed" : ""}" type="button" data-view-content="${esc(c.id)}"${drag} title="${esc(label)}" aria-label="${esc(label)}">
+      <button class="acal-item tone--${tone}${detailed ? " acal-item--detailed" : ""}" type="button" data-open-content="${esc(c.id)}"${drag} title="${esc(label)}" aria-label="${esc(label)}">
         <span class="acal-item__line"><span class="cli-dot ${cli(ctx, c)}" aria-hidden="true"></span>${c.scheduled_time ? `<span class="acal-item__time">${esc(timeLabel(c.scheduled_time.slice(0, 5)))}</span>` : ""}<span class="acal-item__title">${esc(c.title)}</span></span>
         ${detailed ? `<span class="acal-item__client">${esc(ctx.clientName(c.client_id))}</span><span class="acal-item__meta">${typeBadge(c.format)}${ctx.people(c)}</span>` : ""}
       </button>
@@ -85,7 +85,7 @@ function agendaCard(ctx, c) {
   const tone = toneOf(ctx, c);
   return `
     <article class="agenda-card tone--${tone}">
-      <button class="agenda-card__open" type="button" data-view-content="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"></button>
+      <button class="agenda-card__open" type="button" data-open-content="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"></button>
       <div class="card-menu">${cardMenu(ctx, c)}</div>
       <div class="agenda-card__time">${c.scheduled_time ? esc(timeLabel(c.scheduled_time.slice(0, 5))) : "—"}</div>
       <div class="agenda-card__main">
@@ -179,7 +179,7 @@ function legend(ctx) {
   return `
     <div class="tone-legend-row">
       <ul class="tone-legend" aria-label="O que cada cor quer dizer">
-        ${Object.entries(labels).map(([k, t]) => `<li title="${esc(t.hint)}"><span class="tdot tone--${k}" aria-hidden="true"></span>${esc(t.label)}</li>`).join("")}
+        ${["urgente", "producao", "concluido"].map((k) => [k, labels[k]]).map(([k, t]) => `<li title="${esc(t.hint)}"><span class="tdot tone--${k}" aria-hidden="true"></span>${esc(t.label)}</li>`).join("")}
       </ul>
       ${ctx.canConfigure ? `<button class="link-btn tone-legend__edit" type="button" data-action="alert-settings">${icon("clock")}<span>Ajustar prazos das cores</span></button>` : ""}
     </div>`;
@@ -193,7 +193,7 @@ function boardCard(ctx, c) {
   const due = c.due_date ? `<span class="kcard__due" title="Prazo interno">${icon("clock")}Entrega ${esc(shortDay(c.due_date))}</span>` : "";
   return `
     <article class="kcard tone--${tone}"${editable ? ` draggable="true" data-kdrag="${esc(c.id)}"` : ""} data-kcard="${esc(c.id)}">
-      <button class="kcard__open" type="button" data-view-content="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"></button>
+      <button class="kcard__open" type="button" data-open-content="${esc(c.id)}" aria-label="Abrir ${esc(c.title)}"></button>
       <div class="card-menu">${cardMenu(ctx, c)}</div>
       <p class="kcard__client"><span class="cli-dot ${cli(ctx, c)}" aria-hidden="true"></span>${esc(ctx.clientName(c.client_id))}</p>
       <p class="kcard__title">${esc(c.title)}</p>

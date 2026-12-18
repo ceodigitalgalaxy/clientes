@@ -220,7 +220,7 @@ await step("Editor entrega a rodada 2 e quem pediu aprova: Concluído e o editor
 await step("Pedido a partir do conteúdo do calendário: já vem com cliente, título, formato e prazo", async () => {
   await page.goto(`${ORIGIN}/admin/#/conteudos`);
   await page.click('[data-cal-mode="lista"]');
-  await page.click(`.row [data-view-content="${reels.id}"]`);
+  await page.click(`.row [data-open-content="${reels.id}"]`);
   await page.waitForSelector("#content-drawer[open]");
   await page.click(`#content-drawer [data-content-edit-request="${reels.id}"]`);
   await page.waitForSelector("#task-drawer[open] [data-edit-new]");
@@ -233,6 +233,18 @@ await step("Pedido a partir do conteúdo do calendário: já vem com cliente, t�
   await page.click("[data-edit-new] [type=submit]");
   await page.waitForSelector("#task-drawer[open] .edit-box");
   assert.equal(byTitle("Edição: Reels da fornada de domingo").content_id, reels.id);
+});
+
+await step("Clicar no post do calendário abre o mesmo cartão do quadro, com Link de aprovação e Ver post", async () => {
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#task-drawer", { state: "hidden" });
+  await page.click(`.row [data-open-content="${reels.id}"]`);
+  await page.waitForSelector("#task-drawer[open] .edit-box");
+  assert.equal(await page.isVisible("#content-drawer[open]"), false, "não abre o modelo antigo");
+  assert.equal(await page.isVisible(`#task-drawer [data-quick-approval="${reels.id}"]`), true);
+  await page.click(`#task-drawer [data-task-content="${reels.id}"]`);
+  await page.waitForSelector("#content-drawer[open]");
+  await page.keyboard.press("Escape");
 });
 
 await step("Celular: o pedido aberto cabe na tela", async () => {

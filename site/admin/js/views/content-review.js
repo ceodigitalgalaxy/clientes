@@ -5,12 +5,12 @@
    - Aprovação e produção: status separados; o cliente aprova pelo link do lote
      (seção Aprovações). O histórico mostra cada versão enviada e a resposta. */
 
-import { esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { stampLabel } from "../../../js/lib/dates.js?v=f66692ed44";
-import { renderMedia, mediaFallback } from "../../../js/ui/media.js?v=f66692ed44";
-import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=f66692ed44";
-import { APPROVAL_STATUS, PRODUCTION_STATUS } from "../../../js/domain/approvals.js?v=f66692ed44";
+import { esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { stampLabel } from "../../../js/lib/dates.js?v=c75fe1aa83";
+import { renderMedia, mediaFallback } from "../../../js/ui/media.js?v=c75fe1aa83";
+import { UPLOAD_LIMITS } from "../../../js/lib/storage.js?v=c75fe1aa83";
+import { APPROVAL_STATUS, PRODUCTION_STATUS } from "../../../js/domain/approvals.js?v=c75fe1aa83";
 
 const ACCEPT = UPLOAD_LIMITS.contentTypes.join(",");
 const ROLES = { midia: "Galeria / carrossel", capa: "Capa", thumbnail: "Thumbnail do vídeo" };
@@ -22,7 +22,7 @@ export const reviewSections = () => `
   <section class="detail final-art" data-final-art>
     <div class="detail__head">
       <h3 class="detail__title">Arquivos e materiais</h3>
-      <span class="field__hint">Capa, imagens, slides do carrossel (na ordem), vídeo, thumbnail e PDF</span>
+      
     </div>
     <div data-final-list><span class="skeleton final-art__loading" aria-hidden="true"></span></div>
     <div class="final-art__add">
@@ -41,7 +41,7 @@ export const reviewSections = () => `
         </select>
         <button class="btn btn--ghost btn--sm" type="submit">Adicionar link</button>
       </form>
-      <p class="field__hint">Arquivos de até 50 MB (JPG, PNG, WebP, GIF, MP4, WebM, MOV ou PDF). Vídeos maiores: use um link. Escolha em cada item se é a capa ou a thumbnail do vídeo.</p>
+      <p class="field__hint">Até 50 MB por arquivo. Vídeo maior: use um link.</p>
     </div>
     <div class="uploads" data-final-uploads aria-live="polite"></div>
   </section>
@@ -72,7 +72,7 @@ export function mountReview({ root, content, api, toast, confirm, onChanged , ca
   /* ---------- Arte final ---------- */
   function renderAssets() {
     if (!assets.length) {
-      listBox.innerHTML = '<p class="final-art__empty">Nenhum arquivo ainda. Envie aqui a arte, o vídeo ou os slides: eles ficam só com a equipe até o envio para a aprovação final.</p>';
+      listBox.innerHTML = '<p class="final-art__empty">Nenhum arquivo ainda.</p>';
       return;
     }
     listBox.innerHTML = `<ol class="final-list">${assets.map((asset, i) => `
@@ -256,7 +256,7 @@ export function mountReview({ root, content, api, toast, confirm, onChanged , ca
     for (const h of history.legacy || []) {
       rows.push(`<li class="history__item history__item--${esc(h.decision)}">${icon(h.decision === "aprovado" ? "check" : "edit")}<div><p class="history__title">${h.decision === "aprovado" ? "Cliente aprovou pelo portal" : "Cliente pediu ajuste pelo portal"} <span class="history__meta">· versão ${esc(h.version)} · ${esc(stampLabel(h.created_at))}</span></p>${h.message ? `<p class="history__text">${esc(h.message)}</p>` : ""}</div></li>`);
     }
-    historyBox.innerHTML = rows.length ? `<ul class="history">${rows.join("")}</ul>` : '<p class="field__hint">Ainda não foi enviado ao cliente. Inclua num lote em Aprovações e gere o link.</p>';
+    historyBox.innerHTML = rows.length ? `<ul class="history">${rows.join("")}</ul>` : '<p class="field__hint">Ainda não enviado ao cliente.</p>';
   }
 
   async function loadHistory() {

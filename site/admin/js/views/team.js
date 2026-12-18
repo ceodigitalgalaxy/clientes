@@ -4,14 +4,14 @@
    (a chave secreta fica no servidor). Nome, função, perfil, clientes e
    permissões são gravados direto no banco, que só deixa o administrador. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { ROLES, validateMember, parseUsername } from "../domain/rules.js?v=f66692ed44";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f66692ed44";
-import { stateBlock, loadingCards } from "../ui/states.js?v=f66692ed44";
-import { generatePassword } from "./access.js?v=f66692ed44";
-import { daysUntil } from "./contents.js?v=f66692ed44";
-import { deadlineOf, isOpenTask } from "./tasks.js?v=f66692ed44";
+import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { ROLES, validateMember, parseUsername } from "../domain/rules.js?v=c75fe1aa83";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=c75fe1aa83";
+import { stateBlock, loadingCards } from "../ui/states.js?v=c75fe1aa83";
+import { generatePassword } from "./access.js?v=c75fe1aa83";
+import { daysUntil } from "./contents.js?v=c75fe1aa83";
+import { deadlineOf, isOpenTask } from "./tasks.js?v=c75fe1aa83";
 
 const PANEL_URL = "https://painel.digitalgalaxy.com.br/admin/";
 

@@ -580,3 +580,39 @@ legend.tp-box__label + * { clear: both; }
 .tp .task-props--quiet .task-prop dd > .input-row > select { padding-left: var(--s-2); }
 /* Topo: busca encostada nos botões da direita */
 @media (min-width: 769px) { .topbar .user-menu { margin-left: 0; } .topbar__inner { gap: var(--s-2); } .topbar__search { margin-right: var(--s-1); } }
+
+/* =============================================================================
+   15. Limpeza (prints de dez/2026)
+   ============================================================================= */
+/* Linha lateral: o contorno do cartão fica neutro; só a linha reta marca a cor */
+.task-card, .task-card--alta, .task-card--urgente, .agenda-card, .agenda-card:hover, .kcard, .inst-card.is-late, .due-item--late { border-left-color: var(--stroke); }
+.due-item--late { border-color: var(--stroke); }
+.task-card--alta { --t: #F0A54B; }
+.task-card--urgente { --t: var(--bad); }
+.task-card:not(.task-card--alta):not(.task-card--urgente)::after { display: none; }
+
+/* Abas das seções no mesmo desenho do "Minhas | Todas" (sem sublinhado) */
+.ptabs, .dnav .ptabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--stroke); border-radius: var(--r-md); background: var(--surface-sunken); max-width: 100%; overflow-x: auto; }
+.ptabs { margin-bottom: var(--s-4); }
+.dnav .ptabs { margin: 0; }
+.ptabs__link, .dnav .ptabs__link { min-height: 30px; padding: 0 var(--s-3); border: 0; margin: 0; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text-muted); transition: background-color 220ms var(--ease-std), color 220ms var(--ease-std), box-shadow 220ms var(--ease-std); }
+.ptabs__link[aria-current="page"] { color: var(--ink); border: 0; background: var(--surface); box-shadow: 0 1px 2px rgba(19, 7, 59, 0.12), 0 0 0 1px var(--stroke); }
+.ptabs__link[aria-current="page"]::after { content: none; }
+@media (hover: hover) { .ptabs__link:not([aria-current="page"]):hover { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); } }
+:root[data-theme="dark"] .ptabs__link[aria-current="page"] { color: #fff; background: var(--primary-tint); box-shadow: none; }
+
+/* Botão principal liso: sem borda escura, sem brilho e sem sombra grande */
+.btn--primary, :root[data-theme="dark"] .btn--primary { border: 1px solid transparent; box-shadow: none; }
+.btn--primary:hover:not(:disabled), :root[data-theme="dark"] .btn--primary:hover:not(:disabled) { box-shadow: none; }
+.btn--primary:active:not(:disabled) { box-shadow: none; }
+:root .btn.btn--primary:focus-visible:not(:disabled) { box-shadow: var(--focus); }
+
+/* Números dos indicadores um pouco maiores */
+.kpis--bar .kpi__n { font-size: 32px; line-height: 1.1; }
+@media (max-width: 768px) { .kpis--bar .kpi__n { font-size: var(--fs-2xl); } }
+.comment-form__actions { justify-content: flex-end; }
+.view__count:empty { display: none; }
+.dnav { align-items: center; gap: var(--s-2) var(--s-3); border-bottom: 0; }
+.dnav .seg, .dnav .ptabs { margin: 0; }
+.task-post { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.tcard.is-pinned { border-color: var(--stroke); }

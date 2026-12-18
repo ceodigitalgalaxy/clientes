@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=f66692ed44";
-import { wireDialog } from "../ui/dialogs.js?v=f66692ed44";
-import { stateBlock } from "../ui/states.js?v=f66692ed44";
-import { avatars, clientDotClass } from "./contents.js?v=f66692ed44";
-import { setupTaskPanel } from "./task-panel.js?v=f66692ed44";
-import { createBulk } from "../ui/bulk.js?v=f66692ed44";
+import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=c75fe1aa83";
+import { wireDialog } from "../ui/dialogs.js?v=c75fe1aa83";
+import { stateBlock } from "../ui/states.js?v=c75fe1aa83";
+import { avatars, clientDotClass } from "./contents.js?v=c75fe1aa83";
+import { setupTaskPanel } from "./task-panel.js?v=c75fe1aa83";
+import { createBulk } from "../ui/bulk.js?v=c75fe1aa83";
 
 const QUICK = [["", "Todas"], ["atrasadas", "Atrasadas"], ["semana", "Esta semana"], ["sem_resp", "Sem responsável"]];
 const GROUPS = [["cliente", "Cliente"], ["pessoa", "Responsável"], ["etapa", "Etapa"]];
@@ -513,6 +513,14 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
   return {
     load,
     async openTask(id) { if (!loaded) await load(); return panel.open(id); },
+    /** Post do calendário: abre a demanda ligada a ele (o mesmo cartão do quadro); false se não houver */
+    async openTaskForContent(contentId) {
+      if (!loaded) await load();
+      const t = tasks.find((x) => x.content_id === contentId && !x.parent_id && !x.deleted_at);
+      if (!t) return false;
+      panel.open(t.id);
+      return true;
+    },
     openNew: (preset) => panel.openNew(preset),
     /** Pedido de edição (do quadro ou de um conteúdo do calendário) */
     async openEditRequest(preset = {}) { if (!loaded) await load(); panel.openNew({ ...preset, kind: "edicao" }); },

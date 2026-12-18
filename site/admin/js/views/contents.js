@@ -1,20 +1,20 @@
 /* Seção Conteúdos: filtros, lista, detalhes, cadastro, edição e exclusão */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { setupQuickApproval } from "./quick-approval.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=f66692ed44";
-import { typeBadge } from "../../../js/ui/badges.js?v=f66692ed44";
-import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=f66692ed44";
-import { PRIORITIES } from "../domain/rules.js?v=f66692ed44";
-import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=f66692ed44";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f66692ed44";
-import { stateBlock, loadingRows, button } from "../ui/states.js?v=f66692ed44";
-import { reviewSections, mountReview } from "./content-review.js?v=f66692ed44";
-import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=f66692ed44";
-import { kebab } from "../ui/menu.js?v=f66692ed44";
-import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle } from "./contents-calendar.js?v=f66692ed44";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=f66692ed44";
+import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { setupQuickApproval } from "./quick-approval.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { longDayLabel, timeLabel, todayISO, stampLabel, addDays } from "../../../js/lib/dates.js?v=c75fe1aa83";
+import { typeBadge } from "../../../js/ui/badges.js?v=c75fe1aa83";
+import { renderMedia, wireMediaFallbacks } from "../../../js/ui/media.js?v=c75fe1aa83";
+import { PRIORITIES } from "../domain/rules.js?v=c75fe1aa83";
+import { CONTENT_STATUS, CLIENT_VISIBLE_STATUS, APPROVAL_STATUS, PRODUCTION_STATUS, NETWORKS, FORMATS, LIMITS, validateContent, validateContentFilters } from "../domain/rules.js?v=c75fe1aa83";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=c75fe1aa83";
+import { stateBlock, loadingRows, button } from "../ui/states.js?v=c75fe1aa83";
+import { reviewSections, mountReview } from "./content-review.js?v=c75fe1aa83";
+import { describeMedia, mediaCover, coverHtml } from "../../../js/ui/media.js?v=c75fe1aa83";
+import { kebab } from "../ui/menu.js?v=c75fe1aa83";
+import { CAL_MODES, BOARD_COLUMNS, renderCalendar, calendarRange, stepCursor, calendarTitle } from "./contents-calendar.js?v=c75fe1aa83";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=c75fe1aa83";
 
 const shortDate = (iso) => iso.split("-").reverse().join("/");
 const statusChip = (status) => `<span class="content-status cs--${esc(status)}">${esc(CONTENT_STATUS[status]?.label || status)}</span>`;
@@ -98,7 +98,7 @@ const EVENT_TEXT = {
 };
 export const eventText = (e) => (EVENT_TEXT[e.event_type] || (() => e.event_type))(e);
 
-export function setupContents({ api, state, toast, confirm, navigate, del }) {
+export function setupContents({ api, state, toast, confirm, navigate, del, openTaskFor = async () => false }) {
   const list = $("#contents-list");
   const count = $("#contents-count");
   const filtersForm = $("#filters");
@@ -290,7 +290,7 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
           <span class="row__pick"><input type="checkbox" data-pick="${esc(c.id)}" aria-label="Selecionar ${esc(c.title)}" ${picked.has(c.id) ? "checked" : ""}></span>
           <span class="row__date">${esc(shortDate(c.scheduled_date))}<span class="row__time">${esc(c.scheduled_time ? timeLabel(c.scheduled_time.slice(0, 5)) : "Sem horário")}</span></span>
           <span class="row__client">${esc(clientName(c.client_id))}</span>
-          <span class="row__titlecell">${refThumb(c)}<span class="row__titlebox"><button class="row__title" type="button" data-view-content="${esc(c.id)}">${esc(c.title)}</button><span class="row__task">${avatars(state.team, c.assignees)}${dueChip(c)}${priorityChip(c.priority)}</span></span>${c.assets_count ? `<span class="row__art" title="Itens na arte final">${icon("layers")}${esc(c.assets_count)}</span>` : ""}</span>
+          <span class="row__titlecell">${refThumb(c)}<span class="row__titlebox"><button class="row__title" type="button" data-open-content="${esc(c.id)}">${esc(c.title)}</button><span class="row__task">${avatars(state.team, c.assignees)}${dueChip(c)}${priorityChip(c.priority)}</span></span>${c.assets_count ? `<span class="row__art" title="Itens na arte final">${icon("layers")}${esc(c.assets_count)}</span>` : ""}</span>
           <span class="row__network">${esc(NETWORKS[c.network] || c.network)}</span>
           <span class="row__format">${typeBadge(c.format)}</span>
           <span class="row__status">${stageChips(c)}</span>
@@ -323,8 +323,8 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     const production = block([["Texto na arte", content.art_text], ["Legenda", content.caption], ["Hashtags", content.hashtags], ["Chamada para ação", content.cta], ["Observações para o cliente", content.client_notes]])
       || '<p class="caption-text"><span class="field__optional">Sem legenda ainda.</span></p>';
     const guided = `
-      <section class="stage-block stage-block--plan"><p class="stage-block__label">${icon("lightbulb")}Planejamento <span>· vai no link da ideia</span></p>${plan}</section>
-      <section class="stage-block stage-block--final"><p class="stage-block__label">${icon("image")}Produção <span>· só vai ao cliente na aprovação final</span></p>${production}</section>`;
+      <section class="stage-block stage-block--plan"><p class="stage-block__label">${icon("lightbulb")}Planejamento</p>${plan}</section>
+      <section class="stage-block stage-block--final"><p class="stage-block__label">${icon("image")}Produção</p>${production}</section>`;
     const media = content.media_url
       ? `<div class="detail"><h3 class="detail__title">Referência <span class="field__optional">· só a equipe vê</span></h3><div class="media-ref">${renderMedia({ url: content.media_url, kind: content.media_kind || "image", title: content.title })}</div></div>`
       : "";
@@ -345,22 +345,22 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
       </div>
       ${guided}
       ${media}
-      ${content.internal_notes ? `<div class="internal"><p class="internal__label">${icon("lock")}Observações internas · só a agência vê</p><p class="internal__text">${esc(content.internal_notes)}</p></div>` : ""}
+      ${content.internal_notes ? `<div class="internal"><p class="internal__label">${icon("lock")}Observações internas</p><p class="internal__text">${esc(content.internal_notes)}</p></div>` : ""}
       <p class="drawer__version">${esc(versionLine(content))}</p>
       <section class="detail comments" aria-labelledby="comments-title">
-        <h3 class="detail__title" id="comments-title">Comentários da equipe <span class="field__optional">· o cliente não vê</span></h3>
+        <h3 class="detail__title" id="comments-title">Comentários</h3>
         <div data-comments><p class="field__hint">Carregando…</p></div>
         <form class="comment-form" data-comment-form novalidate>
           <div class="comment-form__box">
-            <textarea class="field__input" name="body" rows="2" maxlength="2000" placeholder="Escreva um comentário. Use @ para chamar alguém da equipe." aria-label="Novo comentário" aria-autocomplete="list" aria-controls="mention-list"></textarea>
+            <textarea class="field__input" name="body" rows="2" maxlength="2000" placeholder="Escreva um comentário… (@ menciona)" aria-label="Novo comentário" aria-autocomplete="list" aria-controls="mention-list"></textarea>
             <ul class="mention-list" id="mention-list" role="listbox" aria-label="Pessoas para mencionar" hidden></ul>
           </div>
           <p class="form-error" role="alert" hidden></p>
-          <div class="comment-form__actions"><span class="field__hint">Quem for mencionado recebe um aviso.</span><button class="btn btn--primary btn--sm" type="submit">${icon("send")}<span>Comentar</span></button></div>
+          <div class="comment-form__actions"><button class="btn btn--primary btn--sm" type="submit">${icon("send")}<span>Comentar</span></button></div>
         </form>
       </section>
       <details class="detail history-toggle" data-history-toggle="conteudo">
-        <summary class="history-toggle__summary">${icon("clock")}<span>Histórico</span><span class="history-toggle__hint">quem fez cada mudança</span></summary>
+        <summary class="history-toggle__summary">${icon("clock")}<span>Histórico</span></summary>
         <div data-task-history><p class="field__hint">Carregando…</p></div>
       </details>`;
     // O histórico fica fechado e só é buscado quando a pessoa abre
@@ -624,6 +624,13 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
   on(document, "click", '[data-action="clear-filters"]', () => navigate("conteudos", {}, { replace: true }));
   on(document, "click", '[data-action="reload-contents"]', () => load());
   on(document, "click", "[data-view-content]", (event, btn) => { const c = find(btn.dataset.viewContent); if (c) openDetails(c); });
+  // Clique no post (calendário, quadro e lista): abre o mesmo cartão das demandas; sem demanda ligada, os detalhes do post
+  on(document, "click", "[data-open-content]", async (event, btn) => {
+    const c = find(btn.dataset.openContent);
+    if (!c) return;
+    if (await openTaskFor(c.id).catch(() => false)) return;
+    openDetails(c);
+  });
 
   /* ---------- Calendário: modos, navegação, dia, criar e arrastar ---------- */
   on(view, "click", "[data-cal-mode]", (event, b) => setMode(b.dataset.calMode));
@@ -884,7 +891,7 @@ export function setupContents({ api, state, toast, confirm, navigate, del }) {
     try {
       const rows = await api.listComments(content.id);
       if (!box.isConnected || openId !== content.id) return;
-      box.innerHTML = rows.length ? `<ul class="comments__list">${rows.map((c) => commentHtml(c, content)).join("")}</ul>` : '<p class="field__hint">Nenhum comentário ainda. Combine aqui os detalhes com a equipe.</p>';
+      box.innerHTML = rows.length ? `<ul class="comments__list">${rows.map((c) => commentHtml(c, content)).join("")}</ul>` : '';
     } catch {
       if (box.isConnected) box.innerHTML = '<p class="field__hint">Não foi possível carregar os comentários.</p>';
     }

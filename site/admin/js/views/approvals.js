@@ -13,16 +13,16 @@
    O banco confere tudo de novo (funções approval_* e RLS).
    ========================================================================== */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=f66692ed44";
-import { icon } from "../../../js/lib/icons.js?v=f66692ed44";
-import { monthLabel, timeLabel, stampLabel, todayISO, longDayLabel } from "../../../js/lib/dates.js?v=f66692ed44";
-import { typeBadge } from "../../../js/ui/badges.js?v=f66692ed44";
-import { APPROVAL_STATUS, APPROVAL_MODES, BATCH_STATUS, APPROVAL_EVENTS, isPending, approvalUrl, whatsappMessage } from "../../../js/domain/approvals.js?v=f66692ed44";
-import { NETWORKS, validateBatch } from "../domain/rules.js?v=f66692ed44";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=f66692ed44";
-import { stateBlock, loadingCards, button } from "../ui/states.js?v=f66692ed44";
-import { buildApprovalReport, reportFileName } from "../ui/approval-report.js?v=f66692ed44";
-import { kebab } from "../ui/menu.js?v=f66692ed44";
+import { $, esc, on } from "../../../js/lib/dom.js?v=c75fe1aa83";
+import { icon } from "../../../js/lib/icons.js?v=c75fe1aa83";
+import { monthLabel, timeLabel, stampLabel, todayISO, longDayLabel } from "../../../js/lib/dates.js?v=c75fe1aa83";
+import { typeBadge } from "../../../js/ui/badges.js?v=c75fe1aa83";
+import { APPROVAL_STATUS, APPROVAL_MODES, BATCH_STATUS, APPROVAL_EVENTS, isPending, approvalUrl, whatsappMessage } from "../../../js/domain/approvals.js?v=c75fe1aa83";
+import { NETWORKS, validateBatch } from "../domain/rules.js?v=c75fe1aa83";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=c75fe1aa83";
+import { stateBlock, loadingCards, button } from "../ui/states.js?v=c75fe1aa83";
+import { buildApprovalReport, reportFileName } from "../ui/approval-report.js?v=c75fe1aa83";
+import { kebab } from "../ui/menu.js?v=c75fe1aa83";
 
 const POLL_MS = 30000;
 const options = (entries, placeholder) => `${placeholder !== undefined ? `<option value="">${esc(placeholder)}</option>` : ""}${entries.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}`;
