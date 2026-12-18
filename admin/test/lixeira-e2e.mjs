@@ -2,7 +2,7 @@
    - Excluir pelo ⋯ da demanda: vai para a Lixeira (com subtarefas), some do quadro
    - Lixeira: lista, busca, "some em 30 dias", Restaurar (volta para o quadro)
    - Excluir de vez na Lixeira (duas confirmações)
-   - Colaboradora não vê a Lixeira nem o Excluir
+   - Colaboradora não vê a Lixeira; exclui só a demanda que criou ou que está com ela
    Rode: PLAYWRIGHT=/caminho/playwright/index.mjs node admin/test/lixeira-e2e.mjs */
 
 import assert from "node:assert/strict";
@@ -131,7 +131,7 @@ await step("Excluir vários pela lista e depois excluir de vez um deles (duas co
   assert.ok(byTitle("Demanda que fica") && !byTitle("Demanda que fica").deleted_at, "a outra continua");
 });
 
-await step("Colaboradora: sem Lixeira no menu, sem Excluir no ⋯ e o banco recusa", async () => {
+await step("Colaboradora: sem Lixeira no menu; não exclui a de outra pessoa, exclui a que criou", async () => {
   const ana = await login("ana.teste", "Senha-da-Ana-123");
   assert.equal(await ana.locator('.admin-nav [data-route="lixeira"]:visible').count(), 0);
   const fica = byTitle("Demanda que fica");
@@ -143,6 +143,20 @@ await step("Colaboradora: sem Lixeira no menu, sem Excluir no ⋯ e o banco recu
   const denied = await call(ana, "rpc/task_trash", { p_ids: [fica.id] });
   assert.match(JSON.stringify(denied), /sem_permissao/);
   assert.ok(!byTitle("Demanda que fica").deleted_at);
+  await ana.keyboard.press("Escape");
+  // A demanda que ela mesma criou: o Excluir aparece e manda para a Lixeira
+  await call(ana, "tasks", { title: "Rascunho da Ana" });
+  await ana.reload(); await ana.waitForSelector("#app:not([hidden])");
+  await go(ana, "#/gestao?modo=quadro");
+  const mine = byTitle("Rascunho da Ana");
+  await ana.click(`[data-task-open-card="${mine.id}"]`);
+  await ana.waitForSelector("#task-drawer[open] #task-tools [data-menu-toggle]");
+  await ana.click("#task-tools [data-menu-toggle]");
+  await ana.click('[data-task-act="delete"]');
+  await ana.waitForSelector("#confirm-modal[open]");
+  await ana.click('#confirm-modal [data-confirm="ok"]');
+  await ana.waitForFunction(() => ![...document.querySelectorAll(".tcard__title")].some((n) => n.textContent === "Rascunho da Ana"));
+  assert.ok(byTitle("Rascunho da Ana").deleted_at, "foi para a Lixeira");
   await ana.context().close();
 });
 

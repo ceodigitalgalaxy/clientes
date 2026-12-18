@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=4a64c16205";
-import { icon } from "../../../js/lib/icons.js?v=4a64c16205";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=4a64c16205";
-import { wireDialog } from "../ui/dialogs.js?v=4a64c16205";
-import { stateBlock } from "../ui/states.js?v=4a64c16205";
-import { avatars, clientDotClass } from "./contents.js?v=4a64c16205";
-import { setupTaskPanel } from "./task-panel.js?v=4a64c16205";
-import { createBulk } from "../ui/bulk.js?v=4a64c16205";
+import { $, esc, on } from "../../../js/lib/dom.js?v=abcc156025";
+import { icon } from "../../../js/lib/icons.js?v=abcc156025";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=abcc156025";
+import { wireDialog } from "../ui/dialogs.js?v=abcc156025";
+import { stateBlock } from "../ui/states.js?v=abcc156025";
+import { avatars, clientDotClass } from "./contents.js?v=abcc156025";
+import { setupTaskPanel } from "./task-panel.js?v=abcc156025";
+import { createBulk } from "../ui/bulk.js?v=abcc156025";
 
 const QUICK = [["", "Todas"], ["atrasadas", "Atrasadas"], ["semana", "Esta semana"], ["sem_resp", "Sem responsável"]];
 const GROUPS = [["cliente", "Cliente"], ["pessoa", "Responsável"], ["etapa", "Etapa"]];

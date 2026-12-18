@@ -303,7 +303,11 @@ export function createFakeTasks({ store, h }) {
   function rpc(name, body, user) {
     // Lixeira (public.task_trash / task_restore / task_trash_list)
     if (["task_trash", "task_restore", "task_trash_list"].includes(name)) {
-      if (!isAdmin(user)) return raise("sem_permissao");
+      if (name === "task_trash" && !isAdmin(user)) {
+        const ids = Array.isArray(body.p_ids) ? body.p_ids : [];
+        const mine = (id) => { const x = tasks.get(id); return x && !x.deleted_at && (x.created_by === user.id || asg(id).has(user.id)); };
+        if (!active(user) || !ids.length || !ids.every(mine)) return raise("sem_permissao_excluir");
+      } else if (!isAdmin(user)) return raise("sem_permissao");
       if (name === "task_trash_list") {
         return [...tasks.values()].filter((x) => x.deleted_at && !(x.parent_id && tasks.get(x.parent_id)?.deleted_at))
           .sort((a, b) => (a.deleted_at < b.deleted_at ? 1 : -1))

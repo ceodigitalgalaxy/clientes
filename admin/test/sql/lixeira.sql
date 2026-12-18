@@ -17,7 +17,23 @@ do $$ begin
   begin perform public.task_trash(array[pg_temp.tid('Fica')]); raise exception 'deveria recusar';
   exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end;
 end $$;
-select pg_temp.check(true, 'sócio não exclui');
+select pg_temp.check(true, 'sócio não exclui a demanda de outra pessoa');
+-- ...mas exclui a que ele criou e a que está com ele (e o administrador restaura)
+insert into public.tasks (title) values ('Do sócio');
+select pg_temp.check(public.task_trash(array[pg_temp.tid('Do sócio')]) = 1, 'sócio exclui a demanda que criou');
+reset role;
+insert into public.tasks (title, created_by) values ('Com o sócio', '00000000-0000-0000-0000-00000000000a');
+insert into public.task_assignees (task_id, user_id) select id, '00000000-0000-0000-0000-00000000000b' from public.tasks where title = 'Com o sócio';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check(public.task_trash(array[pg_temp.tid('Com o sócio')]) = 1, 'sócio exclui a demanda que está com ele');
+do $$ begin
+  begin perform public.task_trash_list(); raise exception 'deveria recusar';
+  exception when others then if sqlerrm not like '%sem_permissao%' then raise; end if; end;
+end $$;
+select pg_temp.check(true, 'a Lixeira continua só do administrador');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.task_restore(array[pg_temp.tid('Do sócio'), pg_temp.tid('Com o sócio')]);
+delete from public.tasks where title in ('Do sócio', 'Com o sócio');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 
 select pg_temp.check(public.task_trash(array[pg_temp.tid('Por engano')]) = 2, 'demanda e subtarefa vão para a Lixeira');
