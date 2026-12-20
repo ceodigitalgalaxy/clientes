@@ -8,20 +8,20 @@
    para a aba e no botão "Atualizar").
    ========================================================================== */
 
-import { createSupabaseRepository } from "./data/supabase-repository.js?v=abcc156025";
-import { createAuth } from "./lib/auth.js?v=abcc156025";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, PORTAL_FEATURES } from "./config.js?v=abcc156025";
-import { $, esc, on, reduceMotion } from "./lib/dom.js?v=abcc156025";
-import { icon, brandMark } from "./lib/icons.js?v=abcc156025";
-import { monthKey, addMonths, addDays, monthLabel, weekLabel, weekDays, todayISO, fromISO, daysInMonth } from "./lib/dates.js?v=abcc156025";
-import { summarize } from "./domain/status.js?v=abcc156025";
-import { createHighlights, pickHighlights } from "./ui/highlights.js?v=abcc156025";
-import { createAdsView } from "./ui/ads-portal.js?v=abcc156025";
-import { buildCalendarPdf, pdfFileName } from "./ui/calendar-pdf.js?v=abcc156025";
-import { renderCalendar, renderAgenda, renderLegend, setupDayPopover } from "./ui/calendar.js?v=abcc156025";
-import { createDrawer } from "./ui/drawer.js?v=abcc156025";
-import { renderIdeas, setupIdeaModal } from "./ui/ideas.js?v=abcc156025";
-import { toast } from "./ui/toast.js?v=abcc156025";
+import { createSupabaseRepository } from "./data/supabase-repository.js?v=edce170582";
+import { createAuth } from "./lib/auth.js?v=edce170582";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, PORTAL_FEATURES } from "./config.js?v=edce170582";
+import { $, esc, on, reduceMotion } from "./lib/dom.js?v=edce170582";
+import { icon, brandMark } from "./lib/icons.js?v=edce170582";
+import { monthKey, addMonths, addDays, monthLabel, weekLabel, weekDays, todayISO, fromISO, daysInMonth } from "./lib/dates.js?v=edce170582";
+import { summarize } from "./domain/status.js?v=edce170582";
+import { createHighlights, pickHighlights } from "./ui/highlights.js?v=edce170582";
+import { createAdsView } from "./ui/ads-portal.js?v=edce170582";
+import { buildCalendarPdf, pdfFileName } from "./ui/calendar-pdf.js?v=edce170582";
+import { renderCalendar, renderAgenda, renderLegend, setupDayPopover } from "./ui/calendar.js?v=edce170582";
+import { createDrawer } from "./ui/drawer.js?v=edce170582";
+import { renderIdeas, setupIdeaModal } from "./ui/ideas.js?v=edce170582";
+import { toast } from "./ui/toast.js?v=edce170582";
 
 /* O portal não abre dentro de outro site (proteção contra clique disfarçado).
    A página fica invisível até esta checagem (body.portal em style.css). */

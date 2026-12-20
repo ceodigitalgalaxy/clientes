@@ -65,7 +65,7 @@ export function createFakeTasks({ store, h }) {
     }
     if (prev) {
       if (next.parent_id !== prev.parent_id) return "nao_pode_mover_subtarefa";
-      if ((next.archived_at || null) !== (prev.archived_at || null) && actor && !(isAdmin(actor) || prev.created_by === actor.id)) return "sem_permissao_arquivar";
+      if ((next.archived_at || null) !== (prev.archived_at || null) && actor && !(isAdmin(actor) || prev.created_by === actor.id || asg(prev.id).has(actor.id))) return "sem_permissao_arquivar";
       next.version = prev.version + 1;
       next.updated_at = now();
       next.created_by = prev.created_by;

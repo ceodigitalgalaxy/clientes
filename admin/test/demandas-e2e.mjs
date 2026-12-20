@@ -284,6 +284,73 @@ await step("Arquivar tira do quadro e dá para restaurar", async () => {
   await toastSays(/arquivada/);
 });
 
+await step("Concluída: arquiva direto pelo ícone do cartão; Esvaziar arquivadas manda tudo para a Lixeira", async () => {
+  assert.equal((await asPage("POST", "tasks", { title: "Post já entregue", client_id: padaria.id, status: "concluido" })).status, 201);
+  await page.reload();
+  await page.waitForSelector("#view-gestao:not([hidden]) .tcol");
+  const card = cardIn("Concluído", "Post já entregue");
+  await card.waitFor();
+  assert.equal(await page.locator(`${colOf("A fazer")} .tcard__archive`).count(), 0, "só nos concluídos");
+  await card.locator("[data-task-archive]").click();
+  await toastSays(/arquivada/);
+  await card.waitFor({ state: "detached" });
+  assert.equal(await page.isVisible("#task-drawer[open]"), false, "não abre o cartão");
+  assert.ok(byTitle("Post já entregue").archived_at);
+  await page.click("#board-bar [data-board-archived]");
+  await page.waitForSelector('#archived-modal[open] .trash-item:has-text("Post já entregue")');
+  assert.equal(await page.locator("#archived-modal .trash-item").count(), 2);
+  await page.click("#archived-modal [data-archived-empty]");
+  await page.waitForSelector("#confirm-modal[open]");
+  assert.match(await page.textContent("#confirm-modal"), /2 demandas vão para a Lixeira/);
+  await page.click('#confirm-modal [data-confirm="ok"]');
+  await toastSays(/2 demandas na Lixeira/);
+  await page.waitForSelector('#archived-modal [data-archived-list]:has-text("Nenhuma demanda arquivada")');
+  assert.equal(await page.isVisible("#archived-modal [data-archived-empty]"), false);
+  assert.ok(byTitle("Post já entregue").deleted_at && byTitle("Roteiro do vídeo institucional").deleted_at);
+  await page.click('#archived-modal [data-action="close-modal"]');
+  await page.waitForSelector("#archived-modal", { state: "hidden" });
+});
+
+await step("Nova demanda: fundo desfocado; saiu sem criar, pergunta se restaura", async () => {
+  await page.click('#view-gestao [data-action="new-task"]');
+  await page.waitForSelector("#task-drawer[open] [data-task-new]");
+  assert.equal(await page.locator("[data-draft-bar]").count(), 0, "sem rascunho, sem pergunta");
+  assert.match(await page.$eval("#task-drawer", (d) => getComputedStyle(d, "::backdrop").backdropFilter), /blur/);
+  await page.fill("[data-task-new] [name=title]", "Campanha de verão");
+  await page.fill("[data-task-new] [name=description]", "Três artes e um reels");
+  await page.selectOption("[data-task-new] [name=client_id]", padaria.id);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#task-drawer", { state: "hidden" });
+  await page.click('#view-gestao [data-action="new-task"]');
+  await page.waitForSelector("#task-drawer[open] [data-draft-bar]");
+  assert.match(await page.textContent("[data-draft-bar]"), /Continuar de onde parou\?.*Campanha de verão/s);
+  assert.equal(await page.inputValue("[data-task-new] [name=title]"), "", "só preenche se pedir");
+  await page.click("[data-draft-restore]");
+  assert.equal(await page.inputValue("[data-task-new] [name=title]"), "Campanha de verão");
+  assert.equal(await page.inputValue("[data-task-new] [name=description]"), "Três artes e um reels");
+  assert.equal(await page.inputValue("[data-task-new] [name=client_id]"), padaria.id);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#task-drawer", { state: "hidden" });
+  // Começar do zero: apaga o rascunho
+  await page.click('#view-gestao [data-action="new-task"]');
+  await page.click("[data-draft-discard]");
+  assert.equal(await page.locator("[data-draft-bar]").count(), 0);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#task-drawer", { state: "hidden" });
+  await page.click('#view-gestao [data-action="new-task"]');
+  await page.waitForSelector("#task-drawer[open] [data-task-new]");
+  assert.equal(await page.locator("[data-draft-bar]").count(), 0, "começou do zero: não pergunta de novo");
+  // Criou: o rascunho some
+  await page.fill("[data-task-new] [name=title]", "Rascunho que vira demanda");
+  await page.click('[data-task-new] [type=submit][value="close"]');
+  await toastSays(/Demanda criada/);
+  await page.waitForSelector("#task-drawer", { state: "hidden" });
+  await page.click('#view-gestao [data-action="new-task"]');
+  await page.waitForSelector("#task-drawer[open] [data-task-new]");
+  assert.equal(await page.locator("[data-draft-bar]").count(), 0, "depois de criar não sobra rascunho");
+  await page.keyboard.press("Escape");
+});
+
 /* ============================== Colaboradora ============================== */
 await step("Colaboradora vê só as demandas dos clientes dela e cria demanda interna", async () => {
   page = await newPage({ viewport: { width: 1280, height: 900 } }, "ana");

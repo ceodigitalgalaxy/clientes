@@ -1,11 +1,11 @@
 /* "Compartilhar uma ideia": modal com o formulário e a lista das ideias enviadas.
    O mesmo modal serve para editar uma ideia já enviada. */
 
-import { esc, reduceMotion } from "../lib/dom.js?v=abcc156025";
-import { icon } from "../lib/icons.js?v=abcc156025";
-import { dayLabel, stampLabel } from "../lib/dates.js?v=abcc156025";
-import { IDEA_STATUS } from "../domain/model.js?v=abcc156025";
-import { toast } from "./toast.js?v=abcc156025";
+import { esc, reduceMotion } from "../lib/dom.js?v=edce170582";
+import { icon } from "../lib/icons.js?v=edce170582";
+import { dayLabel, stampLabel } from "../lib/dates.js?v=edce170582";
+import { IDEA_STATUS } from "../domain/model.js?v=edce170582";
+import { toast } from "./toast.js?v=edce170582";
 
 export function renderIdeas(container, ideas) {
   container.innerHTML = ideas.length
