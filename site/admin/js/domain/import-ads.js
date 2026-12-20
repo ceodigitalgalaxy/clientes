@@ -13,9 +13,9 @@
    - Cada linha passa pela MESMA validação do cadastro manual (validateAd).
    ========================================================================== */
 
-import { validateAd, adCanSend, AD_PLATFORMS, AD_FORMATS } from "./rules.js?v=abcc156025";
-import { norm, lookup, isEmptyRow, MAX_IMPORT_ROWS } from "./import.js?v=abcc156025";
-import { describeMedia } from "../../../js/ui/media.js?v=abcc156025";
+import { validateAd, adCanSend, AD_PLATFORMS, AD_FORMATS } from "./rules.js?v=edce170582";
+import { norm, lookup, isEmptyRow, MAX_IMPORT_ROWS } from "./import.js?v=edce170582";
+import { describeMedia } from "../../../js/ui/media.js?v=edce170582";
 
 export const AD_COLUMNS = {
   title: ["titulo", "titulo do anuncio", "nome do anuncio", "anuncio", "nome"],

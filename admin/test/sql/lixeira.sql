@@ -25,6 +25,16 @@ reset role;
 insert into public.tasks (title, created_by) values ('Com o sócio', '00000000-0000-0000-0000-00000000000a');
 insert into public.task_assignees (task_id, user_id) select id, '00000000-0000-0000-0000-00000000000b' from public.tasks where title = 'Com o sócio';
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+update public.tasks set archived_at = now() where id = pg_temp.tid('Com o sócio');
+select pg_temp.check((select archived_at is not null from public.tasks where id = pg_temp.tid('Com o sócio')), 'sócio arquiva a demanda que está com ele');
+update public.tasks set archived_at = null where id = pg_temp.tid('Com o sócio');
+do $$ begin
+  begin update public.tasks set archived_at = now() where id = pg_temp.tid('Fica');
+  exception when others then if sqlerrm not like '%sem_permissao_arquivar%' then raise; end if; end;
+end $$;
+reset role;
+select pg_temp.check((select archived_at is null from public.tasks where title = 'Fica'), 'sócio não arquiva a demanda de outra pessoa');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select pg_temp.check(public.task_trash(array[pg_temp.tid('Com o sócio')]) = 1, 'sócio exclui a demanda que está com ele');
 do $$ begin
   begin perform public.task_trash_list(); raise exception 'deveria recusar';

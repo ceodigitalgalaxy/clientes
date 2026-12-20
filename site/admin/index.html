@@ -17,12 +17,12 @@
   <link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Tema escolhido (claro/escuro) aplicado antes de desenhar, para não piscar -->
-  <script src="js/theme-boot.js?v=abcc156025"></script>
+  <script src="js/theme-boot.js?v=edce170582"></script>
   <!-- Mesmos tokens e componentes do portal do cliente -->
-  <link rel="stylesheet" href="../css/style.css?v=abcc156025">
-  <link rel="stylesheet" href="css/admin.css?v=abcc156025">
-  <link rel="stylesheet" href="css/sistema.css?v=abcc156025">
-  <script type="module" src="js/main.js?v=abcc156025"></script>
+  <link rel="stylesheet" href="../css/style.css?v=edce170582">
+  <link rel="stylesheet" href="css/admin.css?v=edce170582">
+  <link rel="stylesheet" href="css/sistema.css?v=edce170582">
+  <script type="module" src="js/main.js?v=edce170582"></script>
 </head>
 <body class="admin">
   <!-- Tela de entrada: aparece enquanto ninguém estiver logado -->
@@ -1301,6 +1301,9 @@
         <button class="icon-btn modal__close" type="button" data-action="close-modal" aria-label="Fechar" data-icon="close"></button>
       </div>
       <div data-archived-list></div>
+      <div class="modal__actions archived__foot">
+        <button class="btn btn--ghost btn--danger-text" type="button" data-archived-empty data-icon="trash" hidden>Esvaziar arquivadas</button>
+      </div>
     </div>
   </dialog>
 

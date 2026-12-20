@@ -5,16 +5,16 @@
      ("Salvo ✓"). Se outra pessoa salvou antes, avisa e recarrega (version).
    O banco confere quem pode ver, criar, editar, delegar e arquivar. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=abcc156025";
-import { icon } from "../../../js/lib/icons.js?v=abcc156025";
-import { stampLabel } from "../../../js/lib/dates.js?v=abcc156025";
-import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=abcc156025";
-import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=abcc156025";
-import { kebab } from "../ui/menu.js?v=abcc156025";
-import { attachMentions, mentionHtml } from "../ui/mentions.js?v=abcc156025";
-import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=abcc156025";
-import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=abcc156025";
-import { taskFileProblem } from "../api.js?v=abcc156025";
+import { $, esc, on } from "../../../js/lib/dom.js?v=edce170582";
+import { icon } from "../../../js/lib/icons.js?v=edce170582";
+import { stampLabel } from "../../../js/lib/dates.js?v=edce170582";
+import { TASK_STATUS, BOARD_STAGES, boardStage, stageName, TASK_PRIORITIES, dueParts, dueState, VIDEO_FORMATS, VIDEO_FORMAT_SHORT, EDIT_CHECKLIST, TASK_TEMPLATES, linkHost } from "../domain/tasks.js?v=edce170582";
+import { closeDialog, wireDialog, showFieldErrors, setBusy } from "../ui/dialogs.js?v=edce170582";
+import { kebab } from "../ui/menu.js?v=edce170582";
+import { attachMentions, mentionHtml } from "../ui/mentions.js?v=edce170582";
+import { seesClient, personName, personAvatar, clientDotClass } from "./contents.js?v=edce170582";
+import { repeatHtml, readRepeat, wireRepeat } from "../ui/recurrence.js?v=edce170582";
+import { taskFileProblem } from "../api.js?v=edce170582";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm,.doc,.docx,.xls,.xlsx,.pptx,.txt";
 
@@ -160,6 +160,45 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
   }
   /** Nova demanda: abre direto no painel lateral, na mesma estrutura do painel de edição.
       Ordem: título e prioridade no topo, Referência e detalhes, Cliente, Prazo, Repetir, Pra quem. */
+  /* Rascunho da Nova demanda: se a pessoa sair sem criar, guarda o que preencheu
+     (neste navegador) e pergunta se quer restaurar na próxima vez. Anexos não ficam guardados. */
+  const DRAFT_FIELDS = ["title", "description", "client_id", "due_date", "due_time", "priority", "assignee", "label"];
+  const DRAFT_DAYS = 14;
+  const draftKey = () => `dg-nova-demanda:${state.me?.user_id || "anon"}`;
+  function readDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(draftKey()) || "null");
+      return d && d.fields && Date.now() - d.at < DRAFT_DAYS * 864e5 ? d : null;
+    } catch { return null; }
+  }
+  function clearDraft() { try { localStorage.removeItem(draftKey()); } catch { /* sem armazenamento */ } }
+  function saveDraft(form) {
+    if (!form?.isConnected || form.elements.parent_id?.value || form.elements.content_id?.value) return;
+    const fields = {};
+    for (const name of DRAFT_FIELDS) {
+      const els = [...form.elements].filter((el) => el.name === name);
+      if (!els.length) continue;
+      fields[name] = els[0].type === "checkbox" ? els.filter((el) => el.checked).map((el) => el.value) : els[0].value;
+    }
+    if (!String(fields.title || "").trim() && !String(fields.description || "").trim()) { clearDraft(); return; }
+    try { localStorage.setItem(draftKey(), JSON.stringify({ at: Date.now(), fields })); } catch { /* sem armazenamento */ }
+  }
+  function restoreDraft(form, fields) {
+    const set = (name) => {
+      const els = [...form.elements].filter((el) => el.name === name);
+      if (!els.length || !(name in fields)) return;
+      if (els[0].type === "checkbox") els.forEach((el) => { el.checked = fields[name].includes(el.value); });
+      else els[0].value = fields[name];
+    };
+    set("client_id");
+    form.elements.client_id?.dispatchEvent(new Event("change", { bubbles: true }));   // refaz a lista de pessoas do cliente
+    DRAFT_FIELDS.filter((n) => n !== "client_id").forEach(set);
+    const menu = form.ownerDocument.querySelector("#task-drawer [data-prio-menu]");
+    if (menu && TASK_PRIORITIES[fields.priority]) setPrio(menu, fields.priority);
+    form.elements.due_date?.dispatchEvent(new Event("change", { bubbles: true }));
+    autosize(form.elements.title);
+  }
+
   function openNew(preset = {}) {
     if (preset.kind === "edicao") { openEditRequest(preset); return; }
     current = null;
@@ -167,11 +206,18 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     drawer.classList.remove("is-card");
     drawer.classList.add("is-new");
     const prio = preset.priority || "media";
+    // Só oferece o rascunho numa Nova demanda "em branco" (não num atalho que já traz título, subtarefa ou post)
+    const draftOffer = !preset.title && !preset.parent_id && !preset.content_id && !preset.description ? readDraft() : null;
     badges.innerHTML = `<h2 class="tp-head__title">Nova demanda</h2>${prioMenu(prio, "tnew")}`;
     tools.innerHTML = "";
     const clientId = preset.client_id ?? "";
     body.innerHTML = `
       <form class="tp task-new" id="tnew" data-task-new novalidate>
+        ${draftOffer ? `<div class="draft-bar" data-draft-bar role="status">
+          <span class="draft-bar__icon">${icon("fileText")}</span>
+          <span class="draft-bar__text"><b>Continuar de onde parou?</b><span>${esc(String(draftOffer.fields.title || draftOffer.fields.description || "").slice(0, 80))}</span></span>
+          <span class="draft-bar__actions"><button class="btn btn--ghost btn--sm" type="button" data-draft-discard>Começar do zero</button><button class="btn btn--primary btn--sm" type="button" data-draft-restore>Restaurar</button></span>
+        </div>` : ""}
         <p class="field__hint tp__urgent" data-prio-hint${prio === "urgente" ? "" : " hidden"}>${icon("alert")}Urgente fica fixada no topo do quadro, da lista e de Minhas demandas.</p>
         <label class="field tp__title-field"><span class="visually-hidden">Título</span>
           <textarea class="task-title task-new__title" name="title" rows="1" maxlength="200" placeholder="O que precisa ser feito?" autocomplete="off" required>${esc(preset.title || "")}</textarea></label>
@@ -334,6 +380,31 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
     const chosen = [...body.querySelectorAll("[data-task-new] [name=assignee]:checked")].map((b) => b.value);
     body.querySelector("[data-new-people]").innerHTML = peoplePicker(select.value, chosen);
   });
+  let draftTimer = 0;
+  const queueDraft = (form) => { clearTimeout(draftTimer); draftTimer = setTimeout(() => saveDraft(form), 300); };
+  // Começou a preencher sem escolher: vale o que está sendo escrito agora (o rascunho antigo sai)
+  const onEdit = (event, form) => {
+    if (event.target.closest?.("[data-draft-bar]") || form.dataset.created) return;
+    form.querySelector("[data-draft-bar]")?.remove();
+    queueDraft(form);
+  };
+  on(body, "input", "[data-task-new]", onEdit);
+  on(body, "change", "[data-task-new]", onEdit);
+  on(body, "click", "[data-draft-restore]", (event, b) => {
+    const form = b.closest("form");
+    const d = readDraft();
+    b.closest("[data-draft-bar]").remove();
+    if (d) restoreDraft(form, d.fields);
+    toast("Rascunho restaurado");
+  });
+  on(body, "click", "[data-draft-discard]", (event, b) => {
+    clearDraft();
+    b.closest("[data-draft-bar]").remove();
+    b.closest?.("form")?.elements.title?.focus();
+  });
+  // Fechou a Nova demanda: guarda na hora (sem esperar o intervalo)
+  drawer.addEventListener("close", () => { const form = body.querySelector("[data-task-new]"); if (form && !form.dataset.created && !form.querySelector("[data-draft-bar]")) { clearTimeout(draftTimer); saveDraft(form); } });
+
   on(body, "submit", "[data-task-new]", async (event, form) => {
     event.preventDefault();
     const openAfter = event.submitter?.value === "open";
@@ -359,6 +430,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
           made.push(t);
         }
         if (newFiles.length) await uploadNewFiles(made.map((t) => t.id));
+        form.dataset.created = "1"; clearTimeout(draftTimer); clearDraft();
         toast(`${made.length} demandas criadas${repeat.label && !repeat.label.includes("datas") ? ` (${repeat.label})` : ""}`);
         if (openAfter) await open(made[0].id); else closeDialog(drawer);
         return;
@@ -369,6 +441,7 @@ export function setupTaskPanel({ api, state, toast, confirm, del, board, openCon
       }, { assignees, labels });
       board.upsert(created);
       if (newFiles.length) await uploadNewFiles([created.id]);
+      form.dataset.created = "1"; clearTimeout(draftTimer); clearDraft();
       toast("Demanda criada");
       if (openAfter) await open(created.id); else closeDialog(drawer);
     } catch (error) {

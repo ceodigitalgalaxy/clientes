@@ -617,3 +617,71 @@ legend.tp-box__label + * { clear: both; }
 .task-post { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .tcard.is-pinned { border-color: var(--stroke); }
 .board-archived { margin-left: auto; white-space: nowrap; }
+
+/* =============================================================================
+   16. Ajustes práticos (prints de dez/2026)
+   ============================================================================= */
+/* Grupos de opção (.seg__opt): o mesmo desenho do "Minhas | Todas", sem bloco escuro */
+.qa-group { display: grid; gap: var(--s-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.qa-group > legend { padding: 0; margin-bottom: var(--s-2); }
+.seg.seg--full { display: flex; width: 100%; }
+.seg .seg__opt { flex: 1 1 0; min-width: 0; }
+.seg__opt span { min-height: 34px; padding: 0 var(--s-3); gap: var(--s-2); border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text-muted); transition: background-color 220ms var(--ease-std), color 220ms var(--ease-std), box-shadow 220ms var(--ease-std); }
+.seg__opt span .icon { width: 16px; height: 16px; }
+.seg__opt input:checked + span { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgba(19, 7, 59, 0.12), 0 0 0 1px var(--stroke); }
+:root[data-theme="dark"] .seg__opt input:checked + span { color: #fff; background: var(--primary-tint); box-shadow: none; }
+@media (hover: hover) { .seg__opt input:not(:checked) + span:hover { color: var(--ink); } }
+.qa-mode, .qa-source { margin: 0; padding: 3px; border: 1px solid var(--stroke); border-radius: var(--r-md); }
+.qa-drop { gap: var(--s-3); padding: var(--s-3) var(--s-4); border-width: 1px; border-radius: var(--r-md); }
+.qa-drop__icon { width: 40px; height: 40px; border-radius: var(--r-md); border: 1px solid var(--stroke); }
+.qa-body { gap: var(--s-4); }
+
+/* Atalhos de prazo num grupo só, no desenho do seletor */
+.tp-box .due-quick { display: inline-flex; flex-wrap: nowrap; gap: 2px; padding: 3px; border: 1px solid var(--stroke); border-radius: var(--r-md); background: var(--surface-sunken); }
+.tp-box .due-quick .kind-chip { min-height: 28px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.tp-box .due-quick .kind-chip[aria-pressed="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgba(19, 7, 59, 0.12), 0 0 0 1px var(--stroke); }
+:root[data-theme="dark"] .tp-box .due-quick .kind-chip[aria-pressed="true"] { color: #fff; background: var(--primary-tint); box-shadow: none; }
+@media (hover: hover) { .tp-box .due-quick .kind-chip:hover:not([aria-pressed="true"]) { color: var(--ink); border: 0; } }
+.tp-box:has(.due-quick) { align-items: center; column-gap: var(--s-3); }
+.tp-box:has(.due-quick) .input-row { gap: var(--s-2); }
+
+/* Rodapé de janelas: botões da mesma altura, com respiro entre eles */
+.modal__actions, .qa-actions { align-items: center; gap: var(--s-2); }
+.modal__actions .btn, .qa-actions .btn { min-height: var(--h-md); }
+
+/* Barra de filtros: "Arquivadas" como botão discreto, separado do "Limpar" */
+.board-archived.btn { margin-left: auto; }
+#board-bar .link-btn[data-board-clear] { padding: 0 var(--s-2); }
+
+/* Caixa de texto: respiro interno igual ao dos campos */
+textarea.field__input { padding: 10px var(--s-3); line-height: 1.5; }
+.comment-form textarea.field__input { min-height: 72px; }
+/* Concluída: arquivar direto do cartão (canto de cima, à direita) */
+.tcard__archive { position: absolute; top: var(--s-2); right: var(--s-2); z-index: 2; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--stroke); border-radius: var(--r-sm); background: var(--surface); color: var(--text-muted); cursor: pointer; transition: color var(--t-fast) var(--ease-std), border-color var(--t-fast) var(--ease-std), background-color var(--t-fast) var(--ease-std); }
+.tcard__archive .icon { width: 15px; height: 15px; }
+@media (hover: hover) { .tcard__archive:hover { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 40%, var(--stroke)); background: var(--primary-soft); } }
+.tcard:has(.tcard__archive) .tcard__labels, .tcard:has(.tcard__archive) .tcard__title { padding-right: 34px; }
+.tcard:has(.tcard__labels) .tcard__archive ~ .tcard__title { padding-right: 0; }
+.archived__foot { justify-content: flex-start; margin-top: var(--s-4); }
+.archived__foot[hidden], .archived__foot:has(> [hidden]:only-child) { display: none; }
+
+/* Painel lateral aberto: o resto da tela fica desfocado, para o olhar ficar na demanda */
+.drawer::backdrop { background: rgba(19, 7, 59, 0.28); }
+:root[data-theme="dark"] .drawer::backdrop { background: rgba(5, 2, 16, 0.5); }
+/* Desfoque só no painel da demanda: nos outros painéis (relatório em PDF, lotes) pesa demais */
+#task-drawer::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+@media (prefers-reduced-transparency: reduce) { #task-drawer::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Rascunho da Nova demanda: pergunta antes de preencher */
+.draft-bar { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-4); padding: var(--s-3); border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--stroke)); border-radius: var(--r-md); background: var(--primary-soft); }
+.draft-bar__icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface); color: var(--primary); }
+.draft-bar__icon .icon { width: 18px; height: 18px; }
+.draft-bar__text { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.draft-bar__text b { font-size: var(--fs-sm); color: var(--ink); }
+.draft-bar__text span { overflow: hidden; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.draft-bar__actions { display: flex; flex: none; gap: var(--s-2); }
+@media (max-width: 560px) {
+  .draft-bar { flex-wrap: wrap; }
+  .draft-bar__actions { width: 100%; }
+  .draft-bar__actions .btn { flex: 1 1 0; }
+}

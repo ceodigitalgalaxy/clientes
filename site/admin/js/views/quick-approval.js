@@ -4,11 +4,11 @@
    O cliente abre o link (sem login), vê o vídeo e a legenda e aprova ou pede ajuste.
    Por baixo é a mesma Central de Aprovação (lote em Aprovações, com histórico e versões). */
 
-import { $, esc } from "../../../js/lib/dom.js?v=abcc156025";
-import { icon } from "../../../js/lib/icons.js?v=abcc156025";
-import { approvalUrl } from "../../../js/domain/approvals.js?v=abcc156025";
-import { describeMedia } from "../../../js/ui/media.js?v=abcc156025";
-import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=abcc156025";
+import { $, esc } from "../../../js/lib/dom.js?v=edce170582";
+import { icon } from "../../../js/lib/icons.js?v=edce170582";
+import { approvalUrl } from "../../../js/domain/approvals.js?v=edce170582";
+import { describeMedia } from "../../../js/ui/media.js?v=edce170582";
+import { closeDialog, wireDialog, setBusy } from "../ui/dialogs.js?v=edce170582";
 
 const monthOf = (date) => (date ? `${String(date).slice(0, 7)}-01` : `${new Date().toISOString().slice(0, 7)}-01`);
 const UPLOAD_MB = 50;   // limite por arquivo do armazenamento (content-media)
@@ -65,20 +65,24 @@ export function setupQuickApproval({ api, state, toast, onDone = async () => {} 
     modal.querySelector("[data-qa-title]").textContent = single ? "Link de aprovação" : `Link de aprovação · ${chosen.length} conteúdos`;
     body.innerHTML = `
       <p class="qa-who">${icon("user")}<span><b>${esc(clientName(chosen[0].client_id))}</b> · ${single ? esc(single.title) : chosen.map((c) => esc(c.title)).join(", ")}</span></p>
-      <fieldset class="field qa-mode"><legend class="field__label">O que o cliente vai aprovar</legend>
-        <label class="seg__opt"><input type="radio" name="mode" value="final" checked><span>Conteúdo pronto (vídeo/arte e legenda)</span></label>
-        <label class="seg__opt"><input type="radio" name="mode" value="planejamento"><span>Só a ideia (planejamento)</span></label>
+      <fieldset class="field qa-group"><legend class="field__label">O que o cliente vai aprovar</legend>
+        <div class="seg seg--full qa-mode" role="radiogroup">
+          <label class="seg__opt"><input type="radio" name="mode" value="final" checked><span>Conteúdo pronto</span></label>
+          <label class="seg__opt"><input type="radio" name="mode" value="planejamento"><span>Só a ideia</span></label>
+        </div>
       </fieldset>
       ${single ? `
       <div class="qa-final">
-        ${firstLink ? "" : `<fieldset class="field qa-source"><legend class="field__label">Como mandar o vídeo ou a arte</legend>
-          <label class="seg__opt"><input type="radio" name="source" value="file" checked><span>${icon("upload")}Enviar o arquivo</span></label>
-          <label class="seg__opt"><input type="radio" name="source" value="link"><span>${icon("link")}Colar um link</span></label>
+        ${firstLink ? "" : `<fieldset class="field qa-group"><legend class="field__label">Vídeo ou arte</legend>
+          <div class="seg seg--full qa-source" role="radiogroup">
+            <label class="seg__opt"><input type="radio" name="source" value="file" checked><span>${icon("upload")}Enviar arquivo</span></label>
+            <label class="seg__opt"><input type="radio" name="source" value="link"><span>${icon("link")}Colar link</span></label>
+          </div>
         </fieldset>
         <div class="qa-file" data-qa-for="file">
           <label class="qa-drop"><input type="file" name="file" accept="video/mp4,video/quicktime,video/webm,image/png,image/jpeg,image/webp">
             <span class="qa-drop__icon">${icon("upload")}</span>
-            <span class="qa-drop__text"><b data-qa-file-name>Escolher vídeo ou imagem</b><small>MP4, MOV ou imagem · até ${UPLOAD_MB} MB · o cliente assiste direto no link, sem login</small></span></label>
+            <span class="qa-drop__text"><b data-qa-file-name>Escolher vídeo ou imagem</b><small>MP4, MOV ou imagem · até ${UPLOAD_MB} MB</small></span></label>
           <div class="qa-progress" data-qa-progress hidden><span data-qa-progress-bar></span></div>
         </div>`}
         <label class="field" data-qa-for="link" ${firstLink ? "" : "hidden"}><span class="field__label">Link do vídeo ou da arte <span class="field__optional">(Drive, YouTube, Vimeo, Instagram...)</span></span>

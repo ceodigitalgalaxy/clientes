@@ -8,14 +8,14 @@
    - "+ Adicionar" no pé de cada coluna cria na hora, já naquela coluna.
    Mostra só as demandas principais; as subtarefas contam no card. */
 
-import { $, esc, on } from "../../../js/lib/dom.js?v=abcc156025";
-import { icon } from "../../../js/lib/icons.js?v=abcc156025";
-import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=abcc156025";
-import { wireDialog } from "../ui/dialogs.js?v=abcc156025";
-import { stateBlock } from "../ui/states.js?v=abcc156025";
-import { avatars, clientDotClass } from "./contents.js?v=abcc156025";
-import { setupTaskPanel } from "./task-panel.js?v=abcc156025";
-import { createBulk } from "../ui/bulk.js?v=abcc156025";
+import { $, esc, on } from "../../../js/lib/dom.js?v=edce170582";
+import { icon } from "../../../js/lib/icons.js?v=edce170582";
+import { TASK_STATUS, TASK_PRIORITIES, COLORS, BOARD_STAGES, boardStage, stageName, dueState, dueText, urgencyCompare, isPinned } from "../domain/tasks.js?v=edce170582";
+import { wireDialog } from "../ui/dialogs.js?v=edce170582";
+import { stateBlock } from "../ui/states.js?v=edce170582";
+import { avatars, clientDotClass } from "./contents.js?v=edce170582";
+import { setupTaskPanel } from "./task-panel.js?v=edce170582";
+import { createBulk } from "../ui/bulk.js?v=edce170582";
 
 const QUICK = [["", "Todas"], ["atrasadas", "Atrasadas"], ["semana", "Esta semana"], ["sem_resp", "Sem responsável"]];
 const GROUPS = [["cliente", "Cliente"], ["pessoa", "Responsável"], ["etapa", "Etapa"]];
@@ -70,7 +70,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       <select class="field__input" name="project" aria-label="Projeto"><option value="">Todos os projetos</option>${options(projects.filter((p) => !p.archived_at && (!filters.client || filters.client === p.client_id)).map((p) => [p.id, `${p.name} · ${clientName(p.client_id)}`]), filters.project)}</select>
       <select class="field__input" name="label" aria-label="Etiqueta"><option value="">Todas as etiquetas</option>${options(labels.filter((l) => !l.archived_at).map((l) => [l.id, l.name]), filters.label)}</select>
       ${Object.values(filters).some(Boolean) ? '<button class="link-btn" type="button" data-board-clear>Limpar</button>' : ""}
-      <button class="link-btn board-archived" type="button" data-board-archived>${icon("box")}<span>Arquivadas</span></button>`;
+      <button class="btn btn--ghost btn--sm board-archived" type="button" data-board-archived>${icon("box")}<span>Arquivadas</span></button>`;
   }
   function saveFilters() { try { localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch { /* só não lembra */ } }
   on(bar, "change", "select", (event, el) => { filters[el.name] = el.value; if (el.name === "client") filters.project = ""; saveFilters(); renderBar(); render(); if (el.name === "person") document.dispatchEvent(new CustomEvent("dg:board-person")); });
@@ -100,6 +100,8 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
   const columnOf = (t) => columns.find((c) => c.id === t.column_id && shown(c))
     || columns.find((c) => shown(c) && c.status === boardStage(t.status))
     || columns.find(shown);
+  /** Arquivar ou excluir: administrador, quem criou ou quem está na demanda */
+  const canManage = (t) => state.can.admin || t.created_by === state.me?.user_id || (t.task_assignees || []).some((a) => a.user_id === state.me?.user_id);
   function card(t) {
     const subs = tasks.filter((s) => s.parent_id === t.id);
     const done = subs.filter((s) => s.status === "concluido").length;
@@ -114,6 +116,7 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
       <article class="tcard${t.status === "concluido" ? " is-done" : ""}${isPinned(t) ? " is-pinned" : ""}" draggable="true" data-tcard="${esc(t.id)}">
         ${isPinned(t) ? `<p class="pin-tag">${icon("alert")}Urgente · fixada no topo</p>` : ""}
         <button class="tcard__open" type="button" data-task-open-card="${esc(t.id)}" aria-label="Abrir ${esc(t.title)}"></button>
+        ${t.status === "concluido" && canManage(t) ? `<button class="tcard__archive" type="button" data-task-archive="${esc(t.id)}" aria-label="Arquivar ${esc(t.title)}" title="Arquivar">${icon("box")}</button>` : ""}
         ${tLabels.length ? `<p class="tcard__labels">${tLabels.map((l) => `<span class="label-chip label-chip--${esc(l.color)}">${esc(l.name)}</span>`).join("")}</p>` : ""}
         <p class="tcard__title">${esc(t.title)}</p>
         <p class="tcard__client"><span class="cli-dot ${clientDot(t.client_id)}" aria-hidden="true"></span>${esc(clientName(t.client_id))}${t.content_id ? ` <span class="tcard__flag" title="Ligada a um conteúdo do calendário">${icon("calendar")}</span>` : ""}</p>
@@ -278,6 +281,19 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     } catch (error) { toast(error.message, "error"); input.disabled = false; }
   });
   on(root, "click", "[data-task-open-card]", (event, b) => panel.open(b.dataset.taskOpenCard));
+  // Concluída: arquiva direto do cartão, sem abrir
+  on(root, "click", "[data-task-archive]", async (event, b) => {
+    event.stopPropagation();
+    const t = tasks.find((x) => x.id === b.dataset.taskArchive);
+    if (!t || b.disabled) return;
+    b.disabled = true;
+    try {
+      await api.updateTask(t.id, t.version, { archived_at: new Date().toISOString() });
+      tasks = tasks.filter((x) => x.id !== t.id && x.parent_id !== t.id);
+      render();
+      toast(`"${t.title}" arquivada`);
+    } catch (error) { b.disabled = false; toast(error.message, "error"); }
+  });
 
   /* ---------------- Arrastar entre colunas (e reordenar) ---------------- */
   let dragId = null;
@@ -511,6 +527,8 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
   const archivedDay = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
   function renderArchived() {
     archivedModal.querySelector("[data-archived-count]").textContent = archived.length ? `${archived.length} ${archived.length === 1 ? "demanda" : "demandas"}` : "";
+    const emptyBtn = archivedModal.querySelector("[data-archived-empty]");
+    emptyBtn.hidden = !archived.some(canManage);
     if (!archived.length) { archivedList.innerHTML = stateBlock({ iconName: "box", title: "Nenhuma demanda arquivada" }); return; }
     archivedList.innerHTML = `<ul class="trash-list">${archived.map((t) => `<li class="trash-item" data-archived-row="${esc(t.id)}">
         <div class="trash-item__main">
@@ -533,6 +551,25 @@ export function setupBoard({ api, state, toast, confirm, del, openContent }) {
     } catch (error) { archivedList.innerHTML = stateBlock({ iconName: "message", tone: "error", title: "Não foi possível carregar as arquivadas", text: error.message }); }
   }
   on(document, "click", "[data-board-archived]", () => openArchived());
+  // Esvaziar: manda para a Lixeira as arquivadas que a pessoa pode excluir
+  on(archivedModal, "click", "[data-archived-empty]", async (event, b) => {
+    const mine = archived.filter(canManage);
+    if (!mine.length || b.disabled) return;
+    const rest = archived.length - mine.length;
+    const ok = await confirm({ title: `Esvaziar as arquivadas?`,
+      text: `${mine.length === 1 ? "1 demanda vai" : `${mine.length} demandas vão`} para a Lixeira. Dá para restaurar por 30 dias.${rest ? ` ${rest === 1 ? "1 é" : `${rest} são`} de outra pessoa e ${rest === 1 ? "fica" : "ficam"} aqui.` : ""}`,
+      confirmLabel: "Mover para a Lixeira" });
+    if (!ok) return;
+    b.disabled = true;
+    try {
+      await api.trashTasks(mine.map((t) => t.id));
+      const gone = new Set(mine.map((t) => t.id));
+      archived = archived.filter((t) => !gone.has(t.id));
+      renderArchived();
+      toast(mine.length === 1 ? "1 demanda na Lixeira" : `${mine.length} demandas na Lixeira`);
+    } catch (error) { toast(error.message, "error"); }
+    finally { b.disabled = false; }
+  });
   on(archivedModal, "click", "[data-archived-open]", (event, b) => { archivedModal.close(); panel.open(b.dataset.archivedOpen); });
   on(archivedModal, "click", "[data-archived-restore]", async (event, b) => {
     const t = archived.find((x) => x.id === b.dataset.archivedRestore);
